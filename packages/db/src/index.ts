@@ -17,3 +17,4 @@ export * from "./custom-field.js";
 export * from "./document-ops.js";
 export * from "./collab.js";
 export * from "./import.js";
+export { seedDev } from "../seed/dev.js";

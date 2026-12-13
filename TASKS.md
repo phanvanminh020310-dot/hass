@@ -31,7 +31,7 @@ Parity checklist M1: copy/duplicate, rename/merge, comment/assign/share/tag, att
 ## M2: UI Shell kiểu Linear + Dynamic engine (làm đẹp một lần, dùng cho mọi module)
 M2-T01 DONE | AppShell, Sidebar (thu gọn, ghim), Topbar, PageFade | M0-T05 | §5 | Playwright: điều hướng, thu gọn sidebar, reduced-motion tắt animation
 M2-T02 DONE | CommandPalette ⌘K + ShortcutHelp + bộ phím tắt toàn cục | T01 | §5 | E2E: ⌘K mở, tìm "tạo", G+A điều hướng
-M2-T03 | DataList: nhóm, chip filter, Display options, chọn nhiều, keyset load | T01,M1-T11 | §5 | E2E: lọc, nhóm, sắp xếp, F5 giữ URL (nuqs); 4 trạng thái
+M2-T03 DONE | DataList: nhóm, chip filter, Display options, chọn nhiều, keyset load | T01,M1-T11 | §5 | E2E: lọc, nhóm, sắp xếp, F5 giữ URL (nuqs); 4 trạng thái
 M2-T04 | PeekPanel (Space/Esc) | T03 | §5 | E2E mở/đóng bằng phím, focus trap đúng
 M2-T05 | DocForm từ metadata: layout section/tab, controls cơ bản, dependsOn, khóa theo docstatus | M1-T01 | §4.1,§5 | E2E tạo bản ghi từ metadata mẫu; field khóa khi docstatus=1
 M2-T06 | ChildGrid: sửa tại chỗ, Tab/Enter, dán từ Excel, ảo hóa | T05 | §5 | E2E dán 200 dòng, điều hướng bàn phím, tổng cột hiển thị từ server
@@ -111,7 +111,7 @@ M8-T08 | Phiếu bàn giao tài sản (child table, ký xác nhận) | T04 | | d
 
 ## M9: Báo cáo tài chính, in ấn, import/export
 M9-T01 | P&L, Balance Sheet, Cash Flow (từ projection) | M3-T08 | | BS cân; P&L khớp GL; đối soát tự động
-M9-T02 | Report builder cơ bản (chọn cột, filter, group by, lưu view) | M2-T03 | | lưu và mở lại view; export CSV
+M9-T02 | Report builder cơ bản (chọn cột, filter, group by, lưu view) | M2-T03 DONE | | lưu và mở lại view; export CSV
 M9-T03 | Print format + PDF (Playwright) với template theo DocType | M2 | | PDF hóa đơn đúng số; letterhead theo company
 M9-T04 | Data import (CSV/XLSX) dry-run + báo lỗi từng dòng + COPY batch | M1 | | 50k dòng import < 60s; dòng lỗi không làm hỏng dòng đúng
 M9-T05 | Dashboard/Number card/Chart theo vai trò | M2 | | số liệu từ API; không mock

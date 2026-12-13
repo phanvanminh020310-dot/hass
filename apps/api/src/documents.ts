@@ -1,0 +1,292 @@
+import { documentPermissions, evaluate, KernelError, type PermissionAction } from "@hass/core";
+import {
+  addAttachment, addComment, amendDocument, cancelDocument, createDocument,
+  documentCollabSummary, getDocument, listAudit, listChildren, listComments,
+  queryDocuments, saveDocument, submitDocument, syncChildren, updateSubmittedFields,
+  withTenant, type DocumentRecord, type ListFilter,
+} from "@hass/db";
+import { buildFormLayout, buildListColumns, buildStandardFilters, type DocTypeDef } from "@hass/meta";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { Pool } from "pg";
+import { z } from "zod";
+import { ApiError } from "./errors.js";
+import type { AuthContext } from "./app.js";
+
+interface Deps {
+  pool?: Pool;
+  doctypes: DocTypeDef[];
+  requireAuth: (request: FastifyRequest) => Promise<void>;
+}
+
+function authOf(request: FastifyRequest): AuthContext {
+  if (!request.auth) throw new ApiError("UNAUTHORIZED", "Thiếu token xác thực");
+  return request.auth;
+}
+function poolOf(deps: Deps): Pool {
+  if (!deps.pool) throw new ApiError("INTERNAL", "API chưa cấu hình database");
+  return deps.pool;
+}
+function defOf(deps: Deps, name: string): DocTypeDef {
+  const def = deps.doctypes.find((d) => d.name === name);
+  if (!def) throw new ApiError("NOT_FOUND", `DocType không tồn tại: ${name}`);
+  return def;
+}
+function userOf(auth: AuthContext) {
+  return { id: auth.userId, roles: auth.roles, userPermissions: auth.userPermissions };
+}
+function guard(auth: AuthContext, def: DocTypeDef, doc: DocumentRecord | null, action: PermissionAction): void {
+  const result = evaluate(
+    userOf(auth), def,
+    doc ? { docstatus: doc.docstatus, ownerId: doc.ownerId, data: doc.data } : null,
+    action,
+  );
+  if (!result.allowed) throw new ApiError("FORBIDDEN", result.reason ?? "Không có quyền thực hiện thao tác này");
+}
+function present(auth: AuthContext, def: DocTypeDef, doc: DocumentRecord) {
+  return {
+    ...doc,
+    permissions: documentPermissions(userOf(auth), def, {
+      docstatus: doc.docstatus, ownerId: doc.ownerId, data: doc.data,
+    }),
+  };
+}
+function rethrowKernel(error: unknown): never {
+  if (error instanceof KernelError) {
+    throw new ApiError(error.code as ApiError["code"], error.message, error.fields);
+  }
+  throw error;
+}
+
+const dataBody = z.object({ data: z.record(z.string(), z.unknown()) });
+const saveBody = z.object({
+  data: z.record(z.string(), z.unknown()),
+  version: z.number().int(),
+  children: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))).optional(),
+});
+
+/** API chứng từ động theo metadata (M2): list/CRUD/lifecycle/collab, quyền ở server (§4.4). */
+export function registerDocumentRoutes(app: FastifyInstance, deps: Deps): void {
+  const pre = { preHandler: deps.requireAuth };
+
+  app.get("/api/meta", pre, async () => ({
+    ok: true,
+    data: deps.doctypes.filter((d) => !d.isChild).map((d) => ({ name: d.name, module: d.module })),
+    meta: {},
+  }));
+
+  app.get("/api/meta/:doctype", pre, async (request) => {
+    const def = defOf(deps, (request.params as { doctype: string }).doctype);
+    return {
+      ok: true,
+      data: {
+        def,
+        columns: buildListColumns(def),
+        filters: buildStandardFilters(def),
+        layout: buildFormLayout(def),
+        childDefs: deps.doctypes.filter((d) =>
+          def.fields.some((f) => f.fieldtype === "Table" && f.options === d.name)),
+      },
+      meta: {},
+    };
+  });
+
+  app.get("/api/:doctype", pre, async (request) => {
+    const auth = authOf(request);
+    const def = defOf(deps, (request.params as { doctype: string }).doctype);
+    const q = request.query as Record<string, string | undefined>;
+    let filters: ListFilter[] = [];
+    if (q["filters"]) {
+      try {
+        filters = z.array(z.object({
+          field: z.string(), op: z.enum(["eq", "neq", "gt", "gte", "lt", "lte", "contains", "in"]),
+          value: z.union([z.string(), z.array(z.string())]),
+        })).parse(JSON.parse(q["filters"]));
+      } catch {
+        throw new ApiError("VALIDATION", "filters không hợp lệ", { filters: "JSON không đúng định dạng" });
+      }
+    }
+    try {
+      const page = await withTenant(poolOf(deps), auth.tenantId, (client) =>
+        queryDocuments(client, auth.tenantId, def.name, {
+          filters,
+          ...(q["search"] ? { search: q["search"] } : {}),
+          ...(q["cursor"] ? { cursor: q["cursor"] } : {}),
+          ...(q["sort"] ? { sort: { field: q["sort"], direction: q["dir"] === "asc" ? "asc" as const : "desc" as const } } : {}),
+          limit: Math.min(Number(q["limit"] ?? 50) || 50, 200),
+          userPermissions: auth.userPermissions,
+        }),
+      );
+      const visible = page.rows.filter((doc) =>
+        evaluate(userOf(auth), def, { docstatus: doc.docstatus, ownerId: doc.ownerId, data: doc.data }, "read").allowed);
+      return {
+        ok: true,
+        data: visible.map((doc) => present(auth, def, doc)),
+        meta: {
+          nextCursor: page.nextCursor,
+          permissions: { can_create: evaluate(userOf(auth), def, null, "create").allowed },
+        },
+      };
+    } catch (error) {
+      rethrowKernel(error);
+    }
+  });
+
+  app.post("/api/:doctype", pre, async (request, reply) => {
+    const auth = authOf(request);
+    const def = defOf(deps, (request.params as { doctype: string }).doctype);
+    guard(auth, def, null, "create");
+    const body = dataBody.parse(request.body);
+    try {
+      const doc = await withTenant(poolOf(deps), auth.tenantId, (client) =>
+        createDocument(client, auth.tenantId, def, body.data, auth.userId));
+      return reply.status(201).send({ ok: true, data: present(auth, def, doc), meta: {} });
+    } catch (error) {
+      rethrowKernel(error);
+    }
+  });
+
+  app.get("/api/:doctype/:id", pre, async (request) => {
+    const auth = authOf(request);
+    const { doctype, id } = request.params as { doctype: string; id: string };
+    const def = defOf(deps, doctype);
+    try {
+      const result = await withTenant(poolOf(deps), auth.tenantId, async (client) => {
+        const doc = await getDocument(client, auth.tenantId, id);
+        guard(auth, def, doc, "read");
+        const children: Record<string, unknown[]> = {};
+        for (const field of def.fields.filter((f) => f.fieldtype === "Table")) {
+          children[field.fieldname] = await listChildren(client, auth.tenantId, id, field.fieldname);
+        }
+        return { ...present(auth, def, doc), children };
+      });
+      return { ok: true, data: result, meta: {} };
+    } catch (error) {
+      rethrowKernel(error);
+    }
+  });
+
+  app.patch("/api/:doctype/:id", pre, async (request) => {
+    const auth = authOf(request);
+    const { doctype, id } = request.params as { doctype: string; id: string };
+    const def = defOf(deps, doctype);
+    const body = saveBody.parse(request.body);
+    try {
+      const doc = await withTenant(poolOf(deps), auth.tenantId, async (client) => {
+        const current = await getDocument(client, auth.tenantId, id);
+        guard(auth, def, current, "write");
+        const saved = current.docstatus === 1
+          ? await updateSubmittedFields(client, auth.tenantId, def, id, body.data)
+          : await saveDocument(client, auth.tenantId, def, id, body.data, body.version);
+        for (const [fieldname, rows] of Object.entries(body.children ?? {})) {
+          await syncChildren(client, auth.tenantId, id, fieldname,
+            rows.map((r) => ({ ...(typeof r["id"] === "string" ? { id: r["id"] } : {}), data: r })));
+        }
+        return saved;
+      });
+      return { ok: true, data: present(auth, def, doc), meta: {} };
+    } catch (error) {
+      rethrowKernel(error);
+    }
+  });
+
+  for (const action of ["submit", "cancel", "amend"] as const) {
+    app.post(`/api/:doctype/:id/${action}`, pre, async (request) => {
+      const auth = authOf(request);
+      const { doctype, id } = request.params as { doctype: string; id: string };
+      const def = defOf(deps, doctype);
+      try {
+        const doc = await withTenant(poolOf(deps), auth.tenantId, async (client) => {
+          const current = await getDocument(client, auth.tenantId, id);
+          guard(auth, def, current, action);
+          if (action === "submit") return submitDocument(client, auth.tenantId, def, id);
+          if (action === "cancel") return cancelDocument(client, auth.tenantId, def, id);
+          return amendDocument(client, auth.tenantId, def, id, auth.userId);
+        });
+        return { ok: true, data: present(auth, def, doc), meta: {} };
+      } catch (error) {
+        rethrowKernel(error);
+      }
+    });
+  }
+
+  app.get("/api/:doctype/:id/timeline", pre, async (request) => {
+    const auth = authOf(request);
+    const { doctype, id } = request.params as { doctype: string; id: string };
+    const def = defOf(deps, doctype);
+    const data = await withTenant(poolOf(deps), auth.tenantId, async (client) => {
+      const doc = await getDocument(client, auth.tenantId, id);
+      guard(auth, def, doc, "read");
+      const ref = { doctype: def.name, documentId: id };
+      const [comments, audit, summary, attachments] = await Promise.all([
+        listComments(client, auth.tenantId, ref),
+        listAudit(client, auth.tenantId, def.name, id),
+        documentCollabSummary(client, auth.tenantId, ref),
+        client.query(
+          `SELECT id, file_name, content_type, size_bytes, created_at FROM document_attachment
+           WHERE tenant_id = $1 AND document_id = $2 ORDER BY created_at`,
+          [auth.tenantId, id],
+        ).then((r) => r.rows),
+      ]);
+      return { comments, audit, summary, attachments };
+    });
+    return { ok: true, data, meta: {} };
+  });
+
+  app.post("/api/:doctype/:id/comments", pre, async (request, reply) => {
+    const auth = authOf(request);
+    const { doctype, id } = request.params as { doctype: string; id: string };
+    const def = defOf(deps, doctype);
+    const body = z.object({ body: z.string().min(1) }).parse(request.body);
+    const commentId = await withTenant(poolOf(deps), auth.tenantId, async (client) => {
+      const doc = await getDocument(client, auth.tenantId, id);
+      guard(auth, def, doc, "read");
+      return addComment(client, auth.tenantId, { doctype: def.name, documentId: id }, auth.userId, body.body);
+    });
+    return reply.status(201).send({ ok: true, data: { id: commentId }, meta: {} });
+  });
+
+  app.post("/api/:doctype/:id/attachments", pre, async (request, reply) => {
+    const auth = authOf(request);
+    const { doctype, id } = request.params as { doctype: string; id: string };
+    const def = defOf(deps, doctype);
+    const body = z.object({
+      fileName: z.string().min(1), contentType: z.string().min(1),
+      sizeBytes: z.number().int().nonnegative(),
+    }).parse(request.body);
+    const attachmentId = await withTenant(poolOf(deps), auth.tenantId, async (client) => {
+      const doc = await getDocument(client, auth.tenantId, id);
+      guard(auth, def, doc, "write");
+      return addAttachment(client, auth.tenantId, { doctype: def.name, documentId: id }, {
+        ...body, storageKey: `${auth.tenantId}/${id}/${body.fileName}`, uploadedBy: auth.userId,
+      });
+    });
+    return reply.status(201).send({ ok: true, data: { id: attachmentId }, meta: {} });
+  });
+
+  // Tìm bản ghi cho Link field: Company/Site từ bảng danh mục, còn lại từ document.
+  app.get("/api/link/:doctype", pre, async (request) => {
+    const auth = authOf(request);
+    const { doctype } = request.params as { doctype: string };
+    const search = (request.query as Record<string, string | undefined>)["search"] ?? "";
+    const rows = await withTenant(poolOf(deps), auth.tenantId, async (client) => {
+      if (doctype === "Company" || doctype === "Site") {
+        const table = doctype === "Company" ? "company" : "site";
+        const r = await client.query<{ id: string; name: string }>(
+          `SELECT id, name FROM ${table} WHERE tenant_id = $1 AND name ILIKE $2 ORDER BY name LIMIT 20`,
+          [auth.tenantId, `%${search}%`],
+        );
+        return r.rows.map((row) => ({ value: row.name, label: row.name, id: row.id }));
+      }
+      const def = defOf(deps, doctype);
+      const page = await queryDocuments(client, auth.tenantId, def.name, {
+        search, limit: 20, userPermissions: auth.userPermissions,
+      });
+      return page.rows.map((doc) => ({
+        value: doc.name,
+        label: String(doc.data[def.titleField] ?? doc.name),
+        id: doc.id,
+      }));
+    });
+    return { ok: true, data: rows, meta: {} };
+  });
+}

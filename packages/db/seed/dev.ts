@@ -1,4 +1,7 @@
+import { randomBytes, scryptSync } from "node:crypto";
+import { taskDef } from "@hass/meta";
 import type { Pool } from "pg";
+import { createDocument } from "../src/lifecycle.js";
 import { withTenant } from "../src/tenant.js";
 
 /**
@@ -60,11 +63,35 @@ export async function seedDev(pool: Pool): Promise<{ tenantId: string }> {
       ["banhang@mau.local", "Nhân viên bán hàng", "Sales User"],
       ["kho@mau.local", "Thủ kho", "Stock User"],
     ];
+    // Mật khẩu dev dùng chung "hass-dev" (chỉ seed dev/test, P6); hash scrypt.
+    const salt = randomBytes(16).toString("hex");
+    const passwordHash = `${salt}:${scryptSync("hass-dev", salt, 64).toString("hex")}`;
     for (const [email, displayName, role] of users) {
       await client.query(
-        "INSERT INTO app_user (tenant_id, email, display_name, role) VALUES ($1, $2, $3, $4) ON CONFLICT (tenant_id, email) DO NOTHING",
-        [tenantId, email, displayName, role],
+        `INSERT INTO app_user (tenant_id, email, display_name, role, password_hash) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (tenant_id, email) DO UPDATE SET password_hash = EXCLUDED.password_hash`,
+        [tenantId, email, displayName, role, passwordHash],
       );
+    }
+
+    // Chứng từ mẫu dev để UI động có dữ liệu thật (chỉ seed dev/test).
+    const admin = await client.query<{ id: string }>(
+      "SELECT id FROM app_user WHERE tenant_id = $1 AND email = 'admin@mau.local'",
+      [tenantId],
+    );
+    const existingTasks = await client.query<{ n: string }>(
+      "SELECT count(*) AS n FROM document WHERE tenant_id = $1 AND doctype = 'Task'",
+      [tenantId],
+    );
+    if (Number(existingTasks.rows[0]?.n ?? "0") === 0 && admin.rows[0]) {
+      const samples: Record<string, unknown>[] = [
+        { title: "Rà soát công nợ cuối tháng", status: "Đang làm", priority: "Cao", company: "Công ty Thương mại Mẫu", site: "Chi nhánh Hà Nội", budget: "15000000" },
+        { title: "Kiểm kê kho quý", status: "Mở", priority: "Trung bình", company: "Công ty Thương mại Mẫu", site: "Chi nhánh TP. Hồ Chí Minh", budget: "8000000" },
+        { title: "Đào tạo nhân viên mới", status: "Hoàn thành", priority: "Thấp", company: "Công ty Sản xuất Mẫu", site: "Nhà máy Bình Dương", budget: "5000000" },
+      ];
+      for (const data of samples) {
+        await createDocument(client, tenantId, taskDef, data, admin.rows[0].id);
+      }
     }
   });
 

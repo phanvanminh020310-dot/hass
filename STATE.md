@@ -195,3 +195,8 @@
 - packages/ui command.tsx: CommandPalette (cmdk+Radix Dialog), ShortcutHelp.
 - apps/web palette.tsx: lệnh điều hướng/tạo mới theo NAV_GROUPS, phím ⌘K, /, ?, C, G+A, G+T; e2e.
 - M2-T02 DONE: CommandPalette ⌘K (cmdk), ShortcutHelp, phím /, ?, C, G+A/G+T; e2e xanh. Checklist §8: ĐẠT.
+
+## Kế hoạch M2-T03
+- API chứng từ động (meta/list/CRUD/lifecycle/collab/link) + login/workspace; DocType kernel Task; seed mẫu dev.
+- packages/ui DataList + primitives; web ListPage chip filter/Display/nhóm/keyset, nuqs giữ URL; harness E2E Postgres+API thật.
+- M2-T03 DONE: DataList nhóm/chip/Display/compact/keyset, 4 trạng thái; API động + login; e2e dữ liệu thật 5/5. Checklist §8: ĐẠT.

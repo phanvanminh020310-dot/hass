@@ -1,3 +1,5 @@
+import { migrate, seedDev } from "@hass/db";
+import pg from "pg";
 import { buildApp } from "./app.js";
 
 const secret = process.env["JWT_SECRET"];
@@ -6,6 +8,16 @@ if (!secret) {
   process.exit(1);
 }
 const port = Number(process.env["PORT"] ?? 4000);
-const app = buildApp({ jwtSecret: secret });
+const databaseUrl = process.env["DATABASE_URL"];
+let pool: pg.Pool | undefined;
+if (databaseUrl) {
+  pool = new pg.Pool({ connectionString: databaseUrl });
+  await migrate(pool);
+  if (process.env["SEED_DEV"] === "1") {
+    const { tenantId } = await seedDev(pool);
+    console.log(`Seed dev xong, tenant ${tenantId}`);
+  }
+}
+const app = buildApp({ jwtSecret: secret, ...(pool ? { pool } : {}) });
 await app.listen({ port, host: "0.0.0.0" });
 console.log(`API đang chạy tại http://localhost:${port}`);

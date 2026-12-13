@@ -1,0 +1,18 @@
+import type { DocTypeDef } from "@hass/meta";
+export interface DocRecord {
+  id: string; name: string; doctype: string; docstatus: number; version: number;
+  ownerId: string; amendedFrom: string | null;
+  data: Record<string, unknown>; custom: Record<string, unknown>;
+  permissions: Record<string, boolean>;
+  children?: Record<string, { id: string; idx: number; data: Record<string, unknown> }[]>;
+}
+export interface MetaResponse {
+  def: DocTypeDef;
+  columns: { fieldname: string; label: string; fieldtype: string }[];
+  filters: { fieldname: string; label: string; fieldtype: string; options?: string[] }[];
+  layout: { fields: unknown[]; tables: unknown[] };
+  childDefs: DocTypeDef[];
+}
+export const SLUG_TO_DOCTYPE: Record<string, string> = {
+  task: "Task", customer: "Customer", item: "Item", asset: "Asset",
+};

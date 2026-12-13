@@ -1,9 +1,11 @@
-import { documentPermissions, evaluate, type UserPermission } from "@hass/core";
-import { listDocuments, withTenant } from "@hass/db";
-import type { DocTypeDef } from "@hass/meta";
+import type { UserPermission } from "@hass/core";
+import { withTenant } from "@hass/db";
+import { kernelDoctypes, type DocTypeDef } from "@hass/meta";
+import { scryptSync, timingSafeEqual } from "node:crypto";
+import { registerDocumentRoutes } from "./documents.js";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Pool } from "pg";
-import { jwtVerify } from "jose";
+import { jwtVerify, SignJWT } from "jose";
 import { z } from "zod";
 import { ApiError } from "./errors.js";
 import { openApiDocument } from "./openapi.js";
@@ -49,6 +51,14 @@ export function buildApp(options: AppOptions): FastifyInstance {
   const secret = new TextEncoder().encode(options.jwtSecret);
 
   app.decorateRequest("auth", null);
+
+  // CORS cho web app (origin khác cổng); không thư viện ngoài.
+  app.addHook("onRequest", async (request, reply) => {
+    reply.header("access-control-allow-origin", request.headers.origin ?? "*");
+    reply.header("access-control-allow-headers", "authorization, content-type, idempotency-key, if-match");
+    reply.header("access-control-allow-methods", "GET, POST, PATCH, DELETE, OPTIONS");
+    if (request.method === "OPTIONS") return reply.status(204).send();
+  });
 
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof ApiError) {
@@ -114,37 +124,52 @@ export function buildApp(options: AppOptions): FastifyInstance {
     return { ok: true, data: request.auth, meta: {} };
   });
 
-  // List chứng từ theo DocType: quyền role + User Permission ở SQL + RLS (§4.4).
-  app.get("/api/:doctype", { preHandler: requireAuth }, async (request) => {
-    if (!request.auth) throw new ApiError("UNAUTHORIZED", "Thiếu token xác thực");
+  app.post("/auth/login", async (request) => {
     if (!options.pool) throw new ApiError("INTERNAL", "API chưa cấu hình database");
-    const { doctype } = request.params as { doctype: string };
-    const def = (options.doctypes ?? []).find((d) => d.name === doctype);
-    if (!def) throw new ApiError("NOT_FOUND", `DocType không tồn tại: ${doctype}`);
-    const user = {
-      id: request.auth.userId,
-      roles: request.auth.roles,
-      userPermissions: request.auth.userPermissions,
-    };
-    const canCreate = evaluate(user, def, null, "create").allowed;
-    const docs = await withTenant(options.pool, request.auth.tenantId, (client) =>
-      listDocuments(client, request.auth?.tenantId ?? "", def.name, user.userPermissions),
-    );
-    const visible = docs.filter(
-      (doc) =>
-        evaluate(user, def, { docstatus: doc.docstatus, ownerId: doc.ownerId, data: doc.data }, "read")
-          .allowed,
-    );
+    const body = z.object({ email: z.string().email(), password: z.string().min(1) }).parse(request.body);
+    const r = await options.pool.query<{
+      id: string; tenant_id: string; email: string; display_name: string; role: string;
+      password_hash: string | null;
+    }>("SELECT * FROM app_user WHERE email = $1 LIMIT 1", [body.email]);
+    const user = r.rows[0];
+    const [salt, hash] = (user?.password_hash ?? ":").split(":");
+    const ok = !!user && !!salt && !!hash &&
+      timingSafeEqual(scryptSync(body.password, salt, 64), Buffer.from(hash, "hex"));
+    if (!user || !ok) throw new ApiError("UNAUTHORIZED", "Email hoặc mật khẩu không đúng");
+    const token = await new SignJWT({
+      tenant_id: user.tenant_id, role: user.role, roles: [user.role],
+    })
+      .setProtectedHeader({ alg: "HS256" })
+      .setSubject(user.id)
+      .setExpirationTime("12h")
+      .sign(secret);
     return {
       ok: true,
-      data: visible.map((doc) => ({
-        ...doc,
-        permissions: documentPermissions(user, def, {
-          docstatus: doc.docstatus, ownerId: doc.ownerId, data: doc.data,
-        }),
-      })),
-      meta: { permissions: { can_create: canCreate } },
+      data: { token, user: { id: user.id, email: user.email, displayName: user.display_name, role: user.role, tenantId: user.tenant_id } },
+      meta: {},
     };
+  });
+
+  app.get("/me/workspace", { preHandler: requireAuth }, async (request) => {
+    if (!request.auth) throw new ApiError("UNAUTHORIZED", "Thiếu token xác thực");
+    if (!options.pool) throw new ApiError("INTERNAL", "API chưa cấu hình database");
+    const auth = request.auth;
+    const data = await withTenant(options.pool, auth.tenantId, async (client) => {
+      const tenant = await client.query<{ name: string }>("SELECT name FROM tenant WHERE id = $1", [auth.tenantId]);
+      const companies = await client.query("SELECT id, name, abbr FROM company WHERE tenant_id = $1 ORDER BY name", [auth.tenantId]);
+      const sites = await client.query(
+        "SELECT id, company_id AS \"companyId\", name FROM site WHERE tenant_id = $1 ORDER BY name",
+        [auth.tenantId],
+      );
+      return { tenantName: tenant.rows[0]?.name ?? "", companies: companies.rows, sites: sites.rows };
+    });
+    return { ok: true, data, meta: {} };
+  });
+
+  registerDocumentRoutes(app, {
+    ...(options.pool ? { pool: options.pool } : {}),
+    doctypes: options.doctypes ?? kernelDoctypes,
+    requireAuth,
   });
 
   return app;

@@ -2,3 +2,4 @@ export * from "./types.js";
 export * from "./generate.js";
 export const packageName = "@hass/meta";
 export * from "./versioning.js";
+export * from "./doctypes.js";
