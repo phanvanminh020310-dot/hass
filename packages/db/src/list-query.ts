@@ -67,6 +67,15 @@ export async function queryDocuments(
       params.push(`%${String(filter.value)}%`);
       filterSql.push(`${expr} ILIKE $${p}`);
       p += 1;
+    } else if (!CORE_FIELDS[filter.field]
+        && /^(grand_total|net_total|outstanding_amount|paid_amount|amount|budget|qty|rate|debit|credit|total_debit|total_credit)$/.test(filter.field)
+        && /^-?\d+(\.\d+)?$/.test(String(filter.value))) {
+      const opMap = { eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" } as const;
+      params.push(String(filter.value));
+      filterSql.push(
+        `(CASE WHEN data->>'${filter.field}' ~ '^-?[0-9]+([.][0-9]+)?$'`
+        + ` THEN (data->>'${filter.field}')::numeric END) ${opMap[filter.op]} $${p}::numeric`);
+      p += 1;
     } else if (filter.op === "eq" && !CORE_FIELDS[filter.field]) {
       // Containment JSONB dùng được GIN index trên data (nhanh ở 100k+ dòng).
       params.push(JSON.stringify({ [filter.field]: String(filter.value) }));

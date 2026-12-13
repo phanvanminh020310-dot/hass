@@ -12,3 +12,4 @@ export * from "./valuation.js";
 export * from "./mapping.js";
 export * from "./depreciation.js";
 export * from "./auth.js";
+export * from "./ai.js";

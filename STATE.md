@@ -1130,3 +1130,25 @@
   keywords không dấu để cmdk khớp, bấm mở chứng từ; CommandPalette thêm
   onQueryChange + keywords. Verify exit 0, 28/28 (chạy cùng T03), web build xanh.
   Checklist §8 giao diện: ĐẠT (0 mock, quyền lọc ở server).
+
+## Kế hoạch M10-T04 (+X3 UI)
+- core/ai.ts thuần deterministic: parseNaturalFilter tiếng Việt (DocType theo từ
+  khóa, trạng thái, ưu tiên, số tiền triệu/tỷ, khoảng ngày, khách/NCC) → filter
+  có giải thích, phần không hiểu liệt kê rõ, không bịa; explainApiError theo mã §3-A10.
+- db/ai.ts summarizeDocument chỉ SELECT: kiểm quyền read, tóm tắt từ dữ liệu thật
+  (trường tiền/trạng thái/dòng con/bình luận/audit), test không mutation
+  (version/data/audit/outbox không đổi), ngoài quyền bị chặn.
+- API POST /api/ai/filter (parse + chạy list có quyền), /api/ai/explain-error,
+  GET /api/ai/summarize/:doctype/:id. Tuyệt đối không mutation.
+- M10-X3 UI panel "Hỏi AI" /app/ai + mục trong ⌘K, ErrorState khi lỗi.
+- M10-T04 DONE: core/ai parser NL→filter deterministic tiếng Việt (DocType,
+  chưa/đã thanh toán, quá hạn, docstatus, ưu tiên, tháng/tuần/năm, tiền
+  triệu/tỷ, khách/NCC; không hiểu nói rõ + gợi ý, không bịa) + explainApiError
+  theo mã §3-A10 (mã lạ giữ thông điệp gốc). db/ai summarizeDocument chỉ SELECT,
+  kiểm quyền read/permlevel/User Permission, tóm tắt từ dữ liệu thật.
+  API /api/ai/filter|explain-error|summarize — không mutation nào.
+  List engine so sánh numeric cho trường tiền (sửa so chuỗi "9">"10").
+  Test core 6/6, db 3/3 (snapshot version/data/audit/outbox không đổi sau tóm tắt;
+  ngoài quyền chặn; filter budget numeric đúng). Verify exit 0, 28/28. §8: ĐẠT.
+  Giới hạn: parser theo quy tắc, từ vựng giới hạn trong danh sách từ khóa;
+  chưa soạn văn bản tự do/LLM (đúng chủ đích không gọi ngoài).

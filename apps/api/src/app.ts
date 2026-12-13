@@ -5,6 +5,7 @@ import { registerDocumentRoutes } from "./documents.js";
 import { registerAuthRoutes } from "./auth.js";
 import { registerNotificationRoutes } from "./notifications.js";
 import { registerSearchRoutes } from "./search.js";
+import { registerAiRoutes } from "./ai.js";
 import { registerAccountingRoutes } from "./accounting.js";
 import { registerTaxRoutes } from "./tax.js";
 import { registerCatalogRoutes } from "./catalog.js";
@@ -251,6 +252,11 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
   const allDoctypes = options.doctypes ?? [...kernelDoctypes, ...accountingDoctypes, ...invoiceDoctypes, ...paymentDoctypes, ...stockDoctypes, ...tradingDoctypes, ...assetDoctypes];
   registerReportRoutes(app, {
+    ...(options.pool ? { pool: options.pool } : {}),
+    doctypes: allDoctypes,
+    requireAuth,
+  });
+  registerAiRoutes(app, {
     ...(options.pool ? { pool: options.pool } : {}),
     doctypes: allDoctypes,
     requireAuth,
