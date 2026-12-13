@@ -8,3 +8,4 @@ export * from "./idempotency.js";
 export * from "./child.js";
 export * from "./permissions-sql.js";
 export * from "./list.js";
+export * from "./audit.js";

@@ -1,6 +1,7 @@
 import { canTransition, KernelError, type DocStatus } from "@hass/core";
 import { buildZodSchema, type DocTypeDef } from "@hass/meta";
 import type { PoolClient } from "pg";
+import { diffData, writeAudit } from "./audit.js";
 import { allocateName } from "./naming.js";
 
 export interface DocumentRecord {
@@ -119,6 +120,11 @@ export async function createDocument(
     [tenantId, def.name, name, ownerId, options?.amendedFrom ?? null, JSON.stringify(data)],
   );
   const doc = toRecord(r.rows[0] as Row);
+  await writeAudit(client, {
+    tenantId, doctype: def.name, documentId: doc.id, documentName: doc.name,
+    action: options?.amendedFrom ? "amend" : "create", actorId: ownerId,
+    diff: diffData({}, data),
+  });
   await hooks.onUpdate?.(doc, client);
   return doc;
 }
@@ -144,6 +150,10 @@ export async function saveDocument(
   );
   if (!r.rows[0]) throw new KernelError("CONFLICT", "Chứng từ đã bị sửa bởi người khác");
   const doc = toRecord(r.rows[0]);
+  await writeAudit(client, {
+    tenantId, doctype: def.name, documentId: doc.id, documentName: doc.name,
+    action: "save", actorId: current.ownerId, diff: diffData(current.data, merged),
+  });
   await hooks.onUpdate?.(doc, client);
   return doc;
 }
@@ -201,6 +211,11 @@ async function transition(
   );
   if (!r.rows[0]) throw new KernelError("CONFLICT", "Trạng thái chứng từ đã thay đổi");
   const doc = toRecord(r.rows[0]);
+  await writeAudit(client, {
+    tenantId, doctype: def.name, documentId: doc.id, documentName: doc.name,
+    action, actorId: current.ownerId,
+    diff: { docstatus: { from: current.docstatus, to: doc.docstatus } },
+  });
   if (action === "submit") await hooks.onSubmit?.(doc, client);
   else await hooks.onCancel?.(doc, client);
   return doc;

@@ -120,3 +120,9 @@
 - db/list.ts listDocuments cơ bản (tenant+doctype+điều kiện quyền); apps/api route GET /api/:doctype với auth+pool+registry DocType, trả permissions từng bản ghi.
 - Test API thật trên Postgres: user giới hạn site A không thấy bản ghi site B.
 - M1-T08 DONE: user site A không thấy site B qua API thật; sửa đường dẫn migrations khi chạy từ dist. Checklist §8: ĐẠT.
+
+## Kế hoạch M1-T09
+- migration 0006 audit_log append-only + trigger chặn UPDATE/DELETE + RLS.
+- db/audit.ts: diffData(old,new), writeAudit trong transaction; lifecycle ghi audit create/save/submit/cancel/amend.
+- Test: sửa chứng từ sinh audit diff đúng; UPDATE/DELETE audit_log bị DB từ chối.
+- M1-T09 DONE: diff đúng trường đổi; UPDATE/DELETE audit bị trigger chặn. Checklist §8: ĐẠT.
