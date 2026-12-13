@@ -5,13 +5,15 @@ import { applyChartTemplate, listAccounts } from "./accounts.js";
 import { getAssetRecord, listAssetEvents, listDepreciationSchedule, postDueDepreciation, registerAssetHooks } from "./asset.js";
 import { registerAssetDisposalHooks } from "./asset-disposal.js";
 import { registerAssetHandoverHooks } from "./asset-handover.js";
-import { assetRegisterSummary, registerAssetOpsHooks } from "./asset-ops.js";
+import { registerAssetOpsHooks } from "./asset-ops.js";
+import { assetRegisterSummary, listMaintenanceDue } from "./asset-reports.js";
 import { syncChildren } from "./child.js";
 import { listGLEntries } from "./gl.js";
 import { registerInvoiceHooks } from "./invoice.js";
 import { createItem } from "./items.js";
 import { cancelDocument, createDocument, submitDocument } from "./lifecycle.js";
 import { migrate } from "./migrate.js";
+import { createCostCenter } from "./dimensions.js";
 import { createSupplier } from "./parties.js";
 import { withTenant } from "./tenant.js";
 import "./period.js";
@@ -363,5 +365,34 @@ describe("M8 Tài sản", () => {
       ]);
       return submitDocument(c, tenantId, assetHandoverDef, created.id);
     })).rejects.toThrow(/xác nhận/);
+  });
+  it("X1 khấu hao theo cost center + bảo trì đến hạn; X2 RLS chéo tenant", async () => {
+    await withTenant(db.pool, tenantId, async (c) => {
+      const comp = await c.query<{ id: string }>(
+        "SELECT id FROM company WHERE tenant_id=$1 AND name='Công ty A'", [tenantId]);
+      await createCostCenter(c, tenantId, {
+        companyId: comp.rows[0]?.id ?? "", code: "CC-SX", name: "Sản xuất",
+      }).catch(() => undefined);
+    });
+    const doc = await makeAsset({ asset_name: "Máy CNC CC", cost_center: "CC-SX" });
+    await withTenant(db.pool, tenantId, (c) =>
+      postDueDepreciation(c, tenantId, "2026-01-31", doc.name));
+    const gl = await withTenant(db.pool, tenantId, (c) =>
+      listGLEntries(c, tenantId, {
+        voucherType: "Depreciation Schedule", voucherId: `${doc.name}-1` }));
+    expect(gl.some((e) => e.costCenterId)).toBe(true);
+    const due = await withTenant(db.pool, tenantId, (c) =>
+      listMaintenanceDue(c, tenantId, "2026-06-01"));
+    expect(due.some((d) => d.nextDueDate === "2026-05-01")).toBe(true);
+    const other = await db.pool.query<{ id: string }>(
+      "INSERT INTO tenant (name) VALUES ('B') RETURNING id");
+    const otherId = other.rows[0]?.id ?? "";
+    const seen = await withTenant(db.pool, otherId, async (c) => {
+      const a = await c.query("SELECT 1 FROM asset_record WHERE name=$1", [doc.name]);
+      const s2 = await c.query(
+        "SELECT 1 FROM depreciation_schedule WHERE asset_name=$1", [doc.name]);
+      return { assets: a.rows.length, schedule: s2.rows.length };
+    });
+    expect(seen).toEqual({ assets: 0, schedule: 0 });
   });
 });

@@ -58,6 +58,7 @@ export const assetDef: DocTypeDef = {
     { fieldname: "net_book_value", label: "Giá trị còn lại", fieldtype: "Currency", readOnly: true, allowOnSubmit: true, inListView: true },
     { fieldname: "location", label: "Vị trí/Chi nhánh", fieldtype: "Link", options: "Site", allowOnSubmit: true, inListView: true, inStandardFilter: true },
     { fieldname: "custodian", label: "Người giữ", fieldtype: "Data", allowOnSubmit: true, inListView: true },
+    { fieldname: "cost_center", label: "Trung tâm chi phí khấu hao", fieldtype: "Link", options: "Cost Center", allowOnSubmit: true, inListView: true },
     { fieldname: "barcode", label: "Mã vạch/QR", fieldtype: "Data", inListView: true },
     { fieldname: "serial_no", label: "Số serial", fieldtype: "Data" },
     { fieldname: "insurance_policy", label: "Số hợp đồng bảo hiểm", fieldtype: "Data" },

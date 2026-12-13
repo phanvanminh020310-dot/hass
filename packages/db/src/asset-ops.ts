@@ -265,30 +265,3 @@ async function submitStocktake(doc: DocumentRecord, client: PoolClient): Promise
     total_counted: counted, total_missing: missing,
   });
 }
-
-export interface AssetRegisterSummary {
-  inUseCount: number; disposedCount: number;
-  totalCost: string; totalAccumulated: string; totalNetBookValue: string;
-}
-export async function assetRegisterSummary(client: PoolClient,
-  tenantId: string): Promise<AssetRegisterSummary> {
-  const r = await client.query<{
-    in_use: string; disposed: string; cost: string;
-    accumulated: string; nbv: string;
-  }>(
-    `SELECT count(*) FILTER (WHERE status='in_use')::text AS in_use,
-       count(*) FILTER (WHERE status='disposed')::text AS disposed,
-       COALESCE(sum(cost) FILTER (WHERE status='in_use'),0)::text AS cost,
-       COALESCE(sum(accumulated_depreciation)
-         FILTER (WHERE status='in_use'),0)::text AS accumulated,
-       COALESCE(sum(cost-accumulated_depreciation)
-         FILTER (WHERE status='in_use'),0)::text AS nbv
-     FROM asset_record WHERE tenant_id=$1`, [tenantId]);
-  const row = r.rows[0];
-  return {
-    inUseCount: Number(row?.in_use ?? 0),
-    disposedCount: Number(row?.disposed ?? 0),
-    totalCost: row?.cost ?? "0", totalAccumulated: row?.accumulated ?? "0",
-    totalNetBookValue: row?.nbv ?? "0",
-  };
-}

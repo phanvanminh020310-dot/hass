@@ -892,3 +892,19 @@
 - M8-T08 DONE: Asset Handover child table, bắt buộc ký xác nhận, submit sinh
   điều chuyển từng tài sản (event voucher Asset Handover), slug/nav.
   Checklist §8: ĐẠT.
+
+## Kiểm toán §9 M8 (2026-12-13)
+- K1 parity: Category/Asset/Movement/Maintenance/Repair/Value Adjustment/
+  Depreciation schedule+job/Disposal/Stocktake/Handover/insurance/warranty/
+  barcode: CÓ. THIẾU P1: khấu hao theo cost center → M8-X1; báo cáo bảo trì
+  đến hạn → M8-X1; test RLS chéo tenant tài sản → M8-X2.
+  P2: nhiều sổ khấu hao (finance book), tách/gộp tài sản, XDCB dở dang,
+  tài sản thuê tài chính, in nhãn QR.
+- K2 giao diện: nav nhóm Tài sản cố định, AssetPanel lịch/NBV/sự kiện;
+  sơ sài: panel hiện 24 kỳ đầu, chưa màn báo cáo sổ tài sản riêng (API
+  summary có), form dùng DocForm chung.
+- K3 thuật toán: property khấu hao 1000 mẫu (T02), prorata + lãi/lỗ tính tay.
+- M8-X1 DONE: field cost_center trên Asset, JE khấu hao gắn costCenterId,
+  listMaintenanceDue + API /api/assets/maintenance/due; tách asset-reports.ts
+  giữ file ≤300 dòng. M8-X2 DONE: test RLS chéo tenant asset_record/schedule
+  0 dòng. Checklist §8: ĐẠT.

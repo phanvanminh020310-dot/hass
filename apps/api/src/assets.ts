@@ -1,7 +1,7 @@
 import { KernelError } from "@hass/core";
 import {
   assetRegisterSummary, getAssetRecord, listAssetEvents, listAssetRecords,
-  listDepreciationSchedule, postDueDepreciation, withTenant,
+  listDepreciationSchedule, listMaintenanceDue, postDueDepreciation, withTenant,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
@@ -60,6 +60,17 @@ export function registerAssetRoutes(app: FastifyInstance, deps: Deps): void {
     const summary = await withTenant(poolOf(deps), auth.tenantId, (c) =>
       assetRegisterSummary(c, auth.tenantId));
     return { ok: true, data: { summary } };
+  });
+
+  app.get("/api/assets/maintenance/due", async (request) => {
+    await deps.requireAuth(request);
+    const auth = authOf(request);
+    const query = z.object({
+      upToDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    }).parse(request.query);
+    const due = await withTenant(poolOf(deps), auth.tenantId, (c) =>
+      listMaintenanceDue(c, auth.tenantId, query.upToDate));
+    return { ok: true, data: { due } };
   });
 
   app.get("/api/assets/:name/detail", async (request) => {

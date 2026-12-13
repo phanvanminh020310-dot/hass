@@ -136,12 +136,16 @@ export async function postDueDepreciation(client: PoolClient, tenantId: string,
   upToDate: string, assetName?: string): Promise<PostedDepreciation[]> {
   const due = await client.query<Row & {
     company_id: string; expense_id: string; accumulated_id: string;
+    cost_center_ref: string | null;
   }>(
     `SELECT s.asset_name, s.schedule_idx, s.schedule_date::text,
        s.amount::text, s.accumulated_after::text,
        s.net_book_value_after::text, s.status, s.posted_voucher,
        a.company_id, a.depreciation_expense_account_id AS expense_id,
-       a.accumulated_account_id AS accumulated_id
+       a.accumulated_account_id AS accumulated_id,
+       (SELECT d.data->>'cost_center' FROM document d
+         WHERE d.tenant_id=s.tenant_id AND d.doctype='Asset'
+           AND d.name=s.asset_name) AS cost_center_ref
      FROM depreciation_schedule s
      JOIN asset_record a ON a.tenant_id=s.tenant_id AND a.name=s.asset_name
      WHERE s.tenant_id=$1 AND s.status='pending' AND s.schedule_date<=$2
@@ -155,11 +159,18 @@ export async function postDueDepreciation(client: PoolClient, tenantId: string,
     const voucher = `${row.asset_name}-${row.schedule_idx}`;
     const amount = new Decimal(row.amount);
     if (amount.gt(0)) {
+      let costCenterId: string | undefined;
+      if (row.cost_center_ref) {
+        const { resolveCostCenter } = await import("./dimensions.js");
+        costCenterId = (await resolveCostCenter(
+          client, tenantId, row.company_id, row.cost_center_ref)).id;
+      }
       await postGL(client, tenantId, {
         companyId: row.company_id, postingDate: row.schedule_date,
         voucherType: "Depreciation Schedule", voucherId: voucher,
       }, [
-        { accountId: row.expense_id, debit: amount.toString(), against: row.asset_name },
+        { accountId: row.expense_id, debit: amount.toString(), against: row.asset_name,
+          ...(costCenterId ? { costCenterId } : {}) },
         { accountId: row.accumulated_id, credit: amount.toString(), against: row.asset_name },
       ]);
     }
