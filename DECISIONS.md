@@ -13,3 +13,6 @@ Bổ sung ADR-001: máy vòng lặp chạy root + locale chỉ có C/C.utf8; tes
 createPostgresUser khi uid=0 và initdbFlags --lc-messages=C --locale=C.utf8.
 Cần chmod o+x chuỗi thư mục tới node_modules và o+rX cho @embedded-postgres để
 user postgres thực thi binary (script scripts/fix-pg-perms.sh ở M0-T06).
+
+## ADR-002 (M0-T03): thư viện phụ trợ ngoài §2
+`tsx` (chạy CLI migration/seed TypeScript trực tiếp, devDependency) — không ảnh hưởng runtime sản phẩm.

@@ -26,3 +26,9 @@
 - Test: khởi động DB thật, kết nối pg, chạy migration rỗng (CREATE TABLE), truy vấn lại.
 - Lưu ý môi trường: `pnpm add` lỗi EPERM chown trên FS này; cách làm: khai báo dependency vào package.json rồi xóa node_modules+lock và `pnpm install` lại toàn bộ.
 - M0-T02 DONE: docker-compose Postgres16 + testkit startTestDatabase (embedded PG thật, Testcontainers khi có Docker, DATABASE_URL override). Test kết nối+migration rỗng xanh. verify 28/28. Checklist §8: ĐẠT (không mock DB).
+
+## Kế hoạch M0-T03
+- packages/db: schema Drizzle (tenant, company, site, app_user), migration SQL 0001 (extensions ltree/pg_trgm, RLS force + policy tenant, role hass_app), runner migrate() + CLI.
+- withTenant(pool, tenantId, fn): transaction + SET LOCAL ROLE hass_app + set_config app.tenant_id.
+- Test RLS: tenant A không thấy dữ liệu tenant B; không set tenant thì không thấy gì.
+- M0-T03 DONE: Drizzle schema core (tenant/company/site/app_user), migration 0001 RLS force+policy, withTenant, CLI migrate. Test RLS 3/3 xanh (cô lập tenant, không tenant=0 dòng, ghi chéo bị chặn). verify 28/28. Checklist §8: ĐẠT.
