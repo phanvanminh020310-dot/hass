@@ -705,3 +705,14 @@
   (per_billed SO 40), DN2 giao 60 + SI2 bill 60 → SO Hoàn thành 100/100,
   cancel DN bị chặn khi SI còn ghi sổ (LINKED_DOCUMENTS), hủy SI rồi hủy DN2
   per_delivered về 40.
+- M7-T03 DONE: DN submit fulfill reservation theo qty giao, DN cancel giữ chỗ lại
+  cho SO còn ghi sổ; dropship DN không xuất kho/GL (giá vốn qua PI); DN/PR có bảng
+  taxes kế thừa đơn hàng để SI/PI giữ VAT. Test chuỗi SO100@1000 VAT10, tồn 100@600:
+  DN40 COGS24000 per_delivered40 reserve còn60, SI từ DN 44000 per_billed40,
+  DN60+SI60 → SO Hoàn thành 100/100, hủy DN2 per về40 tồn60 reserve60,
+  hủy DN1 bị LINKED_DOCUMENTS. Verify exit 0, 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M7-T04
+- SQ submit cập nhật quote_status NCC trên RFQ; chuỗi MR→RFQ→SQ→PO→PR→PI
+  nhận/bill từng phần, MR per_ordered, PO per_received/per_billed, SRBNB đối soát.
+- Test số cụ thể + chọn SQ rẻ hơn làm PO.

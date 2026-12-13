@@ -7,10 +7,11 @@ import {
 import { emitOutbox } from "./outbox.js";
 import { getCustomer, getSupplier } from "./parties.js";
 import {
-  resolveItemRef, resolveStockCompany, resolveWarehouseRef, setDocProjection,
+  resolveItemRef, resolveStockCompany, setDocProjection,
 } from "./stock-entry.js";
-import { getBin } from "./stock.js";
-import { reserveStock, reservedQty } from "./stock-reservation.js";
+import {
+  releaseSalesOrderReservations, reserveForSalesOrder,
+} from "./trading-reservation.js";
 
 /**
  * Controller mua/bán (M7): tổng tiền server tính bằng tax engine (P1),
@@ -84,72 +85,6 @@ async function computeTotals(
     [tenantId, doc.id, JSON.stringify(doc.data)]);
 }
 
-/** Giữ chỗ tồn khả dụng cho SO (không chặn đơn khi thiếu tồn, như ERPNext). */
-async function reserveForSalesOrder(
-  doc: DocumentRecord, client: PoolClient,
-): Promise<void> {
-  const tenantId = doc.tenantId;
-  const company = await resolveStockCompany(client, tenantId, doc.data["company"]);
-  const lines = await listChildren(client, tenantId, doc.id, "items");
-  for (const line of lines) {
-    if (line.data["delivered_by_supplier"] === true) continue;
-    const warehouseRef = str(line.data["warehouse"]) ?? str(doc.data["warehouse"]);
-    if (!warehouseRef) continue;
-    const item = await resolveItemRef(client, tenantId, line.data["item_code"]);
-    const warehouse = await resolveWarehouseRef(
-      client, tenantId, company.id, warehouseRef, "Kho giao hàng");
-    const bin = await getBin(client, tenantId, item.id, warehouse.id);
-    const available = new Decimal(bin?.actualQty ?? "0")
-      .minus(await reservedQty(client, tenantId, item.id, warehouse.id));
-    const qty = Decimal.min(new Decimal(decStr(line.data["qty"])), available);
-    if (qty.gt(0)) {
-      await reserveStock(client, tenantId, {
-        companyId: company.id, itemId: item.id, warehouseId: warehouse.id,
-        qty: qty.toString(),
-        reservedAgainstType: "Sales Order", reservedAgainstName: doc.name,
-      });
-    }
-  }
-}
-
-async function releaseSalesOrderReservations(
-  doc: DocumentRecord, client: PoolClient, status: "Released" | "Fulfilled",
-  qty?: string,
-): Promise<void> {
-  if (qty === undefined) {
-    await client.query(
-      `UPDATE stock_reservation SET status = $3, updated_at = now()
-       WHERE tenant_id = $1 AND reserved_against_type = 'Sales Order'
-         AND reserved_against_name = $2 AND status = 'Active'`,
-      [doc.tenantId, doc.name, status]);
-    return;
-  }
-  // Giao một phần: giảm dần reservation Active theo thứ tự tạo.
-  let remaining = new Decimal(qty);
-  const rows = await client.query<{ id: string; qty: string }>(
-    `SELECT id, qty::text FROM stock_reservation
-     WHERE tenant_id = $1 AND reserved_against_type = 'Sales Order'
-       AND reserved_against_name = $2 AND status = 'Active' ORDER BY created_at`,
-    [doc.tenantId, doc.name]);
-  for (const row of rows.rows) {
-    if (remaining.lte(0)) break;
-    const held = new Decimal(row.qty);
-    if (held.lte(remaining)) {
-      await client.query(
-        "UPDATE stock_reservation SET status='Fulfilled', updated_at=now() WHERE tenant_id=$1 AND id=$2",
-        [doc.tenantId, row.id]);
-      remaining = remaining.minus(held);
-    } else {
-      await client.query(
-        "UPDATE stock_reservation SET qty = $3, updated_at = now() WHERE tenant_id=$1 AND id=$2",
-        [doc.tenantId, row.id, held.minus(remaining).toString()]);
-      remaining = new Decimal(0);
-    }
-  }
-}
-
-export { releaseSalesOrderReservations };
-
 function hooksFor(doctype: string): DocumentHooks {
   return {
     validate: async (doc, client) => {
@@ -197,7 +132,7 @@ function hooksFor(doctype: string): DocumentHooks {
     },
     onCancel: async (doc, client) => {
       if (doctype === "Sales Order") {
-        await releaseSalesOrderReservations(doc, client, "Released");
+        await releaseSalesOrderReservations(client, doc.tenantId, doc.name, "Released");
       }
       await setDocProjection(client, doc, { status: "Đã hủy" });
       await emitOutbox(client, doc.tenantId, "trading.cancelled",

@@ -110,8 +110,8 @@ M6-X4 DONE | Quality Inspection chặn nhập khi chưa đạt | T06 | §9 parit
 ## M7: Mua/Bán đầy đủ + mapping
 M7-T01 DONE | document mapper + status updater (§4.10) | M1-T10 | §4.10 | per_delivered/per_billed cập nhật đúng; vượt allowance bị chặn
 M7-T02 DONE | Quotation → Sales Order | T01 | | map đúng dòng, qty còn lại
-M7-T03 DOING | Sales Order → Delivery Note → Sales Invoice (chuỗi) | T02,M6-T06,M4-T05 | | giao 1 phần, bill 1 phần; cancel DN cập nhật ngược
-M7-T04 | RFQ/Supplier Quotation → Purchase Order → Receipt → Invoice | T01,M6-T06,M4-T06 | | tương tự phía mua
+M7-T03 DONE | Sales Order → Delivery Note → Sales Invoice (chuỗi) | T02,M6-T06,M4-T05 | | giao 1 phần, bill 1 phần; cancel DN cập nhật ngược
+M7-T04 DOING | RFQ/Supplier Quotation → Purchase Order → Receipt → Invoice | T01,M6-T06,M4-T06 | | tương tự phía mua
 M7-T05 | Credit limit khách hàng, tồn khả dụng khi tạo SO | T03 | | vượt hạn mức → cảnh báo/chặn theo cấu hình
 M7-T06 | Workflow phê duyệt mẫu cho PO theo giá trị | M1-T13,T04 | | PO > ngưỡng cần duyệt; tự duyệt bị chặn
 M7-T07 | UI: nút "Tạo từ…" (Create menu), thanh tiến độ giao/bill, sơ đồ liên kết chứng từ | M2,T03,T04 | §5 | E2E toàn chuỗi SO→DN→SI

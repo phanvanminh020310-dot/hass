@@ -12,6 +12,9 @@ import {
 import { parseSerialNos, postStockDetailed } from "./stock-batch.js";
 import { assertQualityInspection } from "./stock-quality.js";
 import { assertNotTransitWarehouse } from "./warehouse.js";
+import {
+  fulfillSalesOrderReservation, restoreSalesOrderReservation,
+} from "./trading-reservation.js";
 import "./period.js";
 
 /**
@@ -48,6 +51,14 @@ async function submit(doc: DocumentRecord, client: PoolClient, kind: Kind): Prom
     const qty = stockDecField(row.data, "qty");
     if (qty.lte(0)) throw new KernelError("VALIDATION",
       "Số lượng dòng hàng phải lớn hơn 0", { qty: qty.toString() });
+    if (!isReceipt && row.data["delivered_by_supplier"] === true) {
+      // Dropship (M7): NCC giao thẳng khách, không xuất kho/ghi GL tại DN;
+      // giá vốn ghi nhận qua Purchase Invoice đối ứng COGS.
+      const amount = qty.times(stockDecField(row.data, "basic_rate"));
+      total = total.plus(amount);
+      results.push({ id: row.id, data: { ...row.data, amount: amount.toString() } });
+      continue;
+    }
     const warehouse = await resolveWarehouseRef(client, tenantId, company.id,
       (isReceipt ? row.data["target_warehouse"] : row.data["source_warehouse"])
         ?? row.data["warehouse"] ?? doc.data["warehouse"],
@@ -94,6 +105,7 @@ async function submit(doc: DocumentRecord, client: PoolClient, kind: Kind): Prom
     }
   }
   await syncChildren(client, tenantId, doc.id, "items", results);
+  if (!isReceipt) await fulfillSalesOrderReservation(client, doc, lines);
   await setDocProjection(client, doc, {
     status: reposting ? "Đang tính lại giá vốn (reposting)" : "Đã ghi sổ",
     total_amount: total.toString(),
@@ -113,6 +125,9 @@ function hooksFor(kind: Kind) {
     onSubmit: (doc: DocumentRecord, client: PoolClient) => submit(doc, client, kind),
     onCancel: async (doc: DocumentRecord, client: PoolClient) => {
       await cancelStockVoucher(client, doc.tenantId, kind, doc.name);
+      if (kind === "Delivery Note") {
+        await restoreSalesOrderReservation(client, doc);
+      }
       await setDocProjection(client, doc, { status: "Đã hủy" });
       await emitOutbox(client, doc.tenantId,
         kind === "Purchase Receipt"

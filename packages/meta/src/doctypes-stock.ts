@@ -87,6 +87,7 @@ const receiptDeliveryFields = (partyField: string, partyLabel: string, partyOpti
   { fieldname: "per_billed", label: "% đã xuất hóa đơn", fieldtype: "Percent" as const, readOnly: true, allowOnSubmit: true, inListView: true },
   { fieldname: "remarks", label: "Diễn giải", fieldtype: "Text" as const, allowOnSubmit: true },
   { fieldname: "items", label: "Dòng hàng", fieldtype: "Table" as const, options: "Stock Entry Detail" },
+  { fieldname: "taxes", label: "Dòng thuế (kế thừa đơn hàng)", fieldtype: "Table" as const, options: "Sales Taxes and Charges" },
 ];
 
 export const purchaseReceiptDef: DocTypeDef = {
