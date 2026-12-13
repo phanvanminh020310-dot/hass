@@ -1,5 +1,5 @@
 import type { UserPermission } from "@hass/core";
-import { registerInvoiceHooks, registerJournalEntryHooks, registerPaymentHooks, registerPaymentRequestHooks, registerStockEntryHooks, registerStockReceiptDeliveryHooks, registerLandedCostHooks, registerMaterialRequestHooks, registerQualityInspectionHooks, registerStockReconciliationHooks, registerCrmHooks, registerPosHooks, registerTradingHooks, registerAssetHooks, registerAssetOpsHooks, registerAssetDisposalHooks, withTenant } from "@hass/db";
+import { registerInvoiceHooks, registerJournalEntryHooks, registerPaymentHooks, registerPaymentRequestHooks, registerStockEntryHooks, registerStockReceiptDeliveryHooks, registerLandedCostHooks, registerMaterialRequestHooks, registerQualityInspectionHooks, registerStockReconciliationHooks, registerCrmHooks, registerPosHooks, registerTradingHooks, registerAssetHooks, registerAssetOpsHooks, registerAssetDisposalHooks, registerAssetHandoverHooks, withTenant } from "@hass/db";
 import { accountingDoctypes, invoiceDoctypes, kernelDoctypes, paymentDoctypes, stockDoctypes, tradingDoctypes, assetDoctypes, type DocTypeDef } from "@hass/meta";
 import { scryptSync, timingSafeEqual } from "node:crypto";
 import { registerDocumentRoutes } from "./documents.js";
@@ -71,6 +71,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   registerAssetHooks();
   registerAssetOpsHooks();
   registerAssetDisposalHooks();
+  registerAssetHandoverHooks();
   const app = Fastify({ logger: false });
   const secret = new TextEncoder().encode(options.jwtSecret);
 

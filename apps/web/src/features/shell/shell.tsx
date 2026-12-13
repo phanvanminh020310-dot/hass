@@ -80,6 +80,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/app/asset-repair", label: "Sửa chữa", icon: NotebookPen },
       { href: "/app/asset-disposal", label: "Thanh lý", icon: Receipt },
       { href: "/app/asset-stocktake", label: "Kiểm kê tài sản", icon: ClipboardList },
+      { href: "/app/asset-handover", label: "Bàn giao tài sản", icon: CheckSquare },
     ],
   },
   {

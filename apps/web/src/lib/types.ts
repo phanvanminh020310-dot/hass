@@ -45,6 +45,7 @@ export const SLUG_TO_DOCTYPE: Record<string, string> = {
   "asset-value-adjustment": "Asset Value Adjustment",
   "asset-disposal": "Asset Disposal",
   "asset-stocktake": "Asset Stocktake",
+  "asset-handover": "Asset Handover",
 };
 export function slugForDoctype(doctype: string): string {
   const entry = Object.entries(SLUG_TO_DOCTYPE).find(([, v]) => v === doctype);

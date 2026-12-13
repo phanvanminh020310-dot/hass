@@ -889,3 +889,6 @@
   (NBV/lịch/sự kiện/nút ghi khấu hao, 4 trạng thái, 0 thẻ thô), Asset
   Stocktake child + đếm thiếu, assetRegisterSummary + API summary, seed tài
   sản mẫu, e2e asset.spec + ảnh 08-tai-san.png. Checklist §8 giao diện: ĐẠT.
+- M8-T08 DONE: Asset Handover child table, bắt buộc ký xác nhận, submit sinh
+  điều chuyển từng tài sản (event voucher Asset Handover), slug/nav.
+  Checklist §8: ĐẠT.

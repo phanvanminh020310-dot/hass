@@ -1,9 +1,10 @@
-import { assetCategoryDef, assetDef, assetDisposalDef, assetMaintenanceDef, assetStocktakeDef, assetMovementDef, assetRepairDef, assetValueAdjustmentDef, purchaseInvoiceDef } from "@hass/meta";
+import { assetCategoryDef, assetDef, assetDisposalDef, assetHandoverDef, assetMaintenanceDef, assetStocktakeDef, assetMovementDef, assetRepairDef, assetValueAdjustmentDef, purchaseInvoiceDef } from "@hass/meta";
 import { startTestDatabase, type TestDatabase } from "@hass/testkit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyChartTemplate, listAccounts } from "./accounts.js";
 import { getAssetRecord, listAssetEvents, listDepreciationSchedule, postDueDepreciation, registerAssetHooks } from "./asset.js";
 import { registerAssetDisposalHooks } from "./asset-disposal.js";
+import { registerAssetHandoverHooks } from "./asset-handover.js";
 import { assetRegisterSummary, registerAssetOpsHooks } from "./asset-ops.js";
 import { syncChildren } from "./child.js";
 import { listGLEntries } from "./gl.js";
@@ -19,7 +20,7 @@ describe("M8 Tài sản", () => {
   let db: TestDatabase; let tenantId = ""; let userId = "";
   const accountNumbers = new Map<string, string>();
   beforeAll(async () => {
-    registerAssetHooks(); registerAssetOpsHooks(); registerAssetDisposalHooks(); registerInvoiceHooks();
+    registerAssetHooks(); registerAssetOpsHooks(); registerAssetDisposalHooks(); registerAssetHandoverHooks(); registerInvoiceHooks();
     db = await startTestDatabase(); await migrate(db.pool);
     const t = await db.pool.query<{ id: string }>(
       "INSERT INTO tenant (name) VALUES ('T') RETURNING id");
@@ -323,5 +324,44 @@ describe("M8 Tài sản", () => {
     const events = await withTenant(db.pool, tenantId, (c) =>
       listAssetEvents(c, tenantId, doc2.name));
     expect(events.some((e) => e["event_type"] === "Kiểm kê")).toBe(true);
+  });
+  it("T08 phiếu bàn giao child + ký xác nhận sinh điều chuyển", async () => {
+    const doc = await makeAsset({ asset_name: "Laptop 10" });
+    const doc2 = await makeAsset({ asset_name: "Màn hình 11" });
+    const handover = await withTenant(db.pool, tenantId, async (c) => {
+      const created = await createDocument(c, tenantId, assetHandoverDef, {
+        company: "Công ty A", handover_date: "2026-03-05",
+        from_custodian: "Kế toán", to_custodian: "Nhân viên IT",
+        to_location: "Chi nhánh B",
+        handed_over_by: "Kế toán", received_by: "Nhân viên IT",
+        confirmed: true,
+      }, userId);
+      await syncChildren(c, tenantId, created.id, "items", [
+        { data: { asset: doc.name, condition: "Tốt" } },
+        { data: { asset: doc2.name, condition: "Tốt" } },
+      ]);
+      return submitDocument(c, tenantId, assetHandoverDef, created.id);
+    });
+    expect(handover.docstatus).toBe(1);
+    for (const name of [doc.name, doc2.name]) {
+      const rec = await withTenant(db.pool, tenantId, (c) =>
+        getAssetRecord(c, tenantId, name));
+      expect(rec?.custodian).toBe("Nhân viên IT");
+      expect(rec?.location).toBe("Chi nhánh B");
+      const events = await withTenant(db.pool, tenantId, (c) =>
+        listAssetEvents(c, tenantId, name));
+      expect(events.some((e) => e["voucher_type"] === "Asset Handover"))
+        .toBe(true);
+    }
+    await expect(withTenant(db.pool, tenantId, async (c) => {
+      const created = await createDocument(c, tenantId, assetHandoverDef, {
+        company: "Công ty A", handover_date: "2026-03-06",
+        to_custodian: "Ai đó", confirmed: false,
+      }, userId);
+      await syncChildren(c, tenantId, created.id, "items", [
+        { data: { asset: doc.name, condition: "Tốt" } },
+      ]);
+      return submitDocument(c, tenantId, assetHandoverDef, created.id);
+    })).rejects.toThrow(/xác nhận/);
   });
 });

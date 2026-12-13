@@ -199,8 +199,42 @@ export const assetStocktakeDef: DocTypeDef = {
   permissions: assetPerms,
 };
 
+
+export const assetHandoverItemDef: DocTypeDef = {
+  name: "Asset Handover Item", module: "Assets", isSubmittable: false, isChild: true,
+  namingRule: { kind: "uuid" }, titleField: "asset", sortField: "idx",
+  searchFields: ["asset"], controller: "asset",
+  fields: [
+    { fieldname: "asset", label: "Tài sản", fieldtype: "Link", options: "Asset", reqd: true, inListView: true },
+    { fieldname: "condition", label: "Tình trạng khi bàn giao", fieldtype: "Select",
+      options: "Tốt\nHư hỏng nhẹ\nHư hỏng nặng", default: "Tốt", inListView: true },
+    { fieldname: "accessories", label: "Phụ kiện kèm theo", fieldtype: "Text" },
+  ],
+  permissions: assetPerms,
+};
+
+export const assetHandoverDef: DocTypeDef = {
+  name: "Asset Handover", module: "Assets", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "AHOV-{YYYY}-{#####}" },
+  titleField: "name", sortField: "modified",
+  searchFields: ["name", "from_custodian", "to_custodian"], controller: "asset",
+  fields: [
+    companyLink,
+    { fieldname: "handover_date", label: "Ngày bàn giao", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "from_custodian", label: "Người bàn giao", fieldtype: "Data", inListView: true },
+    { fieldname: "to_custodian", label: "Người nhận", fieldtype: "Data", reqd: true, inListView: true },
+    { fieldname: "to_location", label: "Vị trí sau bàn giao", fieldtype: "Link", options: "Site", inListView: true },
+    { fieldname: "handed_over_by", label: "Ký người bàn giao", fieldtype: "Data" },
+    { fieldname: "received_by", label: "Ký người nhận", fieldtype: "Data" },
+    { fieldname: "confirmed", label: "Hai bên đã ký xác nhận", fieldtype: "Check", inListView: true },
+    { fieldname: "items", label: "Tài sản bàn giao", fieldtype: "Table", options: "Asset Handover Item" },
+  ],
+  permissions: assetPerms,
+};
+
 export const assetDoctypes: DocTypeDef[] = [
   assetCategoryDef, assetDef, assetMovementDef,
   assetMaintenanceDef, assetRepairDef, assetValueAdjustmentDef, assetDisposalDef,
   assetStocktakeItemDef, assetStocktakeDef,
+  assetHandoverItemDef, assetHandoverDef,
 ];
