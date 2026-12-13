@@ -224,9 +224,49 @@ export const posClosingEntryDef: DocTypeDef = {
   permissions: salesPerms,
 };
 
+
+export const leadDef: DocTypeDef = {
+  name: "Lead", module: "CRM", isSubmittable: false,
+  namingRule: { kind: "series", pattern: "LEAD-{YYYY}-{#####}" },
+  titleField: "lead_name", sortField: "modified",
+  searchFields: ["lead_name", "company_name", "email"], controller: "crm",
+  fields: [
+    { fieldname: "lead_name", label: "Tên khách tiềm năng", fieldtype: "Data", reqd: true, inListView: true },
+    { fieldname: "company_name", label: "Tên công ty", fieldtype: "Data", inListView: true },
+    { fieldname: "email", label: "Email", fieldtype: "Data", inListView: true },
+    { fieldname: "phone", label: "Điện thoại", fieldtype: "Data", inListView: true },
+    { fieldname: "source", label: "Nguồn", fieldtype: "Select",
+      options: "Website\nGiới thiệu\nHội chợ\nKhác", default: "Khác", inListView: true },
+    { fieldname: "status", label: "Trạng thái", fieldtype: "Select",
+      options: "Mới\nĐang liên hệ\nĐã chuyển đổi\nKhông phù hợp",
+      default: "Mới", inListView: true, inStandardFilter: true },
+    { fieldname: "company", label: "Công ty phụ trách", fieldtype: "Link", options: "Company" },
+    { fieldname: "remarks", label: "Ghi chú", fieldtype: "Text" },
+  ],
+  permissions: salesPerms,
+};
+
+export const opportunityDef: DocTypeDef = {
+  name: "Opportunity", module: "CRM", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "OPP-{YYYY}-{#####}" },
+  titleField: "name", sortField: "modified",
+  searchFields: ["name", "customer", "company"], controller: "crm",
+  fields: header("customer", "Khách hàng", "Customer", [
+    { fieldname: "lead", label: "Khách tiềm năng gốc", fieldtype: "Data", inListView: true },
+    { fieldname: "opportunity_amount", label: "Giá trị cơ hội", fieldtype: "Currency", inListView: true },
+    { fieldname: "probability", label: "Xác suất thắng %", fieldtype: "Percent", inListView: true },
+    { fieldname: "expected_closing", label: "Ngày chốt dự kiến", fieldtype: "Date", inListView: true },
+    { fieldname: "sales_stage", label: "Giai đoạn bán", fieldtype: "Select",
+      options: "Tiếp cận\nBáo giá\nĐàm phán\nThắng\nThua", default: "Tiếp cận",
+      inListView: true, inStandardFilter: true, allowOnSubmit: true },
+  ]),
+  permissions: salesPerms,
+};
+
 export const tradingDoctypes: DocTypeDef[] = [
   quotationDef, salesOrderDef, requestForQuotationDef, rfqSupplierDef,
   supplierQuotationDef, purchaseOrderDef, tradingItemDef,
   posProfileDef, posInvoiceDef, posPaymentDef, posClosingEntryDef,
+  leadDef, opportunityDef,
 ];
 

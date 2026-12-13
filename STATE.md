@@ -801,3 +801,12 @@
   chưa có + cơ hội), map Opportunity→Quotation (dòng hàng cơ hội), Quotation
   submit cập nhật Opportunity status; slug/nav CRM; API convert.
 - Test: Lead → Opportunity 100000 → Quotation → SO, status cơ hội cập nhật.
+- M7-X2 DONE: Lead/Opportunity, convertLeadToOpportunity (tạo khách, chặn
+  chuyển đổi hai lần), map Opportunity→Quotation, Quotation submit cập nhật
+  giai đoạn cơ hội, API convert, slug/nav CRM. Test Lead→Opp100000→QTN→SO.
+  Verify exit 0, 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M7-X3
+- Dropship đầu-cuối: SO dòng delivered_by_supplier → PO từ SO (chỉ dòng
+  dropship) → PI đối ứng COGS (expense_account dòng) → DN giao thẳng không
+  SLE/kho → SI; lãi gộp + tồn không đổi.

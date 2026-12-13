@@ -20,6 +20,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Bán hàng",
     items: [
+      { href: "/app/lead", label: "Khách tiềm năng", icon: Users },
+      { href: "/app/opportunity", label: "Cơ hội bán hàng", icon: ShoppingCart },
       { href: "/app/quotation", label: "Báo giá bán", icon: Receipt },
       { href: "/app/sales-order", label: "Đơn bán hàng", icon: ShoppingCart },
       { href: "/app/delivery-note", label: "Phiếu xuất giao", icon: Package },

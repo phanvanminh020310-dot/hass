@@ -209,6 +209,15 @@ function hooksFor(doctype: string): DocumentHooks {
           || doctype === "Request for Quotation" ? { per_ordered: "0" } : {}),
       });
       if (doctype === "Sales Order") await reserveForSalesOrder(doc, client);
+      if (doctype === "Quotation" && str(doc.data["opportunity"])) {
+        await client.query(
+          `UPDATE document
+           SET data = data || '{"status":"Đã báo giá","sales_stage":"Báo giá"}'::jsonb,
+               updated_at = now()
+           WHERE tenant_id=$1 AND doctype='Opportunity' AND name=$2
+             AND docstatus=1`,
+          [doc.tenantId, str(doc.data["opportunity"])]);
+      }
       if (doctype === "Supplier Quotation") {
         const lines = await listChildren(client, doc.tenantId, doc.id, "items");
         const rfqId = lines.map((l) => str(l.data["source_id"]))

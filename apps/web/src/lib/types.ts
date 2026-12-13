@@ -36,6 +36,8 @@ export const SLUG_TO_DOCTYPE: Record<string, string> = {
   "pos-profile": "POS Profile",
   "pos-invoice": "POS Invoice",
   "pos-closing-entry": "POS Closing Entry",
+  lead: "Lead",
+  opportunity: "Opportunity",
 };
 export function slugForDoctype(doctype: string): string {
   const entry = Object.entries(SLUG_TO_DOCTYPE).find(([, v]) => v === doctype);

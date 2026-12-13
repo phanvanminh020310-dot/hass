@@ -1,6 +1,6 @@
 import { KernelError } from "@hass/core";
 import {
-  approvePo, getDocument, getTradingSetting, mapDocument, mapTargetsFor,
+  approvePo, convertLeadToOpportunity, getDocument, getTradingSetting, mapDocument, mapTargetsFor,
   rejectPo, requestPoApproval, setTradingSetting, stockAvailability,
   withTenant,
 } from "@hass/db";
@@ -125,6 +125,25 @@ export function registerTradingRoutes(app: FastifyInstance, deps: Deps): void {
       }
     });
   }
+
+  app.post("/api/leads/:id/convert", pre, async (request, reply) => {
+    const auth = authOf(request);
+    const { id } = request.params as { id: string };
+    const body = z.object({
+      company: z.string().optional(),
+      opportunityAmount: z.string().optional(),
+      probability: z.string().optional(),
+    }).parse(request.body ?? {});
+    try {
+      const data = await withTenant(poolOf(deps), auth.tenantId, (client) =>
+        convertLeadToOpportunity(client, auth.tenantId, id, auth.userId,
+          Object.fromEntries(
+            Object.entries(body).filter(([, v]) => v !== undefined))));
+      return reply.status(201).send({ ok: true, data, meta: {} });
+    } catch (error) {
+      rethrow(error);
+    }
+  });
 
   // Sơ đồ liên kết: chứng từ nguồn/đích quanh một chứng từ (document_link).
   app.get("/api/documents/:id/links", pre, async (request) => {

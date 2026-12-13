@@ -121,7 +121,7 @@ Parity checklist M7 (§9): Quotation/SO/RFQ/SQ/PO/mapping/reservation/credit/app
 THIẾU: POS P1 → M7-X1, CRM Lead/Opportunity P1 → M7-X2, dropship đầu-cuối P1 → M7-X3,
 blanket order P2, inter-company P2, sales return từ DN P2 (credit note M4 đã có).
 M7-X1 DONE | POS Profile/Invoice + đóng ca (parity §9) | T03 | | bán tại quầy: GL+kho+thu tiền, đóng ca đối soát tiền mặt
-M7-X2 | CRM Lead/Opportunity → Quotation (parity §9) | T02 | | chuyển đổi lead, cơ hội thành báo giá
+M7-X2 DONE | CRM Lead/Opportunity → Quotation (parity §9) | T02 | | chuyển đổi lead, cơ hội thành báo giá
 M7-X3 | Dropship đầu-cuối SO→PO→PI/DN/SI (parity §9) | T03,T04 | | không qua kho, lãi gộp đúng
 
 ## M8: Tài sản

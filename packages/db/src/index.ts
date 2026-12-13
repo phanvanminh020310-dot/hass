@@ -61,3 +61,4 @@ export * from "./trading.js";
 export * from "./trading-reservation.js";
 export * from "./trading-approval.js";
 export * from "./pos.js";
+export * from "./crm.js";

@@ -1,7 +1,8 @@
 import { Decimal, KernelError, remainingQty } from "@hass/core";
 import {
   deliveryNoteDef, materialRequestDef, purchaseInvoiceDef, purchaseOrderDef,
-  purchaseReceiptDef, quotationDef, requestForQuotationDef, salesInvoiceDef,
+  opportunityDef, purchaseReceiptDef, quotationDef, requestForQuotationDef,
+  salesInvoiceDef,
   salesOrderDef, stockEntryDef, supplierQuotationDef, type DocTypeDef,
 } from "@hass/meta";
 import type { PoolClient } from "pg";
@@ -23,7 +24,7 @@ export const MAPPABLE_DOCTYPES: Record<string, DocTypeDef> = {
   "Supplier Quotation": supplierQuotationDef,
   "Purchase Order": purchaseOrderDef, "Purchase Receipt": purchaseReceiptDef,
   "Purchase Invoice": purchaseInvoiceDef, "Material Request": materialRequestDef,
-  "Stock Entry": stockEntryDef,
+  "Stock Entry": stockEntryDef, "Opportunity": opportunityDef,
 };
 
 interface MapRule {
@@ -35,6 +36,7 @@ interface MapRule {
 
 export const MAP_RULES: Record<string, MapRule> = {
   "Quotation->Sales Order": { qtyBasis: "remaining" },
+  "Opportunity->Quotation": { qtyBasis: "full" },
   "Sales Order->Delivery Note": { qtyBasis: "remaining" },
   "Sales Order->Sales Invoice": { qtyBasis: "remaining" },
   "Delivery Note->Sales Invoice": { qtyBasis: "remaining" },
@@ -165,6 +167,7 @@ export async function mapDocument(
     "delivery_date", "schedule_date"]) {
     if (source.data[key] !== undefined) header[key] = source.data[key];
   }
+  if (source.doctype === "Opportunity") header["opportunity"] = source.name;
   if (input.targetDoctype === "Stock Entry") {
     header["stock_entry_type"] = "Material Transfer";
   }
