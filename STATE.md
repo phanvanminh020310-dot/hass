@@ -534,3 +534,9 @@
 - db/stock-repost.ts: postStockWithRepost (phát hiện backdated, tính lại từ đầu chuỗi theo posting_datetime/creation_seq, correction + GL chênh COGS↔Stock, kỳ khóa → ngày hiện hành), job nền processStockRepostJobs qua outbox/pg-boss pattern, list jobs cho banner UI.
 - listStockLedger/reverse đọc giá trị hiệu lực (correction mới nhất). Test T-STK-3, FIFO repost, tồn âm giữa chừng rollback, property chèn ngẫu nhiên = tuần tự, job >ngưỡng.
 - M6-T04 DONE: repost backdated correction append-only + GL chênh (T-STK-3 cost 500→550, COGS +50, tồn 15/1650; FIFO chênh -700; tồn âm giữa chừng rollback; property 12 mẫu chèn ngẫu nhiên khả thi = tuần tự; >500 → job reposting + worker, test ngưỡng rút gọn). GL kho làm tròn 4dp. Verify exit 0, 28/28, db 111 tests. Checklist §8: ĐẠT (transaction/append-only/Decimal/property/RLS qua correction+job; UI banner ở T11). Tách stock-gl/stock-repost-jobs giữ file ≤300 nên 7 file code.
+
+## Kế hoạch M6-T05
+- meta doctypes-stock: Stock Entry (Receipt/Issue/Transfer/Manufacture) + Stock Entry Detail; COA thêm 3311 SRBNB/6422 điều chỉnh + mặc định kho company.
+- db/stock-entry.ts controller: resolve company/kho/item/TK, submit ghi SLE+GL qua postStockWithRepost cùng transaction, transfer giữ tổng giá trị (GL ròng 0), manufacture tiêu hao → thành phẩm theo tổng giá vốn, cancel đảo SLE+GL, job reposting → status banner.
+- Đăng ký hooks/doctypes API + export db. Test receipt/issue/transfer/manufacture/cancel/GL cân.
+- M6-T05 DONE: Stock Entry receipt/issue/transfer/manufacture + GL (nhập 10@100+10@120, xuất 5 cost 550; transfer 5 giữ tổng 1650 GL ròng 0; manufacture 10 NVL@50 → 2 TP@250; cancel đảo SLE+GL). COA 3311/6422 + mặc định kho. Giới hạn: transfer/manufacture ghi đồng bộ kể cả >500 entry vì chân nhập cần giá vốn chân xuất ngay; receipt/issue xếp job reposting. Verify exit 0, 28/28, db 115 tests. Checklist §8: ĐẠT.

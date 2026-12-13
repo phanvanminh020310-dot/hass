@@ -43,3 +43,7 @@ export * from "./bank-statement.js";
 export * from "./payment-request.js";
 export * from "./warehouse.js";
 export * from "./stock.js";
+export * from "./stock-repost.js";
+export * from "./stock-gl.js";
+export * from "./stock-repost-jobs.js";
+export * from "./stock-entry.js";

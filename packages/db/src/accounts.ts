@@ -108,6 +108,7 @@ export const DEFAULT_CHART_TEMPLATE: ChartTemplateNode[] = [
       { number: "2140", name: "Hao mòn lũy kế", rootType: "Asset", accountType: "Accumulated Depreciation" } ] } ] },
   { number: "3000", name: "Nợ phải trả", rootType: "Liability", isGroup: true, children: [
     { number: "3310", name: "Phải trả người bán", rootType: "Liability", accountType: "Payable" },
+    { number: "3311", name: "Hàng nhận chưa có hóa đơn", rootType: "Liability", accountType: "Stock Received But Not Billed" },
     { number: "3330", name: "Thuế và các khoản phải nộp", rootType: "Liability", accountType: "Tax" } ] },
   { number: "4000", name: "Vốn chủ sở hữu", rootType: "Equity", isGroup: true, children: [
     { number: "4110", name: "Vốn góp", rootType: "Equity" },
@@ -122,6 +123,7 @@ export const DEFAULT_CHART_TEMPLATE: ChartTemplateNode[] = [
     { number: "6410", name: "Chi phí bán hàng", rootType: "Expense" },
     { number: "6420", name: "Chi phí quản lý", rootType: "Expense" },
     { number: "6421", name: "Chi phí xóa nợ khó đòi", rootType: "Expense", accountType: "Write Off" },
+    { number: "6422", name: "Chênh lệch điều chỉnh kho", rootType: "Expense", accountType: "Stock Adjustment" },
     { number: "6350", name: "Chi phí khấu hao", rootType: "Expense", accountType: "Depreciation Expense" } ] },
 ];
 
@@ -154,9 +156,14 @@ export async function applyChartTemplate(client: PoolClient, tenantId: string, c
        default_income_account_id=COALESCE(default_income_account_id,$8),
        default_expense_account_id=COALESCE(default_expense_account_id,$9),
        default_tax_account_id=COALESCE(default_tax_account_id,$10),
-       exchange_gain_loss_account_id=COALESCE(exchange_gain_loss_account_id,$11)
+       exchange_gain_loss_account_id=COALESCE(exchange_gain_loss_account_id,$11),
+       stock_account_id=COALESCE(stock_account_id,$12),
+       cogs_account_id=COALESCE(cogs_account_id,$13),
+       srbnb_account_id=COALESCE(srbnb_account_id,$14),
+       stock_adjustment_account_id=COALESCE(stock_adjustment_account_id,$15)
      WHERE tenant_id=$1 AND id=$2`,
     [tenantId, companyId, idOf("1310"), idOf("3310"), idOf("5210"), idOf("4210"), idOf("4990"),
-     idOf("5110"), idOf("1560"), idOf("3330"), idOf("5150")]);
+     idOf("5110"), idOf("1560"), idOf("3330"), idOf("5150"),
+     idOf("1560"), idOf("6320"), idOf("3311"), idOf("6422")]);
   return { created };
 }

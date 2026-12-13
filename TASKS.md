@@ -94,7 +94,7 @@ M6-T01 DONE | Warehouse (ltree), Bin, SLE schema | M4-T03 | §4.7 | RLS + constr
 M6-T02 DONE | Valuation core: moving average + FIFO (hàm thuần) | M0 | §4.7 | T-STK-1, T-STK-2; property: Σ layer value = stock_value
 M6-T03 DONE | postStock() + advisory lock + chặn tồn âm | T01,T02 | §4.7 | 2 luồng đồng thời xuất cùng item không làm tồn âm
 M6-T04 DONE | Repost backdated (§4.7 bước 1-5) | T03 | §4.7 | T-STK-3; property: repost(random insert order) = tính tuần tự theo thời gian
-M6-T05 | Stock Entry (receipt/issue/transfer/manufacture-stub) + GL | T03,M3 | | transfer giữ tổng giá trị; GL đúng
+M6-T05 DONE | Stock Entry (receipt/issue/transfer/manufacture-stub) + GL | T03,M3 | | transfer giữ tổng giá trị; GL đúng
 M6-T06 | Purchase Receipt, Delivery Note + GL vĩnh viễn | T05 | | Dr Stock/Cr SRBNB; Dr COGS/Cr Stock theo giá vốn thực
 M6-T07 | Serial & Batch (bundle), FEFO | T03 | | xuất theo hạn dùng sớm nhất; serial không xuất 2 lần
 M6-T08 | Stock Reconciliation | T03 | | điều chỉnh về số đếm, giá trị theo tham số

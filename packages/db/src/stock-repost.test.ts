@@ -1,7 +1,7 @@
 import { startTestDatabase, type TestDatabase } from "@hass/testkit";
 import fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { applyChartTemplate, createAccount, listAccounts } from "./accounts.js";
+import { applyChartTemplate, listAccounts } from "./accounts.js";
 import { listGLEntries } from "./gl.js";
 import { createItem } from "./items.js";
 import { migrate } from "./migrate.js";
@@ -76,20 +76,6 @@ describe("M6-T04 repost backdated §4.7", () => {
       );
       companyId = comp.rows[0]?.id ?? "";
       await applyChartTemplate(c, tenantId, companyId);
-      await createAccount(c, tenantId, {
-        companyId,
-        accountNumber: "3311",
-        name: "Hàng nhận chưa có hóa đơn",
-        rootType: "Liability",
-        accountType: "Stock Received But Not Billed",
-      });
-      await createAccount(c, tenantId, {
-        companyId,
-        accountNumber: "6422",
-        name: "Chênh lệch điều chỉnh kho",
-        rootType: "Expense",
-        accountType: "Stock Adjustment",
-      });
       for (const a of await listAccounts(c, tenantId, companyId)) {
         accounts[a.accountNumber] = a.id;
       }

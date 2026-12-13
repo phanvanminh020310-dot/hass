@@ -36,6 +36,7 @@ export async function postMovementGL(
 ): Promise<void> {
   // GL numeric(18,4): làm tròn tiền 4dp ROUND_HALF_UP; chênh nhỏ hơn bỏ qua
   // (nằm trong ngưỡng round-off §4.5), tránh dòng GL 0 vi phạm CHECK.
+  if (input.counterAccountId === input.stockAccountId) return; // chuyển kho cùng TK: GL ròng 0
   const rounded = input.diff.toDecimalPlaces(4);
   if (rounded.isZero()) return;
   const amount = rounded.abs().toString();
