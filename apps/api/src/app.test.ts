@@ -39,7 +39,10 @@ describe("API khung", () => {
       headers: { authorization: `Bearer ${jwt}` },
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json().data).toEqual({ userId: "user-1", tenantId: "tenant-abc", role: "Accountant" });
+    expect(res.json().data).toEqual({
+      userId: "user-1", tenantId: "tenant-abc", role: "Accountant",
+      roles: ["Accountant"], userPermissions: [],
+    });
     await app.close();
   });
 

@@ -1,9 +1,13 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Pool } from "pg";
 
-const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
+// src/migrate.ts (tsx) → ../migrations; dist/src/migrate.js → ../../migrations.
+const here = dirname(fileURLToPath(import.meta.url));
+const migrationsDir = existsSync(join(here, "..", "migrations"))
+  ? join(here, "..", "migrations")
+  : join(here, "..", "..", "migrations");
 
 /** Chạy mọi migration SQL chưa áp dụng, theo thứ tự tên file, mỗi file một transaction. */
 export async function migrate(pool: Pool): Promise<string[]> {
