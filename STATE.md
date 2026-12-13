@@ -756,3 +756,15 @@
   sơ đồ liên kết nguồn/đích (API links), nút duyệt PO khi nháp.
 - Seed dev thêm khách/NCC/hàng/kho mẫu nếu thiếu cho E2E; E2E chuỗi SO→DN→SI
   qua UI Tạo từ… + ảnh docs/screens/07-ban-hang.png.
+- M7-T07 DONE: slug/nav Bán hàng+Mua hàng, TradingPanel (tiến độ per_*,
+  Tạo từ… theo map targets, sơ đồ liên kết nguồn/đích, duyệt PO, cảnh báo
+  credit/tồn) trên doc-page. E2E SO→Tạo Hóa đơn bán→ghi sổ→liên kết ngược
+  per_billed 100%, ảnh docs/screens/07-ban-hang.png. Verify exit 0, 28/28.
+  Checklist §8 giao diện: ĐẠT (chỉ packages/ui, 4 trạng thái panel, action
+  theo docstatus/API).
+
+## Kế hoạch M7-T08
+- E2E đầu-cuối DB (trading-e2e.test.ts): MR→PO→PR→PI→trả NCC; SO→DN→SI→thu
+  khách; TB cân, tồn đúng, outstanding 0, lãi gộp khớp tính tay.
+  Số: mua 100@600 VAT10 PI66000 trả đủ; bán 60@1000 VAT10 SI66000 thu đủ;
+  tồn 40/24000, COGS36000, doanh thu60000, lãi gộp24000.

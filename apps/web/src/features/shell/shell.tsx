@@ -18,9 +18,21 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "Bán hàng / Mua hàng",
+    label: "Bán hàng",
     items: [
+      { href: "/app/quotation", label: "Báo giá bán", icon: Receipt },
+      { href: "/app/sales-order", label: "Đơn bán hàng", icon: ShoppingCart },
+      { href: "/app/delivery-note", label: "Phiếu xuất giao", icon: Package },
       { href: "/app/sales-invoice", label: "Hóa đơn bán", icon: Receipt },
+    ],
+  },
+  {
+    label: "Mua hàng",
+    items: [
+      { href: "/app/request-for-quotation", label: "Yêu cầu báo giá", icon: ClipboardList },
+      { href: "/app/supplier-quotation", label: "Báo giá NCC", icon: Receipt },
+      { href: "/app/purchase-order", label: "Đơn mua hàng", icon: ShoppingCart },
+      { href: "/app/purchase-receipt", label: "Phiếu nhập mua", icon: Package },
       { href: "/app/purchase-invoice", label: "Hóa đơn mua", icon: ShoppingCart },
     ],
   },

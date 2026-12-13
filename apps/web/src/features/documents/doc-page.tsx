@@ -11,6 +11,7 @@ import { ChildGridSection } from "./child-grid-section";
 import { LinkField } from "./link-field";
 import { TimelinePanel } from "./timeline-panel";
 import { InvoiceTotalsPanel } from "./invoice-totals";
+import { TradingPanel } from "./trading-panel";
 
 export function DocPage({ doctype, id }: { doctype: string; id: string }) {
   const router = useRouter();
@@ -208,6 +209,13 @@ export function DocPage({ doctype, id }: { doctype: string; id: string }) {
           </section>
           {(doctype === "Sales Invoice" || doctype === "Purchase Invoice") && (
             <InvoiceTotalsPanel values={values} children={children} />
+          )}
+          {!isNew && ["Quotation", "Sales Order", "Request for Quotation",
+            "Supplier Quotation", "Purchase Order", "Delivery Note",
+            "Purchase Receipt", "Material Request", "Sales Invoice",
+            "Purchase Invoice"].includes(doctype) && (
+            <TradingPanel doctype={doctype} id={id} docstatus={docstatus}
+              values={values} />
           )}
           {!isNew && <TimelinePanel doctype={doctype} id={id} canWrite={permissions["can_write"] ?? false} />}
         </aside>

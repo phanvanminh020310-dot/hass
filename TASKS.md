@@ -114,8 +114,8 @@ M7-T03 DONE | Sales Order → Delivery Note → Sales Invoice (chuỗi) | T02,M6
 M7-T04 DONE | RFQ/Supplier Quotation → Purchase Order → Receipt → Invoice | T01,M6-T06,M4-T06 | | tương tự phía mua
 M7-T05 DONE | Credit limit khách hàng, tồn khả dụng khi tạo SO | T03 | | vượt hạn mức → cảnh báo/chặn theo cấu hình
 M7-T06 DONE | Workflow phê duyệt mẫu cho PO theo giá trị | M1-T13,T04 | | PO > ngưỡng cần duyệt; tự duyệt bị chặn
-M7-T07 DOING | UI: nút "Tạo từ…" (Create menu), thanh tiến độ giao/bill, sơ đồ liên kết chứng từ | M2,T03,T04 | §5 | E2E toàn chuỗi SO→DN→SI
-M7-T08 | Kịch bản E2E đầu-cuối: mua → nhập kho → bán → thu tiền → xem GL/TB/Stock | T07 | | giá vốn, lãi gộp, công nợ đều khớp tính tay
+M7-T07 DONE | UI: nút "Tạo từ…" (Create menu), thanh tiến độ giao/bill, sơ đồ liên kết chứng từ | M2,T03,T04 | §5 | E2E toàn chuỗi SO→DN→SI
+M7-T08 DOING | Kịch bản E2E đầu-cuối: mua → nhập kho → bán → thu tiền → xem GL/TB/Stock | T07 | | giá vốn, lãi gộp, công nợ đều khớp tính tay
 
 ## M8: Tài sản
 M8-T01 | Asset Category, Asset DocType + vòng đời (draft → submitted → in_use → disposed) | M3,M4 | §4.9 | submit ghi nhận tài sản (Dr Fixed Asset / Cr Payable hoặc từ Purchase Invoice)
