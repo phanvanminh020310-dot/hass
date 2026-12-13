@@ -877,3 +877,7 @@
   company, asset_event append-only (GRANT chỉ SELECT/INSERT + trigger),
   hủy khôi phục vị trí cũ qua event đảo. Quyền theo site: user-permission
   hiện ở JWT claims (M1), chưa bảng riêng — ghi giới hạn. Checklist §8: ĐẠT.
+- M8-T05 DONE: Asset Maintenance (event + next due), Asset Repair chi phí
+  Dr6420/Cr1110 hoặc vốn hóa Dr2110 tăng nguyên giá + sinh lại lịch pending
+  (35 kỳ tổng 14.100.000 sau vốn hóa 3.600.000), Asset Value Adjustment
+  Dr2110/Cr4210 + sinh lại lịch; hủy đảo GL + nguyên giá. Checklist §8: ĐẠT.

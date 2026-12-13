@@ -1,4 +1,4 @@
-import { assetCategoryDef, assetDef, assetMovementDef, purchaseInvoiceDef } from "@hass/meta";
+import { assetCategoryDef, assetDef, assetMaintenanceDef, assetMovementDef, assetRepairDef, assetValueAdjustmentDef, purchaseInvoiceDef } from "@hass/meta";
 import { startTestDatabase, type TestDatabase } from "@hass/testkit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyChartTemplate, listAccounts } from "./accounts.js";
@@ -170,5 +170,70 @@ describe("M8 Tài sản", () => {
       getAssetRecord(c, tenantId, doc.name));
     expect(rec?.location).toBe("Trụ sở");
     expect(rec?.custodian).toBe("Kế toán");
+  });
+  it("T05 bảo trì/sửa chữa chi phí/vốn hóa/điều chỉnh giá trị", async () => {
+    const doc = await makeAsset({ asset_name: "Máy phay 04" });
+    await withTenant(db.pool, tenantId, (c) =>
+      postDueDepreciation(c, tenantId, "2026-01-31", doc.name));
+    const maint = await withTenant(db.pool, tenantId, async (c) => {
+      const created = await createDocument(c, tenantId, assetMaintenanceDef, {
+        asset: doc.name, company: "Công ty A", maintenance_date: "2026-02-01",
+        maintenance_type: "Bảo trì định kỳ", next_due_date: "2026-05-01",
+        cost: "200000", description: "Thay dầu, kiểm tra trục",
+      }, userId);
+      return submitDocument(c, tenantId, assetMaintenanceDef, created.id);
+    });
+    expect(maint.docstatus).toBe(1);
+    const repair = await withTenant(db.pool, tenantId, async (c) => {
+      const created = await createDocument(c, tenantId, assetRepairDef, {
+        asset: doc.name, company: "Công ty A", repair_date: "2026-02-02",
+        cost: "500000", capitalize: false, payment_account: "1110",
+        description: "Sửa motor",
+      }, userId);
+      return submitDocument(c, tenantId, assetRepairDef, created.id);
+    });
+    let gl = await withTenant(db.pool, tenantId, (c) =>
+      listGLEntries(c, tenantId, { voucherType: "Asset Repair", voucherId: repair.name }));
+    let by = new Map(gl.map((e) => [accountNumbers.get(e.accountId), e]));
+    expect(Number(by.get("6420")?.debit)).toBe(500000);
+    expect(Number(by.get("1110")?.credit)).toBe(500000);
+    const cap = await withTenant(db.pool, tenantId, async (c) => {
+      const created = await createDocument(c, tenantId, assetRepairDef, {
+        asset: doc.name, company: "Công ty A", repair_date: "2026-02-03",
+        cost: "3600000", capitalize: true, payment_account: "3310",
+        description: "Nâng cấp trục chính",
+      }, userId);
+      return submitDocument(c, tenantId, assetRepairDef, created.id);
+    });
+    gl = await withTenant(db.pool, tenantId, (c) =>
+      listGLEntries(c, tenantId, { voucherType: "Asset Repair", voucherId: cap.name }));
+    by = new Map(gl.map((e) => [accountNumbers.get(e.accountId), e]));
+    expect(Number(by.get("2110")?.debit)).toBe(3600000);
+    const rec = await withTenant(db.pool, tenantId, (c) =>
+      getAssetRecord(c, tenantId, doc.name));
+    expect(rec?.cost).toBe("15600000.0000");
+    const schedule = await withTenant(db.pool, tenantId, (c) =>
+      listDepreciationSchedule(c, tenantId, doc.name));
+    const pending = schedule.filter((r) => r.status === "pending");
+    expect(pending).toHaveLength(35);
+    expect(pending.reduce((sum, r) => sum + Number(r.amount), 0))
+      .toBeCloseTo(14100000, 2);
+    const doc2 = await makeAsset({ asset_name: "Xe nâng 05" });
+    const adj = await withTenant(db.pool, tenantId, async (c) => {
+      const created = await createDocument(c, tenantId, assetValueAdjustmentDef, {
+        asset: doc2.name, company: "Công ty A", adjustment_date: "2026-02-01",
+        adjustment_amount: "1200000", reason: "Đánh giá lại tăng",
+      }, userId);
+      return submitDocument(c, tenantId, assetValueAdjustmentDef, created.id);
+    });
+    gl = await withTenant(db.pool, tenantId, (c) =>
+      listGLEntries(c, tenantId, {
+        voucherType: "Asset Value Adjustment", voucherId: adj.name }));
+    by = new Map(gl.map((e) => [accountNumbers.get(e.accountId), e]));
+    expect(Number(by.get("2110")?.debit)).toBe(1200000);
+    expect(Number(by.get("4210")?.credit)).toBe(1200000);
+    const rec2 = await withTenant(db.pool, tenantId, (c) =>
+      getAssetRecord(c, tenantId, doc2.name));
+    expect(rec2?.cost).toBe("13200000.0000");
   });
 });

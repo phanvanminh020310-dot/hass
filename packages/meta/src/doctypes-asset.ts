@@ -87,6 +87,64 @@ export const assetMovementDef: DocTypeDef = {
   permissions: assetPerms,
 };
 
+
+const assetLink = { fieldname: "asset", label: "Tài sản", fieldtype: "Link" as const, options: "Asset", reqd: true, inListView: true };
+const companyLink = { fieldname: "company", label: "Công ty", fieldtype: "Link" as const, options: "Company", reqd: true, inListView: true };
+
+export const assetMaintenanceDef: DocTypeDef = {
+  name: "Asset Maintenance", module: "Assets", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "AMNT-{YYYY}-{#####}" },
+  titleField: "asset", sortField: "modified",
+  searchFields: ["name", "asset", "maintenance_type"], controller: "asset",
+  fields: [
+    assetLink, companyLink,
+    { fieldname: "maintenance_date", label: "Ngày bảo trì", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "maintenance_type", label: "Loại bảo trì", fieldtype: "Select",
+      options: "Bảo trì định kỳ\nKiểm tra\nHiệu chuẩn", default: "Bảo trì định kỳ", inListView: true },
+    { fieldname: "next_due_date", label: "Ngày bảo trì tiếp theo", fieldtype: "Date", inListView: true },
+    { fieldname: "cost", label: "Chi phí", fieldtype: "Currency", default: "0", inListView: true },
+    { fieldname: "status", label: "Trạng thái", fieldtype: "Select",
+      options: "Đã lên lịch\nHoàn thành\nQuá hạn", default: "Hoàn thành",
+      allowOnSubmit: true, inListView: true },
+    { fieldname: "description", label: "Nội dung", fieldtype: "Text" },
+  ],
+  permissions: assetPerms,
+};
+
+export const assetRepairDef: DocTypeDef = {
+  name: "Asset Repair", module: "Assets", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "AREP-{YYYY}-{#####}" },
+  titleField: "asset", sortField: "modified",
+  searchFields: ["name", "asset"], controller: "asset",
+  fields: [
+    assetLink, companyLink,
+    { fieldname: "repair_date", label: "Ngày sửa chữa", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "cost", label: "Chi phí sửa chữa", fieldtype: "Currency", reqd: true, inListView: true },
+    { fieldname: "capitalize", label: "Vốn hóa vào nguyên giá", fieldtype: "Check", inListView: true },
+    { fieldname: "payment_account", label: "TK thanh toán/phải trả", fieldtype: "Link", options: "Account", default: "3310" },
+    { fieldname: "expense_account", label: "TK chi phí (không vốn hóa)", fieldtype: "Link", options: "Account", default: "6420" },
+    { fieldname: "supplier", label: "Nhà cung cấp sửa chữa", fieldtype: "Link", options: "Supplier" },
+    { fieldname: "description", label: "Nội dung sửa chữa", fieldtype: "Text" },
+  ],
+  permissions: assetPerms,
+};
+
+export const assetValueAdjustmentDef: DocTypeDef = {
+  name: "Asset Value Adjustment", module: "Assets", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "AVAD-{YYYY}-{#####}" },
+  titleField: "asset", sortField: "modified",
+  searchFields: ["name", "asset"], controller: "asset",
+  fields: [
+    assetLink, companyLink,
+    { fieldname: "adjustment_date", label: "Ngày điều chỉnh", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "adjustment_amount", label: "Số tiền điều chỉnh (+ tăng / - giảm)", fieldtype: "Currency", reqd: true, inListView: true },
+    { fieldname: "counter_account", label: "TK đối ứng", fieldtype: "Link", options: "Account", default: "4210" },
+    { fieldname: "reason", label: "Lý do", fieldtype: "Text" },
+  ],
+  permissions: assetPerms,
+};
+
 export const assetDoctypes: DocTypeDef[] = [
   assetCategoryDef, assetDef, assetMovementDef,
+  assetMaintenanceDef, assetRepairDef, assetValueAdjustmentDef,
 ];
