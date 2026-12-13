@@ -523,3 +523,14 @@
   Quy tắc chống treo: chạy fix-pg-perms.sh + dọn /tmp/hass-pg-* trước verify; bọc timeout cứng mọi lệnh.
 - M6-T03 DONE: postStock advisory lock + bin/layer projection, reverseStockEntry, test 6/6,
   verify exit 0 28/28 (db 106 tests). Checklist §8: ĐẠT.
+
+## Phiên M6 tiếp quản T04–T11 + kiểm toán §9 (13/12/2026)
+- Baseline verify exit 0 (28/28, cache) tại 8c151c4. Chống treo: fix-pg-perms + dọn /tmp/hass-pg-* trước mọi verify, timeout cứng.
+- Thiết kế xuyên suốt: SLE/GL append-only (P2); repost ghi correction append-only + GL chênh lệch, không sửa SLE gốc; chứng từ kho trên document kernel, controller ghi SLE+GL cùng transaction; Decimal mọi tiền/số lượng.
+
+## Kế hoạch M6-T04
+- Migration 0030: company stock/cogs/srbnb/stock-adjustment account mặc định; SLE counter/stock account; stock_repost_correction append-only; stock_repost_job (trạng thái reposting cho >500 entry bị ảnh hưởng).
+- COA mẫu thêm 3311 SRBNB + 6422 điều chỉnh kho; applyChartTemplate gán mặc định kho.
+- db/stock-repost.ts: postStockWithRepost (phát hiện backdated, tính lại từ đầu chuỗi theo posting_datetime/creation_seq, correction + GL chênh COGS↔Stock, kỳ khóa → ngày hiện hành), job nền processStockRepostJobs qua outbox/pg-boss pattern, list jobs cho banner UI.
+- listStockLedger/reverse đọc giá trị hiệu lực (correction mới nhất). Test T-STK-3, FIFO repost, tồn âm giữa chừng rollback, property chèn ngẫu nhiên = tuần tự, job >ngưỡng.
+- M6-T04 DONE: repost backdated correction append-only + GL chênh (T-STK-3 cost 500→550, COGS +50, tồn 15/1650; FIFO chênh -700; tồn âm giữa chừng rollback; property 12 mẫu chèn ngẫu nhiên khả thi = tuần tự; >500 → job reposting + worker, test ngưỡng rút gọn). GL kho làm tròn 4dp. Verify exit 0, 28/28, db 111 tests. Checklist §8: ĐẠT (transaction/append-only/Decimal/property/RLS qua correction+job; UI banner ở T11). Tách stock-gl/stock-repost-jobs giữ file ≤300 nên 7 file code.
