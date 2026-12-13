@@ -1,12 +1,13 @@
 import {
   calculateTaxes, Decimal, KernelError,
-  type ChargeType, type TaxItemInput, type TaxResult, type TaxRowInput,
+  type ChargeType, type TaxResult, type TaxRowInput,
 } from "@hass/core";
 import type { PoolClient } from "pg";
 import { findAccount } from "./accounts.js";
 import { listChildren, syncChildren, type ChildRow } from "./child.js";
 import { postGL, reverseGL, type GLEntryInput } from "./gl.js";
 import { getItem } from "./items.js";
+import { resolveInvoiceItems } from "./invoice-pricing.js";
 import { registerHooks, type DocumentRecord } from "./lifecycle.js";
 import { getCustomer, getSupplier } from "./parties.js";
 import { buildPaymentSchedule, getPaymentTermsRows } from "./payment-terms.js";
@@ -80,10 +81,7 @@ export async function computeInvoice(
     })));
     taxRows = await listChildren(client, tenantId, doc.id, "taxes");
   }
-  const items: TaxItemInput[] = itemRows.map((row) => ({
-    qty: decStr(row.data["qty"]), rate: decStr(row.data["rate"]),
-    ...(str(row.data["discount_percent"]) ? { discountPercent: decStr(row.data["discount_percent"]) } : {}),
-  }));
+  const items = await resolveInvoiceItems(client, tenantId, doc, itemRows);
   const taxInputs: TaxRowInput[] = taxRows.map((row) => {
     const accountHead = str(row.data["account_head"]);
     const description = str(row.data["description"]);
@@ -128,7 +126,8 @@ async function persistTotals(
     [tenantId, doc.id, JSON.stringify(doc.data)]);
   await syncChildren(client, tenantId, doc.id, "items", comp.itemRows.map((row, i) => ({
     id: row.id,
-    data: { ...row.data, amount: calculation.items[i]?.amount ?? "0",
+    data: { ...row.data, rate: calculation.items[i]?.rate ?? row.data["rate"],
+      amount: calculation.items[i]?.amount ?? "0",
       net_amount: calculation.items[i]?.netAmount ?? "0" },
   })));
   await syncChildren(client, tenantId, doc.id, "taxes", comp.taxRows.map((row, i) => ({

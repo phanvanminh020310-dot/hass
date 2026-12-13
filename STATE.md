@@ -382,3 +382,4 @@
 - K3 property: nâng tax property lên 1000 mẫu trong đợt X.
 - M4-X1 DONE: payment terms template + lịch 330.000/770.000, chặn tổng ≠100%, API /api/payment-terms, property thuế 1000 mẫu (K3).
 - M4-X2 DONE: e-invoice hook outbox invoice.submitted/cancelled cùng transaction; chặn vượt credit limit (dư nợ 600k + 500k > 1.000k bị chặn); tách invoice-return.ts giữ file ≤300 dòng.
+- M4-X3 DONE: rate trống tự lấy Item Price 5.000 + Pricing Rule -10% = 4.500, grand 9.000; tách invoice-pricing.ts.

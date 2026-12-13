@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyChartTemplate } from "./accounts.js";
 import { syncChildren } from "./child.js";
 import { registerInvoiceHooks } from "./invoice.js";
-import { createItem } from "./items.js";
+import { createItem, createItemPrice, createPriceList } from "./items.js";
+import { createPricingRule } from "./pricing.js";
 import { createDocument, submitDocument } from "./lifecycle.js";
 import { migrate } from "./migrate.js";
 import { createCustomer } from "./parties.js";
@@ -27,6 +28,9 @@ describe("M4-X2 credit limit + e-invoice hook", () => {
       userId = u.rows[0]?.id ?? "";
       await createCustomer(c, tenantId, { name: "Công ty ABC", creditLimit: "1000000" });
       await createItem(c, tenantId, { itemCode: "SP-001", name: "Sản phẩm 1" });
+      await createPriceList(c, tenantId, { name: "Giá bán lẻ", selling: true });
+      await createItemPrice(c, tenantId, { itemCode: "SP-001", priceList: "Giá bán lẻ", rate: "5000", validFrom: "2026-01-01" });
+      await createPricingRule(c, tenantId, { name: "ABC giảm 10%", priority: 1, customer: "Công ty ABC", discountPercent: "10" });
     });
   }, 180_000);
   afterAll(async () => { await db.stop(); });
@@ -59,5 +63,19 @@ describe("M4-X2 credit limit + e-invoice hook", () => {
     const doc = await makeInvoice("500000");
     await expect(withTenant(db.pool, tenantId, (c) =>
       submitDocument(c, tenantId, salesInvoiceDef, doc.id))).rejects.toThrow(/hạn mức tín dụng/);
+  });
+
+  it("M4-X3: dòng trống đơn giá tự lấy 5.000 rồi pricing rule giảm 10% → 4.500", async () => {
+    const submitted = await withTenant(db.pool, tenantId, async (c) => {
+      const created = await createDocument(c, tenantId, salesInvoiceDef, {
+        company: "Công ty A", customer: "Công ty ABC", posting_date: "2026-03-10",
+        price_list: "Giá bán lẻ",
+      }, userId);
+      await syncChildren(c, tenantId, created.id, "items", [
+        { data: { item_code: "SP-001", qty: "2" } },
+      ]);
+      return submitDocument(c, tenantId, salesInvoiceDef, created.id);
+    });
+    expect(submitted.data["grand_total"]).toBe("9000");
   });
 });
