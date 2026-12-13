@@ -337,3 +337,9 @@
 - db/tax-templates.ts: CRUD template, applyTaxTemplate (sinh dòng thuế + calculateTaxes), item tax, withholding.
 - API /api/tax/templates, /api/tax/apply, /api/tax/item-taxes, /api/tax/withholding. Test chọn template tự điền dòng thuế.
 - M4-T02 DONE: tax_template/row + item_tax + withholding RLS, applyTaxTemplate tự điền dòng thuế tính 289.83, API /api/tax/*. Checklist §8: ĐẠT.
+
+## Kế hoạch M4-T03
+- migration 0020: uom, uom_conversion, item_group (ltree), item, price_list, item_price + RLS.
+- db/items.ts CRUD + convertQty (trực tiếp/nghịch đảo) + getItemPrice theo ngày hiệu lực; API /api/catalog/*.
+- Test chuyển đổi chính xác Decimal, giá theo price list + valid_from/upto, RLS.
+- M4-T03 DONE: uom/conversion (2.5 Thùng=60 Cái, nghịch đảo 2.5), item_group ltree, item, price_list/item_price hiệu lực theo ngày (5000→5500), API /api/catalog/*. Checklist §8: ĐẠT.
