@@ -1,8 +1,9 @@
-import { assetCategoryDef, assetDef, purchaseInvoiceDef } from "@hass/meta";
+import { assetCategoryDef, assetDef, assetMovementDef, purchaseInvoiceDef } from "@hass/meta";
 import { startTestDatabase, type TestDatabase } from "@hass/testkit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyChartTemplate, listAccounts } from "./accounts.js";
-import { getAssetRecord, listDepreciationSchedule, postDueDepreciation, registerAssetHooks } from "./asset.js";
+import { getAssetRecord, listAssetEvents, listDepreciationSchedule, postDueDepreciation, registerAssetHooks } from "./asset.js";
+import { registerAssetOpsHooks } from "./asset-ops.js";
 import { syncChildren } from "./child.js";
 import { listGLEntries } from "./gl.js";
 import { registerInvoiceHooks } from "./invoice.js";
@@ -17,7 +18,7 @@ describe("M8 Tài sản", () => {
   let db: TestDatabase; let tenantId = ""; let userId = "";
   const accountNumbers = new Map<string, string>();
   beforeAll(async () => {
-    registerAssetHooks(); registerInvoiceHooks();
+    registerAssetHooks(); registerAssetOpsHooks(); registerInvoiceHooks();
     db = await startTestDatabase(); await migrate(db.pool);
     const t = await db.pool.query<{ id: string }>(
       "INSERT INTO tenant (name) VALUES ('T') RETURNING id");
@@ -133,5 +134,41 @@ describe("M8 Tài sản", () => {
     const by = new Map(gl.map((e) => [accountNumbers.get(e.accountId), e]));
     expect(Number(by.get("6350")?.debit)).toBe(300000);
     expect(Number(by.get("2140")?.credit)).toBe(300000);
+  });
+  it("T04 điều chuyển vị trí/người giữ, event bất biến, hủy khôi phục", async () => {
+    const doc = await makeAsset({ asset_name: "Máy khoan 03" });
+    const mv = await withTenant(db.pool, tenantId, async (c) => {
+      const created = await createDocument(c, tenantId, assetMovementDef, {
+        asset: doc.name, company: "Công ty A", movement_date: "2026-03-01",
+        to_location: "Chi nhánh B", to_custodian: "Trưởng chi nhánh",
+        purpose: "Điều chuyển sản xuất",
+      }, userId);
+      return submitDocument(c, tenantId, assetMovementDef, created.id);
+    });
+    let rec = await withTenant(db.pool, tenantId, (c) =>
+      getAssetRecord(c, tenantId, doc.name));
+    expect(rec?.location).toBe("Chi nhánh B");
+    expect(rec?.custodian).toBe("Trưởng chi nhánh");
+    const events = await withTenant(db.pool, tenantId, (c) =>
+      listAssetEvents(c, tenantId, doc.name));
+    expect(events.some((e) => e["event_type"] === "Điều chuyển"
+      && e["from_location"] === "Trụ sở"
+      && e["to_location"] === "Chi nhánh B")).toBe(true);
+    await expect(withTenant(db.pool, tenantId, (c) => c.query(
+      "UPDATE asset_event SET to_location='X' WHERE tenant_id=$1", [tenantId])))
+      .rejects.toThrow(/append-only|permission denied/);
+    await expect(withTenant(db.pool, tenantId, async (c) => {
+      const bad = await createDocument(c, tenantId, assetMovementDef, {
+        asset: doc.name, company: "Công ty A", movement_date: "2026-03-02",
+        to_location: "Không tồn tại",
+      }, userId);
+      return submitDocument(c, tenantId, assetMovementDef, bad.id);
+    })).rejects.toThrow(/Chi nhánh không tồn tại/);
+    await withTenant(db.pool, tenantId, (c) =>
+      cancelDocument(c, tenantId, assetMovementDef, mv.id));
+    rec = await withTenant(db.pool, tenantId, (c) =>
+      getAssetRecord(c, tenantId, doc.name));
+    expect(rec?.location).toBe("Trụ sở");
+    expect(rec?.custodian).toBe("Kế toán");
   });
 });

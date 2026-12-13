@@ -68,4 +68,25 @@ export const assetDef: DocTypeDef = {
   permissions: assetPerms,
 };
 
-export const assetDoctypes: DocTypeDef[] = [assetCategoryDef, assetDef];
+
+export const assetMovementDef: DocTypeDef = {
+  name: "Asset Movement", module: "Assets", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "AMOV-{YYYY}-{#####}" },
+  titleField: "asset", sortField: "modified",
+  searchFields: ["name", "asset", "to_location", "to_custodian"], controller: "asset",
+  fields: [
+    { fieldname: "asset", label: "Tài sản", fieldtype: "Link", options: "Asset", reqd: true, inListView: true },
+    { fieldname: "company", label: "Công ty", fieldtype: "Link", options: "Company", reqd: true, inListView: true },
+    { fieldname: "movement_date", label: "Ngày điều chuyển", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "from_location", label: "Từ vị trí", fieldtype: "Data", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "to_location", label: "Đến vị trí/Chi nhánh", fieldtype: "Link", options: "Site", inListView: true },
+    { fieldname: "from_custodian", label: "Người giữ cũ", fieldtype: "Data", readOnly: true, allowOnSubmit: true },
+    { fieldname: "to_custodian", label: "Người giữ mới", fieldtype: "Data", inListView: true },
+    { fieldname: "purpose", label: "Mục đích", fieldtype: "Text" },
+  ],
+  permissions: assetPerms,
+};
+
+export const assetDoctypes: DocTypeDef[] = [
+  assetCategoryDef, assetDef, assetMovementDef,
+];

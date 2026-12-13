@@ -873,3 +873,7 @@
   (SKIP LOCKED + status pending→posted cùng transaction JE Dr6350/Cr2140),
   API POST /api/assets/depreciation/run + register/detail. Test: lịch 36 kỳ
   300000, post 2 kỳ chạy lại 0, NBV 11400000. Checklist §8: ĐẠT.
+- M8-T04 DONE: Asset Movement điều chuyển site/custodian, validate site thuộc
+  company, asset_event append-only (GRANT chỉ SELECT/INSERT + trigger),
+  hủy khôi phục vị trí cũ qua event đảo. Quyền theo site: user-permission
+  hiện ở JWT claims (M1), chưa bảng riêng — ghi giới hạn. Checklist §8: ĐẠT.
