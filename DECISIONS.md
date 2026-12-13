@@ -45,3 +45,20 @@ Metadata JE đối chiếu cột gl_entry bằng test. Tiền dùng Decimal từ
 API trả chuỗi decimal. gl_entry partition theo năm posting_date; cân bằng ΣDr=ΣCr ép bằng
 deferred constraint trigger trên từng partition (Postgres không cho constraint trigger trên
 bảng partition cha) + kiểm tra trong postGL.
+
+## ADR-009 (M4): Master data bảng chuyên biệt + hóa đơn trên document kernel
+Item/UoM/Customer/Supplier/Tax template/Pricing rule là bảng chuyên biệt + RLS;
+Sales/Purchase Invoice là document JSONB + child (items/taxes), controller tính
+totals bằng tax engine core và ghi GL cùng transaction (P1/P4). (Ghi lại từ
+STATE.md M4 — trước đây thiếu trong file này.)
+
+## ADR-010 (M5-T01): Quy ước dấu payment ledger
+`payment_ledger_entry.amount` tính theo tiền tệ của against_voucher;
+`amount_in_company_currency` là giá trị quy đổi theo tỷ giá ghi sổ.
+Hóa đơn submit: +grand_total (against chính nó). Phân bổ thanh toán: âm.
+Credit/debit note: grand_total âm ghi vào hóa đơn gốc (against = gốc).
+Hủy chứng từ: entry đảo gộp ròng theo từng against_voucher.
+Outstanding = Σ amount theo against_voucher; field outstanding_amount trên
+hóa đơn là bản chiếu refresh từ ledger sau mỗi thay đổi, không phải nguồn thật.
+Hủy hóa đơn bị chặn (LINKED_DOCUMENTS) khi còn phân bổ thanh toán ròng
+hoặc credit/debit note đang hiệu lực.

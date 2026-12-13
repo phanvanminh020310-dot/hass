@@ -392,3 +392,14 @@
 - Rủi ro/giới hạn: outstanding còn là field trên hóa đơn (M5-T01 payment ledger sẽ thay); grid dòng hàng cuộn ngang khi nhiều cột; totals trong form hiển thị số thô chưa format; chưa có màn danh mục khách/hàng riêng; withholding mới cấu hình, chưa khấu trừ vào GL; thuế theo item tax chưa tự áp vào dòng thuế.
 - Câu hỏi mở (P10, không chặn): deferred revenue/dunning có làm ở M9 không; nhà cung cấp HĐĐT chọn ở M10.
 - Task tiếp theo: M5-T01 payment_ledger_entry + outstanding.
+
+## Phiên M5 Thanh toán — 13/12/2026
+- Baseline pnpm verify exit 0, 28/28 tại aa46e0f. ADR-010: quy ước dấu payment ledger.
+- Kế hoạch: M5-T01..T08 + kiểm toán §9, dừng sau M5 (không sang M6).
+
+## Kế hoạch M5-T01
+- migration 0025 payment_ledger_entry append-only (trigger chặn UPDATE/DELETE) + RLS + backfill hóa đơn đã ghi sổ.
+- db/payment-ledger.ts: post/outstanding/list/reverse theo voucher/refresh projection outstanding+status trên hóa đơn.
+- invoice.ts: submit ghi ledger (+grand; return ghi grand âm vào hóa đơn gốc), cancel ghi đảo, chặn hủy khi còn phân bổ/credit note; credit limit đọc ledger.
+- Test: outstanding = Σ ledger, UPDATE/DELETE bị chặn, RLS chéo tenant, credit note giảm/khôi phục, cancel về 0.
+- M5-T01 DONE: payment_ledger_entry append-only+RLS+backfill, outstanding=Σ ledger, field hóa đơn là bản chiếu refresh, credit note/cancel ghi đảo, chặn hủy khi còn phân bổ/return, credit limit đọc ledger. Test 3/3, verify exit 0 28/28. Checklist §8: ĐẠT.

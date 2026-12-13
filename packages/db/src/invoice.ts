@@ -12,7 +12,9 @@ import { registerHooks, type DocumentRecord } from "./lifecycle.js";
 import { getCustomer, getSupplier } from "./parties.js";
 import { buildPaymentSchedule, getPaymentTermsRows } from "./payment-terms.js";
 import { emitOutbox } from "./outbox.js";
-import { adjustOriginalOutstanding } from "./invoice-return.js";
+import {
+  assertInvoiceCancellable, cancelInvoiceLedger, postInvoiceLedger,
+} from "./payment-ledger.js";
 export { createReturnInvoice } from "./invoice-return.js";
 import { getTaxTemplate } from "./tax-templates.js";
 import "./period.js";
@@ -158,17 +160,22 @@ async function buildEntries(
     signed.set(account, (signed.get(account) ?? new Decimal(0)).plus(debitSigned));
   };
   const grand = new Decimal(comp.calculation.grandTotal);
-  if (isSales) {
-    const customer = await getCustomer(client, tenantId, partyName);
-    if (!customer) throw new KernelError("VALIDATION", `Khách hàng không tồn tại: ${partyName}`, { customer: "Không tồn tại" });
-    add(await accountId(client, tenantId, company.id, customer.receivableAccount ?? undefined,
-      company.receivable, "Phải thu khách hàng"), grand);
-  } else {
-    const supplier = await getSupplier(client, tenantId, partyName);
-    if (!supplier) throw new KernelError("VALIDATION", `Nhà cung cấp không tồn tại: ${partyName}`, { supplier: "Không tồn tại" });
-    add(await accountId(client, tenantId, company.id, supplier.payableAccount ?? undefined,
-      company.payable, "Phải trả người bán"), grand.negated());
+  const party = isSales
+    ? await getCustomer(client, tenantId, partyName)
+    : await getSupplier(client, tenantId, partyName);
+  if (!party) {
+    const label = isSales ? "Khách hàng" : "Nhà cung cấp";
+    throw new KernelError("VALIDATION", `${label} không tồn tại: ${partyName}`,
+      { [isSales ? "customer" : "supplier"]: "Không tồn tại" });
   }
+  const partyAccountRef = isSales
+    ? (party as { receivableAccount?: string | null }).receivableAccount
+    : (party as { payableAccount?: string | null }).payableAccount;
+  const partyAccount = await accountId(client, tenantId, company.id,
+    partyAccountRef ?? undefined,
+    isSales ? company.receivable : company.payable,
+    isSales ? "Phải thu khách hàng" : "Phải trả người bán");
+  add(partyAccount, isSales ? grand : grand.negated());
   for (const [i, row] of comp.itemRows.entries()) {
     const itemCode = str(row.data["item_code"]);
     const item = itemCode ? await getItem(client, tenantId, itemCode) : null;
@@ -188,13 +195,6 @@ async function buildEntries(
     add(id, isSales ? amount.negated() : amount);
   }
   const partyType = isSales ? "Customer" : "Supplier";
-  const partyAccount = isSales
-    ? await accountId(client, tenantId, company.id,
-        (await getCustomer(client, tenantId, partyName))?.receivableAccount ?? undefined,
-        company.receivable, "Phải thu khách hàng")
-    : await accountId(client, tenantId, company.id,
-        (await getSupplier(client, tenantId, partyName))?.payableAccount ?? undefined,
-        company.payable, "Phải trả người bán");
   const entries: GLEntryInput[] = [];
   for (const [account, value] of signed) {
     if (value.isZero()) continue;
@@ -224,10 +224,14 @@ function hooksFor(kind: InvoiceKind) {
         const customer = await getCustomer(client, doc.tenantId, String(doc.data["customer"] ?? ""));
         const limit = new Decimal(customer?.creditLimit ?? "0");
         if (limit.gt(0)) {
+          // Dư nợ từ payment ledger (nguồn sự thật M5-T01), không đọc field chiếu.
           const r = await client.query<{ total: string }>(
-            `SELECT COALESCE(SUM((data->>'outstanding_amount')::numeric),0)::text AS total
-             FROM document WHERE tenant_id=$1 AND doctype='Sales Invoice' AND docstatus=1
-               AND data->>'customer'=$2 AND id<>$3`,
+            `SELECT COALESCE(SUM(p.amount),0)::text AS total
+             FROM payment_ledger_entry p
+             JOIN document d ON d.tenant_id=p.tenant_id
+               AND d.doctype=p.against_voucher_type AND d.name=p.against_voucher_id
+             WHERE p.tenant_id=$1 AND d.doctype='Sales Invoice' AND d.docstatus=1
+               AND d.data->>'customer'=$2 AND d.id<>$3`,
             [doc.tenantId, customer?.name ?? "", doc.id]);
           const exposure = new Decimal(r.rows[0]?.total ?? "0")
             .plus(new Decimal(comp.calculation.grandTotal));
@@ -248,7 +252,18 @@ function hooksFor(kind: InvoiceKind) {
         companyId: company.id, postingDate: String(doc.data["posting_date"] ?? ""),
         voucherType: kind, voucherId: doc.name,
       }, entries);
-      await adjustOriginalOutstanding(client, doc.tenantId, doc, 1);
+      // M5-T01: ghi sổ cái thanh toán cùng transaction; return ghi vào hóa đơn gốc.
+      await postInvoiceLedger(client, doc.tenantId, {
+        companyId: company.id, kind, name: doc.name,
+        partyId: String(doc.data[kind === "Sales Invoice" ? "customer" : "supplier"] ?? ""),
+        grandTotal: comp.calculation.grandTotal,
+        currency: str(doc.data["currency"]) ?? "VND",
+        dueDate: str(doc.data["due_date"]) ?? String(doc.data["posting_date"] ?? ""),
+        postingDate: String(doc.data["posting_date"] ?? ""),
+        isReturn: doc.data["is_return"] === true,
+        ...(str(doc.data["return_against"]) !== undefined
+          ? { returnAgainst: str(doc.data["return_against"]) as string } : {}),
+      });
       // M4-X2: e-invoice hook — nhà cung cấp HĐĐT (M10-T06) nghe event này.
       await emitOutbox(client, doc.tenantId, "invoice.submitted", {
         kind, name: doc.name,
@@ -258,13 +273,17 @@ function hooksFor(kind: InvoiceKind) {
         isReturn: doc.data["is_return"] === true,
       });
     },
+    beforeCancel: async (doc: DocumentRecord, client: PoolClient) => {
+      await assertInvoiceCancellable(client, doc.tenantId, kind, doc.name);
+    },
     onCancel: async (doc: DocumentRecord, client: PoolClient) => {
       const company = await resolveCompany(client, doc.tenantId, doc.data["company"]);
       await reverseGL(client, doc.tenantId, {
         companyId: company.id, postingDate: String(doc.data["posting_date"] ?? ""),
         voucherType: kind, voucherId: doc.name,
       }, String(doc.data["posting_date"] ?? ""));
-      await adjustOriginalOutstanding(client, doc.tenantId, doc, -1);
+      await cancelInvoiceLedger(client, doc.tenantId, kind, doc.name,
+        String(doc.data["posting_date"] ?? ""));
       await emitOutbox(client, doc.tenantId, "invoice.cancelled", { kind, name: doc.name });
     },
   };

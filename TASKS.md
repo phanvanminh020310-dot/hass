@@ -76,7 +76,7 @@ M4-X4 | Deferred revenue (doanh thu chưa thực hiện) | M4-T05 | | P2 — ch�
 M4-X5 | Dunning (nhắc nợ) | M4-T05 | | P2 — chờ người quyết định
 
 ## M5: Thanh toán
-M5-T01 | payment_ledger_entry + outstanding | M4 | §4.8 | outstanding = Σ theo against_voucher
+M5-T01 DONE | payment_ledger_entry + outstanding | M4 | §4.8 | outstanding = Σ theo against_voucher
 M5-T02 | Thuật toán phân bổ tự động (due_date tăng dần) | T01 | §4.8 | T-PAY-1; property: Σphân bổ ≤ số tiền thanh toán, không vượt outstanding
 M5-T03 | Payment Entry DocType (receive/pay/transfer) + GL | T02,M3 | | submit/cancel cân; cancel mở lại outstanding
 M5-T04 | Advance/unallocated + reconcile/unreconcile | T03 | | tạm ứng phân bổ về sau; unreconcile đảo đúng
