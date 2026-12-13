@@ -409,3 +409,10 @@
 - validateAllocations cho phân bổ tay: không vượt outstanding từng hóa đơn, tổng không vượt tiền thu/chi.
 - Test T-PAY-1 (100/200, thu 250 → 100+150 còn 50), dư tạm ứng, property fast-check ≥500 mẫu.
 - M5-T02 DONE: allocatePayment due_date→posting_date, T-PAY-1 100+150 còn 50, dư unallocated, property 500 mẫu Σ≤tiền thu/không vượt outstanding/bảo toàn. Verify exit 0 28/28. Checklist §8: ĐẠT (core thuần, Decimal).
+
+## Kế hoạch M5-T03
+- meta doctypes-payment.ts: Payment Entry (Receive/Pay/Internal Transfer) + Payment Entry Reference child.
+- db/payment.ts controller: khóa hóa đơn FOR UPDATE, phân bổ tay/tự động (core), GL + payment ledger cùng transaction, cancel đảo cả hai.
+- Receive Dr Tiền/Cr Phải thu; Pay Dr Phải trả/Cr Tiền; Transfer Dr TK đến/Cr TK đi, không đụng công nợ; TK tiền/ngân hàng bắt buộc đúng loại.
+- Đăng ký hooks + DocType vào API. Test T-PAY-1 qua Payment Entry, pay, transfer, chặn vượt outstanding/khác đối tác.
+- M5-T03 DONE: Payment Entry Receive/Pay/Internal Transfer + reference child, GL+ledger cùng transaction, khóa hóa đơn chống đua, cancel đảo cả hai mở lại outstanding, transfer không đụng công nợ. Test 4/4, verify exit 0 28/28. Checklist §8: ĐẠT. Tách payment-queries.ts giữ file ≤300 dòng.

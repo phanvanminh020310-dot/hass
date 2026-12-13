@@ -5,3 +5,4 @@ export * from "./versioning.js";
 export * from "./doctypes.js";
 export * from "./doctypes-accounting.js";
 export * from "./doctypes-invoice.js";
+export * from "./doctypes-payment.js";
