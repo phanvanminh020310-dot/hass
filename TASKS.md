@@ -3,7 +3,7 @@ Trạng thái: TODO | DOING | DONE | BLOCKED. Mỗi task ≤6 file. "Spec" trỏ
 Định dạng: ID | tiêu đề | phụ thuộc | spec | acceptance (kiểm tra được bằng máy)
 
 ## M0: Nền tảng repo
-M0-T01 | Scaffold monorepo pnpm+Turbo, TS strict, ESLint, Prettier, Vitest, scripts `verify` | - | §2 | `pnpm verify` xanh trên repo trống
+M0-T01 DONE | Scaffold monorepo pnpm+Turbo, TS strict, ESLint, Prettier, Vitest, scripts `verify` | - | §2 | `pnpm verify` xanh trên repo trống
 M0-T02 | docker-compose Postgres16 + Testcontainers helper trong packages/testkit | T01 | §2 | test mẫu kết nối DB thật và chạy migration rỗng
 M0-T03 | Drizzle + migration runner + RLS helper (`withTenant(tx,tenantId)`) | T02 | §3-A3 | test: truy vấn tenant A không thấy dữ liệu tenant B
 M0-T04 | API Fastify khung: envelope, error mapper, health, auth stub bằng JWT + tenant context | T03 | §3-A10 | test envelope OK/ERR đúng mã
