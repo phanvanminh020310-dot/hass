@@ -84,6 +84,8 @@ export async function createItem(client: PoolClient, tenantId: string, input: {
   itemCode: string; name: string; itemGroup?: string; stockUom?: string;
   isStockItem?: boolean; valuationMethod?: string; allowNegativeStock?: boolean;
   hasBatchNo?: boolean; hasSerialNo?: boolean;
+  inspectionRequiredBeforePurchase?: boolean;
+  inspectionRequiredBeforeDelivery?: boolean;
   incomeAccount?: string; expenseAccount?: string;
 }): Promise<ItemRecord> {
   let groupId: string | null = null;
@@ -95,20 +97,25 @@ export async function createItem(client: PoolClient, tenantId: string, input: {
   const r = await client.query<{ id: string }>(
     `INSERT INTO item (tenant_id, item_code, name, item_group_id, stock_uom, is_stock_item,
        valuation_method, allow_negative_stock, income_account, expense_account,
-       has_batch_no, has_serial_no)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+       has_batch_no, has_serial_no, inspection_required_before_purchase,
+       inspection_required_before_delivery)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
      ON CONFLICT (tenant_id, item_code) DO UPDATE SET name=EXCLUDED.name,
        item_group_id=EXCLUDED.item_group_id, stock_uom=EXCLUDED.stock_uom,
        is_stock_item=EXCLUDED.is_stock_item, valuation_method=EXCLUDED.valuation_method,
        allow_negative_stock=EXCLUDED.allow_negative_stock,
        income_account=EXCLUDED.income_account, expense_account=EXCLUDED.expense_account,
-       has_batch_no=EXCLUDED.has_batch_no, has_serial_no=EXCLUDED.has_serial_no
+       has_batch_no=EXCLUDED.has_batch_no, has_serial_no=EXCLUDED.has_serial_no,
+       inspection_required_before_purchase=EXCLUDED.inspection_required_before_purchase,
+       inspection_required_before_delivery=EXCLUDED.inspection_required_before_delivery
      RETURNING id`,
     [tenantId, input.itemCode, input.name, groupId, input.stockUom ?? "Cái",
      input.isStockItem ?? true, input.valuationMethod ?? "MOVING_AVERAGE",
      input.allowNegativeStock ?? false,
      input.incomeAccount ?? null, input.expenseAccount ?? null,
-     input.hasBatchNo ?? false, input.hasSerialNo ?? false]);
+     input.hasBatchNo ?? false, input.hasSerialNo ?? false,
+     input.inspectionRequiredBeforePurchase ?? false,
+     input.inspectionRequiredBeforeDelivery ?? false]);
   return { id: r.rows[0]?.id ?? "", itemCode: input.itemCode, name: input.name,
     itemGroup: input.itemGroup ?? null, stockUom: input.stockUom ?? "Cái",
     isStockItem: input.isStockItem ?? true,

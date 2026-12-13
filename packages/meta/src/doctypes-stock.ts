@@ -28,6 +28,7 @@ export const stockEntryDetailDef: DocTypeDef = {
     { fieldname: "batch_no", label: "Số lô", fieldtype: "Data", inListView: true },
     { fieldname: "serial_no", label: "Số serial", fieldtype: "Text" },
     { fieldname: "expiry_date", label: "Hạn dùng lô", fieldtype: "Date" },
+    { fieldname: "quality_inspection", label: "Phiếu kiểm tra chất lượng", fieldtype: "Data" },
     { fieldname: "is_finished_item", label: "Thành phẩm", fieldtype: "Check" },
     { fieldname: "valuation_rate", label: "Giá vốn đơn vị", fieldtype: "Currency", readOnly: true, inListView: true },
     { fieldname: "amount", label: "Giá trị", fieldtype: "Currency", readOnly: true, inListView: true },
@@ -166,8 +167,30 @@ export const landedCostVoucherDef: DocTypeDef = {
   permissions: stockPerms,
 };
 
+export const qualityInspectionDef: DocTypeDef = {
+  name: "Quality Inspection", module: "Stock", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "QI-{YYYY}-{#####}" },
+  titleField: "name", sortField: "modified",
+  searchFields: ["name", "company", "item_code", "status"], controller: "stock",
+  fields: [
+    { fieldname: "company", label: "Công ty", fieldtype: "Link", options: "Company", reqd: true, inListView: true },
+    { fieldname: "item_code", label: "Mặt hàng", fieldtype: "Link", options: "Item", reqd: true, inListView: true },
+    { fieldname: "inspection_type", label: "Loại kiểm tra", fieldtype: "Select",
+      options: "Incoming\nOutgoing\nIn Process", default: "Incoming", inListView: true },
+    { fieldname: "status", label: "Kết quả", fieldtype: "Select",
+      options: "Accepted\nRejected", inListView: true },
+    { fieldname: "report_date", label: "Ngày kiểm tra", fieldtype: "Date", inListView: true },
+    { fieldname: "sample_size", label: "Số mẫu kiểm tra", fieldtype: "Int" },
+    { fieldname: "reference_type", label: "Chứng từ gốc (loại)", fieldtype: "Data" },
+    { fieldname: "reference_name", label: "Chứng từ gốc (số)", fieldtype: "Data" },
+    { fieldname: "inspected_by", label: "Người kiểm tra", fieldtype: "Data" },
+    { fieldname: "remarks", label: "Nhận xét", fieldtype: "Text", allowOnSubmit: true },
+  ],
+  permissions: stockPerms,
+};
+
 export const stockDoctypes: DocTypeDef[] = [
   stockEntryDef, stockEntryDetailDef, purchaseReceiptDef, deliveryNoteDef,
   stockReconciliationDef, materialRequestDef, landedCostVoucherDef,
-  landedCostChargeDef,
+  landedCostChargeDef, qualityInspectionDef,
 ];

@@ -602,3 +602,10 @@
 - API reservations POST/GET/release.
 - Test: tồn 15 reserve 10, reserve thêm 6 bị chặn, projected 5; transfer transit tách tồn đích 0/transit 5 rồi nhận đích 5.
 - M6-X3 DONE: stock reservation (chặn vượt khả dụng, projected/bin trừ reserved, API reserve/list/release) + in-transit hai bước (warehouse.is_transit, add_to_transit, chặn nhập/xuất/PR/DN/kiểm kê tại kho transit). Test reserve 10/15 projected 5, thêm 6 bị chặn; transit 5 tách đích 0→nhận 5/500. Verify exit 0, 28/28.
+
+## Kế hoạch M6-X4
+- migration 0035: item.inspection_required_before_purchase/delivery.
+- meta Quality Inspection (QI, submittable, Accepted/Rejected) + dòng PR/DN quality_inspection.
+- PR/DN submit chặn khi item yêu cầu kiểm tra mà QI thiếu/chưa ghi sổ/Rejected/khác mặt hàng.
+- Test: PR bị chặn không QI, bị chặn QI Rejected, qua khi QI Accepted.
+- M6-X4 DONE: Quality Inspection chặn PR/DN khi item yêu cầu kiểm tra mà QI thiếu/chưa ghi sổ/Rejected/khác mặt hàng; slug UI LCV/QI. Test PR thiếu QI + QI Rejected bị chặn không ghi tồn, QI Accepted nhập 10/1000. Verify exit 0, 28/28.

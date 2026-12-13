@@ -55,3 +55,4 @@ export * from "./stock-reports.js";
 export * from "./stock-landed-cost.js";
 export * from "./stock-pick-putaway.js";
 export * from "./stock-reservation.js";
+export * from "./stock-quality.js";
