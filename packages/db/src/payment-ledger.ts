@@ -175,7 +175,8 @@ export async function refreshInvoiceOutstanding(
 export async function postInvoiceLedger(
   client: PoolClient, tenantId: string,
   input: { companyId: string; kind: string; name: string; partyId: string;
-    grandTotal: string; currency: string; dueDate: string; postingDate: string;
+    grandTotal: string; grandTotalInCompanyCurrency?: string;
+    currency: string; dueDate: string; postingDate: string;
     isReturn: boolean; returnAgainst?: string },
 ): Promise<void> {
   const against = input.isReturn ? input.returnAgainst ?? input.name : input.name;
@@ -184,7 +185,10 @@ export async function postInvoiceLedger(
     partyType: input.kind === "Sales Invoice" ? "Customer" : "Supplier",
     partyId: input.partyId, voucherType: input.kind, voucherId: input.name,
     againstVoucherType: input.kind, againstVoucherId: against,
-    amount: input.grandTotal, currency: input.currency,
+    amount: input.grandTotal,
+    ...(input.grandTotalInCompanyCurrency !== undefined
+      ? { amountInCompanyCurrency: input.grandTotalInCompanyCurrency } : {}),
+    currency: input.currency,
     dueDate: input.dueDate, postingDate: input.postingDate,
   }]);
   await refreshInvoiceOutstanding(client, tenantId, input.kind, against);

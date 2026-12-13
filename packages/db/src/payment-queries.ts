@@ -82,3 +82,18 @@ export async function listOutstandingInvoices(
   }));
 }
 
+
+/** Tỷ giá ghi sổ hóa đơn: nhập tay thắng, trống thì lấy bảng tỷ giá, cùng tiền tệ = 1. */
+export async function resolveInvoiceRate(
+  client: PoolClient, tenantId: string,
+  input: { currency: string; companyCurrency: string | null;
+    explicitRate: unknown; postingDate: string },
+): Promise<Decimal> {
+  const companyCurrency = input.companyCurrency ?? "VND";
+  if (input.currency === companyCurrency) return new Decimal(1);
+  const explicit = decField({ exchange_rate: input.explicitRate }, "exchange_rate");
+  if (explicit.gt(0)) return explicit;
+  const { getExchangeRate } = await import("./accounting-master.js");
+  return new Decimal(await getExchangeRate(
+    client, tenantId, input.currency, companyCurrency, input.postingDate));
+}

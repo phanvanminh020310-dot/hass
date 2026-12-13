@@ -3,48 +3,23 @@ import {
   type ChargeType, type TaxResult, type TaxRowInput,
 } from "@hass/core";
 import type { PoolClient } from "pg";
-import { findAccount } from "./accounts.js";
 import { listChildren, syncChildren, type ChildRow } from "./child.js";
-import { postGL, reverseGL, type GLEntryInput } from "./gl.js";
-import { getItem } from "./items.js";
+import { postGL, reverseGL } from "./gl.js";
 import { resolveInvoiceItems } from "./invoice-pricing.js";
 import { registerHooks, type DocumentRecord } from "./lifecycle.js";
-import { getCustomer, getSupplier } from "./parties.js";
+import { getCustomer } from "./parties.js";
 import { buildPaymentSchedule, getPaymentTermsRows } from "./payment-terms.js";
 import { emitOutbox } from "./outbox.js";
 import {
   assertInvoiceCancellable, cancelInvoiceLedger, postInvoiceLedger,
 } from "./payment-ledger.js";
+import { resolveInvoiceRate } from "./payment-queries.js";
 export { createReturnInvoice } from "./invoice-return.js";
 import { getTaxTemplate } from "./tax-templates.js";
 import "./period.js";
 
-export type InvoiceKind = "Sales Invoice" | "Purchase Invoice";
-
-interface CompanyDefaults {
-  id: string; receivable: string | null; payable: string | null;
-  income: string | null; expense: string | null; tax: string | null;
-}
-async function resolveCompany(
-  client: PoolClient, tenantId: string, ref: unknown,
-): Promise<CompanyDefaults> {
-  if (typeof ref !== "string" || !ref) {
-    throw new KernelError("VALIDATION", "Thiếu công ty", { company: "Bắt buộc" });
-  }
-  const r = await client.query<{
-    id: string; default_receivable_account_id: string | null;
-    default_payable_account_id: string | null; default_income_account_id: string | null;
-    default_expense_account_id: string | null; default_tax_account_id: string | null;
-  }>(`SELECT id, default_receivable_account_id, default_payable_account_id,
-        default_income_account_id, default_expense_account_id, default_tax_account_id
-      FROM company WHERE tenant_id=$1 AND (name=$2 OR abbr=$2 OR id::text=$2) LIMIT 1`,
-    [tenantId, ref]);
-  const row = r.rows[0];
-  if (!row) throw new KernelError("VALIDATION", `Công ty không tồn tại: ${ref}`, { company: "Không tồn tại" });
-  return { id: row.id, receivable: row.default_receivable_account_id,
-    payable: row.default_payable_account_id, income: row.default_income_account_id,
-    expense: row.default_expense_account_id, tax: row.default_tax_account_id };
-}
+import { buildInvoiceEntries, resolveInvoiceCompany, type InvoiceKind } from "./invoice-entries.js";
+export type { InvoiceKind };
 
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 function decStr(v: unknown, fallback = "0"): string {
@@ -107,11 +82,15 @@ export async function computeInvoice(
 
 async function persistTotals(
   client: PoolClient, tenantId: string, doc: DocumentRecord, comp: InvoiceComputation,
+  rate: Decimal,
 ): Promise<void> {
   const { calculation } = comp;
   doc.data["net_total"] = calculation.netTotal;
   doc.data["total_taxes"] = calculation.totalTaxes;
   doc.data["grand_total"] = calculation.grandTotal;
+  doc.data["exchange_rate"] = rate.toString();
+  doc.data["base_grand_total"] = new Decimal(calculation.grandTotal)
+    .times(rate).toDecimalPlaces(4).toString();
   doc.data["outstanding_amount"] = calculation.grandTotal;
   doc.data["status"] = "Chưa thanh toán";
   const termsName = str(doc.data["payment_terms_template"]);
@@ -138,87 +117,24 @@ async function persistTotals(
   })));
 }
 
-async function accountId(
-  client: PoolClient, tenantId: string, companyId: string,
-  ref: string | undefined, fallbackId: string | null, label: string,
-): Promise<string> {
-  if (ref) return (await findAccount(client, tenantId, companyId, ref)).id;
-  if (fallbackId) return fallbackId;
-  throw new KernelError("VALIDATION", `Chưa cấu hình tài khoản mặc định: ${label}`, { account: label });
-}
-
-/** Bút toán hóa đơn: bán Dr Receivable/Cr Income/Cr Tax; mua Dr Expense/Dr Tax/Cr Payable. */
-async function buildEntries(
-  client: PoolClient, tenantId: string, doc: DocumentRecord,
-  kind: InvoiceKind, comp: InvoiceComputation,
-): Promise<GLEntryInput[]> {
-  const company = await resolveCompany(client, tenantId, doc.data["company"]);
-  const isSales = kind === "Sales Invoice";
-  const partyName = String(doc.data[isSales ? "customer" : "supplier"] ?? "");
-  const signed = new Map<string, Decimal>();
-  const add = (account: string, debitSigned: Decimal) => {
-    signed.set(account, (signed.get(account) ?? new Decimal(0)).plus(debitSigned));
-  };
-  const grand = new Decimal(comp.calculation.grandTotal);
-  const party = isSales
-    ? await getCustomer(client, tenantId, partyName)
-    : await getSupplier(client, tenantId, partyName);
-  if (!party) {
-    const label = isSales ? "Khách hàng" : "Nhà cung cấp";
-    throw new KernelError("VALIDATION", `${label} không tồn tại: ${partyName}`,
-      { [isSales ? "customer" : "supplier"]: "Không tồn tại" });
-  }
-  const partyAccountRef = isSales
-    ? (party as { receivableAccount?: string | null }).receivableAccount
-    : (party as { payableAccount?: string | null }).payableAccount;
-  const partyAccount = await accountId(client, tenantId, company.id,
-    partyAccountRef ?? undefined,
-    isSales ? company.receivable : company.payable,
-    isSales ? "Phải thu khách hàng" : "Phải trả người bán");
-  add(partyAccount, isSales ? grand : grand.negated());
-  for (const [i, row] of comp.itemRows.entries()) {
-    const itemCode = str(row.data["item_code"]);
-    const item = itemCode ? await getItem(client, tenantId, itemCode) : null;
-    const ref = isSales
-      ? str(row.data["income_account"]) ?? item?.incomeAccount ?? undefined
-      : str(row.data["expense_account"]) ?? item?.expenseAccount ?? undefined;
-    const id = await accountId(client, tenantId, company.id, ref,
-      isSales ? company.income : company.expense,
-      isSales ? "Doanh thu" : "Chi phí/Hàng hóa");
-    const net = new Decimal(comp.calculation.items[i]?.netAmount ?? "0");
-    add(id, isSales ? net.negated() : net);
-  }
-  for (const [i, tax] of comp.calculation.taxes.entries()) {
-    const id = await accountId(client, tenantId, company.id,
-      comp.taxInputs[i]?.accountHead, company.tax, "Thuế");
-    const amount = new Decimal(tax.amount);
-    add(id, isSales ? amount.negated() : amount);
-  }
-  const partyType = isSales ? "Customer" : "Supplier";
-  const entries: GLEntryInput[] = [];
-  for (const [account, value] of signed) {
-    if (value.isZero()) continue;
-    entries.push({
-      accountId: account,
-      ...(value.gt(0) ? { debit: value.toString() } : { credit: value.abs().toString() }),
-      ...(account === partyAccount ? { partyType, partyId: partyName } : {}),
-      against: partyName,
-    });
-  }
-  return entries;
-}
-
 function hooksFor(kind: InvoiceKind) {
   return {
     validate: async (doc: DocumentRecord, client: PoolClient) => {
-      await resolveCompany(client, doc.tenantId, doc.data["company"]);
+      await resolveInvoiceCompany(client, doc.tenantId, doc.data["company"]);
       if (!doc.data["posting_date"]) {
         throw new KernelError("VALIDATION", "Thiếu ngày hóa đơn", { posting_date: "Bắt buộc" });
       }
     },
     beforeSubmit: async (doc: DocumentRecord, client: PoolClient) => {
       const comp = await computeInvoice(client, doc.tenantId, doc);
-      await buildEntries(client, doc.tenantId, doc, kind, comp);
+      await buildInvoiceEntries(client, doc.tenantId, doc, kind, comp);
+      const company = await resolveInvoiceCompany(client, doc.tenantId, doc.data["company"]);
+      const rate = await resolveInvoiceRate(client, doc.tenantId, {
+        currency: str(doc.data["currency"]) ?? company.defaultCurrency ?? "VND",
+        companyCurrency: company.defaultCurrency,
+        explicitRate: doc.data["exchange_rate"],
+        postingDate: String(doc.data["posting_date"] ?? ""),
+      });
       // M4-X2: chặn vượt hạn mức tín dụng khách (limit 0 = không giới hạn).
       if (kind === "Sales Invoice" && doc.data["is_return"] !== true) {
         const customer = await getCustomer(client, doc.tenantId, String(doc.data["customer"] ?? ""));
@@ -226,7 +142,7 @@ function hooksFor(kind: InvoiceKind) {
         if (limit.gt(0)) {
           // Dư nợ từ payment ledger (nguồn sự thật M5-T01), không đọc field chiếu.
           const r = await client.query<{ total: string }>(
-            `SELECT COALESCE(SUM(p.amount),0)::text AS total
+            `SELECT COALESCE(SUM(p.amount_in_company_currency),0)::text AS total
              FROM payment_ledger_entry p
              JOIN document d ON d.tenant_id=p.tenant_id
                AND d.doctype=p.against_voucher_type AND d.name=p.against_voucher_id
@@ -234,7 +150,7 @@ function hooksFor(kind: InvoiceKind) {
                AND d.data->>'customer'=$2 AND d.id<>$3`,
             [doc.tenantId, customer?.name ?? "", doc.id]);
           const exposure = new Decimal(r.rows[0]?.total ?? "0")
-            .plus(new Decimal(comp.calculation.grandTotal));
+            .plus(new Decimal(comp.calculation.grandTotal).times(rate));
           if (exposure.gt(limit)) {
             throw new KernelError("VALIDATION",
               `Vượt hạn mức tín dụng: dư nợ ${exposure.toString()} > hạn mức ${limit.toString()}`,
@@ -242,12 +158,12 @@ function hooksFor(kind: InvoiceKind) {
           }
         }
       }
-      await persistTotals(client, doc.tenantId, doc, comp);
+      await persistTotals(client, doc.tenantId, doc, comp, rate);
     },
     onSubmit: async (doc: DocumentRecord, client: PoolClient) => {
-      const company = await resolveCompany(client, doc.tenantId, doc.data["company"]);
+      const company = await resolveInvoiceCompany(client, doc.tenantId, doc.data["company"]);
       const comp = await computeInvoice(client, doc.tenantId, doc);
-      const entries = await buildEntries(client, doc.tenantId, doc, kind, comp);
+      const entries = await buildInvoiceEntries(client, doc.tenantId, doc, kind, comp);
       await postGL(client, doc.tenantId, {
         companyId: company.id, postingDate: String(doc.data["posting_date"] ?? ""),
         voucherType: kind, voucherId: doc.name,
@@ -257,6 +173,8 @@ function hooksFor(kind: InvoiceKind) {
         companyId: company.id, kind, name: doc.name,
         partyId: String(doc.data[kind === "Sales Invoice" ? "customer" : "supplier"] ?? ""),
         grandTotal: comp.calculation.grandTotal,
+        grandTotalInCompanyCurrency: String(doc.data["base_grand_total"]
+          ?? comp.calculation.grandTotal),
         currency: str(doc.data["currency"]) ?? "VND",
         dueDate: str(doc.data["due_date"]) ?? String(doc.data["posting_date"] ?? ""),
         postingDate: String(doc.data["posting_date"] ?? ""),
@@ -269,6 +187,8 @@ function hooksFor(kind: InvoiceKind) {
         kind, name: doc.name,
         party: String(doc.data[kind === "Sales Invoice" ? "customer" : "supplier"] ?? ""),
         grandTotal: comp.calculation.grandTotal,
+        grandTotalInCompanyCurrency: String(doc.data["base_grand_total"]
+          ?? comp.calculation.grandTotal),
         postingDate: String(doc.data["posting_date"] ?? ""),
         isReturn: doc.data["is_return"] === true,
       });
@@ -277,7 +197,7 @@ function hooksFor(kind: InvoiceKind) {
       await assertInvoiceCancellable(client, doc.tenantId, kind, doc.name);
     },
     onCancel: async (doc: DocumentRecord, client: PoolClient) => {
-      const company = await resolveCompany(client, doc.tenantId, doc.data["company"]);
+      const company = await resolveInvoiceCompany(client, doc.tenantId, doc.data["company"]);
       await reverseGL(client, doc.tenantId, {
         companyId: company.id, postingDate: String(doc.data["posting_date"] ?? ""),
         voucherType: kind, voucherId: doc.name,

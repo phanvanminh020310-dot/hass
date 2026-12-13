@@ -115,6 +115,7 @@ export const DEFAULT_CHART_TEMPLATE: ChartTemplateNode[] = [
     { number: "4990", name: "Số dư đầu kỳ tạm thời", rootType: "Equity", accountType: "Temporary Opening" } ] },
   { number: "5000", name: "Doanh thu", rootType: "Income", isGroup: true, children: [
     { number: "5110", name: "Doanh thu bán hàng", rootType: "Income" },
+    { number: "5150", name: "Chênh lệch tỷ giá", rootType: "Income", accountType: "Exchange Gain/Loss" },
     { number: "5210", name: "Chênh lệch làm tròn", rootType: "Income", accountType: "Round Off" } ] },
   { number: "6000", name: "Chi phí", rootType: "Expense", isGroup: true, children: [
     { number: "6320", name: "Giá vốn hàng bán", rootType: "Expense", accountType: "Cost of Goods Sold" },
@@ -151,9 +152,10 @@ export async function applyChartTemplate(client: PoolClient, tenantId: string, c
        temporary_opening_account_id=COALESCE(temporary_opening_account_id,$7),
        default_income_account_id=COALESCE(default_income_account_id,$8),
        default_expense_account_id=COALESCE(default_expense_account_id,$9),
-       default_tax_account_id=COALESCE(default_tax_account_id,$10)
+       default_tax_account_id=COALESCE(default_tax_account_id,$10),
+       exchange_gain_loss_account_id=COALESCE(exchange_gain_loss_account_id,$11)
      WHERE tenant_id=$1 AND id=$2`,
     [tenantId, companyId, idOf("1310"), idOf("3310"), idOf("5210"), idOf("4210"), idOf("4990"),
-     idOf("5110"), idOf("1560"), idOf("3330")]);
+     idOf("5110"), idOf("1560"), idOf("3330"), idOf("5150")]);
   return { created };
 }

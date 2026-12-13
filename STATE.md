@@ -422,3 +422,10 @@
 - API /api/payments: outstanding, allocate-preview (server tính), unallocated, :id/reconcile, :id/unreconcile; quyền ghi Accountant/System Manager.
 - Test: tạm ứng 500 → reconcile 300 → unreconcile 100 → outstanding/unallocated khớp từng bước; chặn vượt; cancel mở lại.
 - M5-T04 DONE: tạm ứng/unallocated từ ledger, reconcile/unreconcile từng phần bằng entry đảo + điều chỉnh GL tỷ giá, API /api/payments (outstanding/allocate-preview/unallocated/reconcile/unreconcile). Test 500→300→200→300 khớp, verify exit 0 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M5-T05
+- Hóa đơn ngoại tệ: field exchange_rate, tự lấy tỷ giá bảng exchange_rate khi trống, GL quy đổi tiền công ty, ledger amount nguyên tệ + amount_in_company_currency theo tỷ giá ghi sổ.
+- Mẫu COA thêm 5150 Chênh lệch tỷ giá + company.exchange_gain_loss_account_id (migration 0027, backfill công ty cũ).
+- Thanh toán phân bổ: chênh (tỷ giá thanh toán − tỷ giá ghi sổ) × số phân bổ vào Exchange Gain/Loss; reconcile tạm ứng cũng điều chỉnh, unreconcile đảo.
+- Test số cụ thể: USD 100@26.000; thu @26.500 lãi 50.000, thu @25.500 lỗ 50.000; chi @26.500 lỗ, @25.500 lãi; tạm ứng reconcile/unreconcile.
+- M5-T05 DONE: hóa đơn ngoại tệ quy đổi GL theo tỷ giá ghi sổ (tự lấy bảng tỷ giá), ledger nguyên tệ + quy đổi, 5150 Exchange Gain/Loss vào COA + mặc định company. Kiểm chứng USD100@26.000=2.600.000; thu @26.500 lãi 50.000, @25.500 lỗ 50.000; chi ngược dấu; tạm ứng reconcile/unreconcile đảo lãi. Verify exit 0 28/28. Checklist §8: ĐẠT. Tách invoice-entries.ts giữ file ≤300.
