@@ -375,3 +375,9 @@
 - Panel tổng hóa đơn tính ở server (/api/invoices/calculate) hiển thị net/thuế/grand, frontend không tính tiền (P1).
 - E2E: tạo hóa đơn bán nhiều dòng, xem thuế server, ghi sổ, outstanding hiện.
 - M4-T09 DONE: UI hóa đơn bán/mua §5 (nav, slug, link khách/NCC/hàng/UOM, panel tổng server tính P1, seed VAT 10%), E2E 15/15 (hóa đơn 2 dòng 250.000+25.000=275.000 ghi sổ, outstanding 275.000). Sửa ChildGrid addRow áp default field. Checklist §8: ĐẠT.
+
+## Kiểm toán §9 M4 (2026-12-13)
+- K1 parity: payment terms THIẾU (chỉ có due_date) → M4-X1 P1 làm ngay; discount line/total CÓ (engine + field + GL theo net); deferred revenue THIẾU → M4-X4 P2; dunning THIẾU → M4-X5 P2; e-invoice hook THIẾU → M4-X2 P1 (outbox event, tích hợp nhà cung cấp ở M10-T06). Thêm: chặn vượt credit limit THIẾU → gộp M4-X2; tự lấy giá/pricing rule vào dòng hóa đơn THIẾU → M4-X3 P1.
+- K2 giao diện: form hóa đơn đủ §5 (lifecycle strip, grid dòng hàng/thuế, panel tổng server, nav Bán/Mua); điểm sơ sài: Select trong grid hiển thị textbox trống khi chưa chọn (đã sửa default khi thêm dòng), chưa có màn hình danh mục khách/hàng riêng (link autocomplete đủ dùng), panel tổng chưa hiện lịch thanh toán (X1 bổ sung dữ liệu).
+- K3 property: nâng tax property lên 1000 mẫu trong đợt X.
+- M4-X1 DONE: payment terms template + lịch 330.000/770.000, chặn tổng ≠100%, API /api/payment-terms, property thuế 1000 mẫu (K3).

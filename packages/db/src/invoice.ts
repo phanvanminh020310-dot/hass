@@ -10,6 +10,7 @@ import { getItem } from "./items.js";
 import { createDocument, getDocument, registerHooks, type DocumentRecord } from "./lifecycle.js";
 import { purchaseInvoiceDef, salesInvoiceDef } from "@hass/meta";
 import { getCustomer, getSupplier } from "./parties.js";
+import { buildPaymentSchedule, getPaymentTermsRows } from "./payment-terms.js";
 import { getTaxTemplate } from "./tax-templates.js";
 import "./period.js";
 
@@ -111,6 +112,16 @@ async function persistTotals(
   doc.data["grand_total"] = calculation.grandTotal;
   doc.data["outstanding_amount"] = calculation.grandTotal;
   doc.data["status"] = "Chưa thanh toán";
+  const termsName = str(doc.data["payment_terms_template"]);
+  if (termsName) {
+    const rows = await getPaymentTermsRows(client, tenantId, termsName);
+    if (rows.length === 0) {
+      throw new KernelError("VALIDATION", `Không tìm thấy điều khoản thanh toán: ${termsName}`,
+        { payment_terms_template: termsName });
+    }
+    doc.data["payment_schedule"] = buildPaymentSchedule(
+      rows, calculation.grandTotal, String(doc.data["posting_date"] ?? ""));
+  }
   await client.query("UPDATE document SET data=$3 WHERE tenant_id=$1 AND id=$2",
     [tenantId, doc.id, JSON.stringify(doc.data)]);
   await syncChildren(client, tenantId, doc.id, "items", comp.itemRows.map((row, i) => ({

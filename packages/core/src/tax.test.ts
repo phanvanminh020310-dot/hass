@@ -75,7 +75,7 @@ describe("tax engine §4.6", () => {
         return a.taxes.every((t) =>
           t.allocations.reduce((s, x) => s.plus(x), new Decimal(0)).toString() === t.amount);
       }),
-      { numRuns: 500 },
+      { numRuns: 1000 },
     );
   });
 });

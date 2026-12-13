@@ -1,7 +1,8 @@
 import {
   applyTaxTemplate, createItemTax, createPricingRule, createReturnInvoice,
   createTaxTemplate, createWithholdingCategory, evaluatePricingForTenant,
-  listItemTaxes, listPricingRules, listTaxTemplates, listWithholdingCategories,
+  createPaymentTermsTemplate, listItemTaxes, listPricingRules, listTaxTemplates,
+  listWithholdingCategories,
   withTenant, type InvoiceKind,
 } from "@hass/db";
 import { calculateTaxes } from "@hass/core";
@@ -127,5 +128,19 @@ export function registerTaxRoutes(app: FastifyInstance, deps: AccountingDeps): v
       discountAmount: z.string().optional(),
     }).parse(request.body);
     return ok(calculateTaxes(clean(body)));
+  });
+
+  // M4-X1: Payment Terms Template
+  app.post("/api/payment-terms", pre, async (request, reply) => {
+    const auth = authOf(request); guardAccountingWrite(auth);
+    const body = z.object({ name: z.string().min(1),
+      rows: z.array(z.object({ portion: z.string(), dueDays: z.number().int(),
+        description: z.string().optional() })) }).parse(request.body);
+    try {
+      const data = await withTenant(poolOf(deps), auth.tenantId,
+        (c) => createPaymentTermsTemplate(c, auth.tenantId,
+          { name: body.name, rows: body.rows.map((r) => clean(r)) }));
+      return reply.status(201).send(ok(data));
+    } catch (error) { rethrowKernel(error); }
   });
 }

@@ -49,6 +49,7 @@ const invoiceFields = (partyField: string, partyLabel: string, partyOptions: str
   { fieldname: partyField, label: partyLabel, fieldtype: "Link" as const, options: partyOptions, reqd: true, inListView: true, inStandardFilter: true },
   { fieldname: "posting_date", label: "Ngày hóa đơn", fieldtype: "Date" as const, reqd: true, inListView: true, inStandardFilter: true },
   { fieldname: "due_date", label: "Ngày đến hạn", fieldtype: "Date" as const, inListView: true },
+  { fieldname: "payment_terms_template", label: "Điều khoản thanh toán", fieldtype: "Data" as const },
   { fieldname: "currency", label: "Tiền tệ", fieldtype: "Link" as const, options: "Currency", default: "VND" },
   { fieldname: "price_list", label: "Bảng giá", fieldtype: "Data" as const },
   { fieldname: "tax_template", label: "Mẫu thuế", fieldtype: "Data" as const },

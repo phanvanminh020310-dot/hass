@@ -33,3 +33,4 @@ export * from "./items.js";
 export * from "./parties.js";
 export * from "./invoice.js";
 export * from "./pricing.js";
+export * from "./payment-terms.js";
