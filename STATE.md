@@ -383,3 +383,12 @@
 - M4-X1 DONE: payment terms template + lịch 330.000/770.000, chặn tổng ≠100%, API /api/payment-terms, property thuế 1000 mẫu (K3).
 - M4-X2 DONE: e-invoice hook outbox invoice.submitted/cancelled cùng transaction; chặn vượt credit limit (dư nợ 600k + 500k > 1.000k bị chặn); tách invoice-return.ts giữ file ≤300 dòng.
 - M4-X3 DONE: rate trống tự lấy Item Price 5.000 + Pricing Rule -10% = 4.500, grand 9.000; tách invoice-pricing.ts.
+
+## Báo cáo kết thúc M4 (2026-12-13) — DỪNG phiên theo chỉ thị, phiên sau tự chạy M5 (ADR-006)
+- Đã làm: M4-T01..T09 + kiểm toán §9 (M4-X1 payment terms, M4-X2 e-invoice hook + credit limit, M4-X3 tự lấy giá/pricing rule). M4-X4 deferred revenue, M4-X5 dunning = P2 chờ người quyết định.
+- Verify: pnpm verify exit 0, 28/28 tasks; pnpm test:e2e 15/15 (thêm invoice.spec). Ảnh docs/screens/04-hoa-don-ban.png.
+- Số liệu kiểm chứng: T-TAX-1 grand 289.83 (cumulative 275.55/289.33/289.83), T-TAX-2 net 100/thuế 10/tổng 110, property 1000 mẫu độc lập thứ tự + phân bổ khớp; Sales GL Dr1310/Cr5110/Cr3330 = 289.83; Purchase Dr1560 1.000.000 + Dr3330 100.000 / Cr3310 1.100.000; credit note -1.100.000 outstanding gốc về 0; payment schedule 330.000+770.000; pricing 5.000-10%=4.500; E2E hóa đơn 250.000+25.000=275.000.
+- Parity: payment terms CÓ (X1), discount line/total CÓ, e-invoice hook CÓ dạng outbox event (nhà cung cấp HĐĐT M10-T06), deferred revenue THIẾU P2, dunning THIẾU P2.
+- Rủi ro/giới hạn: outstanding còn là field trên hóa đơn (M5-T01 payment ledger sẽ thay); grid dòng hàng cuộn ngang khi nhiều cột; totals trong form hiển thị số thô chưa format; chưa có màn danh mục khách/hàng riêng; withholding mới cấu hình, chưa khấu trừ vào GL; thuế theo item tax chưa tự áp vào dòng thuế.
+- Câu hỏi mở (P10, không chặn): deferred revenue/dunning có làm ở M9 không; nhà cung cấp HĐĐT chọn ở M10.
+- Task tiếp theo: M5-T01 payment_ledger_entry + outstanding.
