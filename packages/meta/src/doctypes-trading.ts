@@ -155,7 +155,78 @@ export const purchaseOrderDef: DocTypeDef = {
   permissions: buyingPerms,
 };
 
+export const posPaymentDef: DocTypeDef = {
+  name: "POS Payment", module: "Selling", isSubmittable: false, isChild: true,
+  namingRule: { kind: "uuid" }, titleField: "mode_of_payment", sortField: "idx",
+  searchFields: ["mode_of_payment"], controller: "pos",
+  fields: [
+    { fieldname: "mode_of_payment", label: "Hình thức thanh toán", fieldtype: "Select",
+      options: "Tiền mặt\nChuyển khoản\nThẻ", default: "Tiền mặt", reqd: true, inListView: true },
+    { fieldname: "account", label: "TK nhận tiền", fieldtype: "Link", options: "Account", inListView: true },
+    { fieldname: "amount", label: "Số tiền", fieldtype: "Currency", reqd: true, inListView: true },
+  ],
+  permissions: salesPerms,
+};
+
+export const posProfileDef: DocTypeDef = {
+  name: "POS Profile", module: "Selling", isSubmittable: false,
+  namingRule: { kind: "field", field: "profile_name" },
+  titleField: "profile_name", sortField: "profile_name",
+  searchFields: ["profile_name", "company"], controller: "pos",
+  fields: [
+    { fieldname: "profile_name", label: "Tên quầy", fieldtype: "Data", reqd: true, inListView: true },
+    { fieldname: "company", label: "Công ty", fieldtype: "Link", options: "Company", reqd: true, inListView: true },
+    { fieldname: "warehouse", label: "Kho bán", fieldtype: "Link", options: "Warehouse", reqd: true, inListView: true },
+    { fieldname: "price_list", label: "Bảng giá", fieldtype: "Data" },
+    { fieldname: "cash_account", label: "TK tiền mặt", fieldtype: "Link", options: "Account", inListView: true },
+    { fieldname: "bank_account", label: "TK ngân hàng", fieldtype: "Link", options: "Account" },
+    { fieldname: "disabled", label: "Ngừng dùng", fieldtype: "Check" },
+  ],
+  permissions: salesPerms,
+};
+
+export const posInvoiceDef: DocTypeDef = {
+  name: "POS Invoice", module: "Selling", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "POS-{YYYY}-{#####}" },
+  titleField: "name", sortField: "modified",
+  searchFields: ["name", "customer", "company", "pos_profile"], controller: "pos",
+  fields: [
+    ...header("customer", "Khách hàng", "Customer", [
+      { fieldname: "pos_profile", label: "Quầy bán (POS Profile)", fieldtype: "Data", inListView: true },
+      { fieldname: "paid_amount", label: "Đã thu", fieldtype: "Currency", readOnly: true, allowOnSubmit: true, inListView: true },
+      { fieldname: "outstanding_amount", label: "Còn phải thu", fieldtype: "Currency", readOnly: true, allowOnSubmit: true, inListView: true },
+    ]),
+    { fieldname: "payments", label: "Thanh toán tại quầy", fieldtype: "Table", options: "POS Payment" },
+  ],
+  permissions: salesPerms,
+};
+
+export const posClosingEntryDef: DocTypeDef = {
+  name: "POS Closing Entry", module: "Selling", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "POSC-{YYYY}-{#####}" },
+  titleField: "name", sortField: "modified",
+  searchFields: ["name", "company", "pos_profile"], controller: "pos",
+  fields: [
+    { fieldname: "company", label: "Công ty", fieldtype: "Link", options: "Company", reqd: true, inListView: true },
+    { fieldname: "pos_profile", label: "Quầy bán (POS Profile)", fieldtype: "Data", reqd: true, inListView: true },
+    { fieldname: "posting_date", label: "Ngày đóng ca", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "period_start", label: "Từ ngày", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "period_end", label: "Đến ngày", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "cash_account", label: "TK tiền mặt", fieldtype: "Link", options: "Account" },
+    { fieldname: "counted_cash", label: "Tiền mặt đếm thực tế", fieldtype: "Currency", reqd: true, inListView: true },
+    { fieldname: "expected_cash", label: "Tiền mặt kỳ vọng (hệ thống)", fieldtype: "Currency", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "cash_difference", label: "Chênh lệch tiền mặt", fieldtype: "Currency", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "total_sales", label: "Doanh số ca", fieldtype: "Currency", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "invoice_count", label: "Số hóa đơn", fieldtype: "Int", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "status", label: "Trạng thái", fieldtype: "Data", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "remarks", label: "Diễn giải", fieldtype: "Text", allowOnSubmit: true },
+  ],
+  permissions: salesPerms,
+};
+
 export const tradingDoctypes: DocTypeDef[] = [
   quotationDef, salesOrderDef, requestForQuotationDef, rfqSupplierDef,
   supplierQuotationDef, purchaseOrderDef, tradingItemDef,
+  posProfileDef, posInvoiceDef, posPaymentDef, posClosingEntryDef,
 ];
+

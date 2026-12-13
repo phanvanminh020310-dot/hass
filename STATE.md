@@ -790,3 +790,14 @@
   trong ca, chênh tiền mặt ghi GL điều chỉnh. Slug/nav POS.
 - Test: bán quầy 10@5000 VAT10 thu tiền mặt 55000, tồn giảm, outstanding 0,
   đóng ca đếm thiếu 1000 → chênh -1000 GL cân.
+- M7-X1 DONE: POS Profile/Invoice/Closing Entry; bán quầy ghi GL doanh thu/thuế/
+  phải thu + xuất kho COGS + thu tiền đối trừ + payment ledger cùng transaction;
+  đóng ca tiền mặt kỳ vọng vs đếm, chênh ghi GL điều chỉnh. Test bán 10@5000
+  VAT10 thu 55000 outstanding 0 tồn còn 10, đóng ca thiếu 1000 GL cân.
+  Verify exit 0, 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M7-X2
+- meta Lead/Opportunity; db/crm.ts: convertLeadToOpportunity (tạo khách nếu
+  chưa có + cơ hội), map Opportunity→Quotation (dòng hàng cơ hội), Quotation
+  submit cập nhật Opportunity status; slug/nav CRM; API convert.
+- Test: Lead → Opportunity 100000 → Quotation → SO, status cơ hội cập nhật.

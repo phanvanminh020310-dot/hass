@@ -24,6 +24,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/app/sales-order", label: "Đơn bán hàng", icon: ShoppingCart },
       { href: "/app/delivery-note", label: "Phiếu xuất giao", icon: Package },
       { href: "/app/sales-invoice", label: "Hóa đơn bán", icon: Receipt },
+      { href: "/app/pos-invoice", label: "Bán tại quầy (POS)", icon: ShoppingCart },
+      { href: "/app/pos-closing-entry", label: "Đóng ca POS", icon: ClipboardList },
     ],
   },
   {
