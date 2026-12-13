@@ -8,7 +8,7 @@
 - (chưa có)
 
 ## Task kế tiếp
-- M0-T01
+- M2-T01 (phiên sau, theo ADR-006)
 
 ## Câu hỏi cho người
 - (chưa có)
@@ -164,3 +164,20 @@
 - M1-X1 DONE: copy bỏ noCopy; rename chặn trùng; merge chuyển link. Checklist §8: ĐẠT.
 - M1-X2 DONE: CRUD cộng tác; eq filter dùng GIN containment giữ trang 100k <100ms. Checklist §8: ĐẠT.
 - M1-X3 DONE: dry-run không ghi; import chỉ dòng đúng; hash đổi khi def đổi. Checklist §8: ĐẠT.
+
+## Báo cáo kiểm toán milestone M1 (§9) — 13/12/2026
+- Đã làm: M1-T01..T14 DONE + M1-X1/X2/X3 parity P0. Kernel: metadata→Zod/UI config,
+  docstatus lifecycle + hooks, naming transactional, phân quyền 4 lớp + SQL/API list,
+  audit append-only, document_link, list engine keyset/search, outbox+pg-boss,
+  workflow+inbox, custom field JSONB+index, copy/rename/merge, comment/assign/share/
+  tag/attachment, import dry-run, versioning metadata.
+- K1 parity: CÓ toàn bộ checklist M1 sau X1-X3. THIẾU đúng lộ trình: UI shell (M2),
+  nghiệp vụ kế toán/kho (M3+), object storage cho attachment (M10), auth đầy đủ (M10).
+- K2 giao diện: chưa có màn hình M1; API list trả permissions từng bản ghi + can_create.
+- K3 thuật toán: property permission 1500 mẫu; naming 2×50 đồng thời liên tục;
+  list 100k trang <100ms (eq filter dùng GIN containment); RLS mọi bảng mới.
+- Rủi ro: bảng document JSONB chung là nền kernel, module nghiệp vụ M3+ cần bảng
+  chuyên biệt + test đối chiếu metadata↔cột (A2) khi dựng module; auth claims
+  roles/user_permissions mới ở JWT stub; pg-boss relay theo lịch phút.
+- Kết quả cuối: pnpm verify xanh 28/28, pnpm test:e2e xanh 1/1.
+- Theo ADR-006: tự động sang M2 ở phiên sau, không chờ duyệt.
