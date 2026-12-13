@@ -848,3 +848,21 @@
 ### Quyết định cần người
 - Ưu tiên M8 Tài sản theo lộ trình hay bổ sung P2 blanket/inter-company trước.
 - Ngưỡng duyệt PO + allowance + credit action mặc định cho doanh nghiệp thật.
+
+## Kế hoạch M8 Tài sản (phiên 2026-12-13, ADR-006)
+- Verify nền: timeout 600 pnpm verify exit 0, 28/28 (cache). Chống treo:
+  fix-pg-perms + dọn /tmp/hass-pg-* trước verify, test đơn lẻ timeout ≤300
+  trước verify toàn bộ, exit code ghi trực tiếp không qua pipe.
+- T01 meta doctypes-asset + migration 0037 (asset_category/asset_record/
+  depreciation_schedule/asset_event append-only) + db/asset.ts submit GL
+  Dr2110/Cr3310 (từ PI: Cr3311 + document_link), cancel đảo, status in_use.
+- T02 core/depreciation thuần T-DEP-1/2/3 + property 1000. T03 lịch + post
+  idempotent JE Dr6350/Cr2140 + API chạy khấu hao. T04 movement + event ledger.
+- T05 maintenance/repair/value adjustment. T06 disposal prorata lãi/lỗ.
+- T07 UI tài sản + báo cáo + stocktake. T08 handover child + movement tự sinh.
+- Kiểm toán §9: parity, M8-Xn P0/P1, e2e, báo cáo, push, dừng trước M9.
+- M8-T01 DONE: meta Asset Category/Asset, migration 0037 asset_record +
+  depreciation_schedule + asset_event append-only RLS, controller submit
+  Dr2110/Cr3310, từ PI Cr3311 + document_link, cancel đảo GL, chặn hủy khi
+  đã khấu hao/thanh lý. Test asset 2/2. Checklist §8: ĐẠT (transaction P4,
+  Decimal, RLS; UI ở T07).

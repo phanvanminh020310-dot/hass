@@ -1,0 +1,109 @@
+import { assetCategoryDef, assetDef, purchaseInvoiceDef } from "@hass/meta";
+import { startTestDatabase, type TestDatabase } from "@hass/testkit";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { applyChartTemplate, listAccounts } from "./accounts.js";
+import { getAssetRecord, registerAssetHooks } from "./asset.js";
+import { syncChildren } from "./child.js";
+import { listGLEntries } from "./gl.js";
+import { registerInvoiceHooks } from "./invoice.js";
+import { createItem } from "./items.js";
+import { cancelDocument, createDocument, submitDocument } from "./lifecycle.js";
+import { migrate } from "./migrate.js";
+import { createSupplier } from "./parties.js";
+import { withTenant } from "./tenant.js";
+import "./period.js";
+
+describe("M8 Tài sản", () => {
+  let db: TestDatabase; let tenantId = ""; let userId = "";
+  const accountNumbers = new Map<string, string>();
+  beforeAll(async () => {
+    registerAssetHooks(); registerInvoiceHooks();
+    db = await startTestDatabase(); await migrate(db.pool);
+    const t = await db.pool.query<{ id: string }>(
+      "INSERT INTO tenant (name) VALUES ('T') RETURNING id");
+    tenantId = t.rows[0]?.id ?? "";
+    await withTenant(db.pool, tenantId, async (c) => {
+      const r = await c.query<{ id: string }>(
+        "INSERT INTO company (tenant_id,name,abbr) VALUES ($1,'Công ty A','CTA') RETURNING id",
+        [tenantId]);
+      const companyId = r.rows[0]?.id ?? "";
+      await applyChartTemplate(c, tenantId, companyId);
+      for (const a of await listAccounts(c, tenantId, companyId)) {
+        accountNumbers.set(a.id, a.accountNumber);
+      }
+      const u = await c.query<{ id: string }>(
+        `INSERT INTO app_user (tenant_id,email,display_name,role)
+         VALUES ($1,'kt@x.local','Kế toán','Accountant') RETURNING id`, [tenantId]);
+      userId = u.rows[0]?.id ?? "";
+      await c.query(
+        "INSERT INTO site (tenant_id,company_id,name) VALUES ($1,$2,'Trụ sở'),($1,$2,'Chi nhánh B')",
+        [tenantId, companyId]);
+      await createSupplier(c, tenantId, { name: "Nhà cung cấp XYZ" });
+      await createItem(c, tenantId, { itemCode: "MAY-001", name: "Máy móc" });
+      const cat = await createDocument(c, tenantId, assetCategoryDef, {
+        category_name: "Máy móc thiết bị", useful_life_months: 36,
+        depreciation_method: "STRAIGHT_LINE",
+      }, userId);
+      await submitDocument(c, tenantId, assetCategoryDef, cat.id);
+    });
+  }, 180_000);
+  afterAll(async () => { await db.stop(); });
+
+  async function makeAsset(extra: Record<string, unknown> = {}) {
+    return withTenant(db.pool, tenantId, async (c) => {
+      const doc = await createDocument(c, tenantId, assetDef, {
+        asset_name: "Máy CNC 01", company: "Công ty A",
+        asset_category: "Máy móc thiết bị", supplier: "Nhà cung cấp XYZ",
+        purchase_date: "2026-01-01", available_for_use_date: "2026-01-01",
+        gross_purchase_amount: "12000000", salvage_value: "1200000",
+        useful_life_months: 36, depreciation_method: "STRAIGHT_LINE",
+        location: "Trụ sở", custodian: "Kế toán", ...extra,
+      }, userId);
+      return submitDocument(c, tenantId, assetDef, doc.id);
+    });
+  }
+
+  it("T01 submit ghi Dr2110/Cr3310, status in_use, cancel đảo về 0", async () => {
+    const doc = await makeAsset();
+    expect(doc.name).toMatch(/^AST-\d{4}-\d{5}$/);
+    expect(doc.data["status"]).toBe("Đang sử dụng");
+    const rec = await withTenant(db.pool, tenantId, (c) =>
+      getAssetRecord(c, tenantId, doc.name));
+    expect(rec?.status).toBe("in_use");
+    expect(rec?.cost).toBe("12000000.0000");
+    expect(rec?.netBookValue).toBe("12000000.0000");
+    const gl = await withTenant(db.pool, tenantId, (c) =>
+      listGLEntries(c, tenantId, { voucherType: "Asset", voucherId: doc.name }));
+    const by = new Map(gl.map((e) => [accountNumbers.get(e.accountId), e]));
+    expect(Number(by.get("2110")?.debit)).toBe(12000000);
+    expect(Number(by.get("3310")?.credit)).toBe(12000000);
+    expect(by.get("3310")?.partyType).toBe("Supplier");
+    await withTenant(db.pool, tenantId, (c) =>
+      cancelDocument(c, tenantId, assetDef, doc.id));
+    const after = await withTenant(db.pool, tenantId, (c) =>
+      listGLEntries(c, tenantId, { voucherType: "Asset", voucherId: doc.name }));
+    expect(after.reduce((s, e) => s + Number(e.debit) - Number(e.credit), 0)).toBe(0);
+    const rec2 = await withTenant(db.pool, tenantId, (c) =>
+      getAssetRecord(c, tenantId, doc.name));
+    expect(rec2?.status).toBe("cancelled");
+  });
+
+  it("T01 mua từ Purchase Invoice: Cr3311 đối trừ, link chứng từ", async () => {
+    const pi = await withTenant(db.pool, tenantId, async (c) => {
+      const doc = await createDocument(c, tenantId, purchaseInvoiceDef, {
+        company: "Công ty A", supplier: "Nhà cung cấp XYZ",
+        posting_date: "2026-01-01",
+      }, userId);
+      await syncChildren(c, tenantId, doc.id, "items", [
+        { data: { item_code: "MAY-001", qty: "1", rate: "12000000" } },
+      ]);
+      return submitDocument(c, tenantId, purchaseInvoiceDef, doc.id);
+    });
+    const doc = await makeAsset({ purchase_invoice: pi.name });
+    const gl = await withTenant(db.pool, tenantId, (c) =>
+      listGLEntries(c, tenantId, { voucherType: "Asset", voucherId: doc.name }));
+    const by = new Map(gl.map((e) => [accountNumbers.get(e.accountId), e]));
+    expect(Number(by.get("2110")?.debit)).toBe(12000000);
+    expect(Number(by.get("3311")?.credit)).toBe(12000000);
+  });
+});

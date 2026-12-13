@@ -1,0 +1,71 @@
+import type { DocPermission, DocTypeDef } from "./types.js";
+
+function perm(role: string, over: Partial<DocPermission> = {}): DocPermission {
+  return { role, permlevel: 0, read: true, write: true, create: true, delete: true,
+    submit: true, cancel: true, amend: true, report: true, export: true,
+    print: true, share: true, ifOwner: false, ...over };
+}
+const readOnly = { write: false, create: false, delete: false, submit: false, cancel: false, amend: false };
+export const assetPerms = [
+  perm("System Manager"), perm("Accountant", { delete: false }),
+  perm("Stock User", readOnly), perm("Sales User", readOnly),
+];
+
+export const assetCategoryDef: DocTypeDef = {
+  name: "Asset Category", module: "Assets", isSubmittable: true,
+  namingRule: { kind: "field", field: "category_name" },
+  titleField: "category_name", sortField: "modified",
+  searchFields: ["category_name"], controller: "asset",
+  fields: [
+    { fieldname: "category_name", label: "Tên nhóm tài sản", fieldtype: "Data", reqd: true, unique: true, inListView: true },
+    { fieldname: "fixed_asset_account", label: "TK nguyên giá", fieldtype: "Link", options: "Account", default: "2110", inListView: true },
+    { fieldname: "accumulated_depreciation_account", label: "TK hao mòn lũy kế", fieldtype: "Link", options: "Account", default: "2140", inListView: true },
+    { fieldname: "depreciation_expense_account", label: "TK chi phí khấu hao", fieldtype: "Link", options: "Account", default: "6350", inListView: true },
+    { fieldname: "useful_life_months", label: "Thời gian sử dụng (tháng)", fieldtype: "Int", reqd: true, inListView: true },
+    { fieldname: "depreciation_method", label: "Phương pháp khấu hao", fieldtype: "Select",
+      options: "STRAIGHT_LINE\nDECLINING_BALANCE", default: "STRAIGHT_LINE", inListView: true },
+    { fieldname: "depreciation_rate", label: "Tỷ lệ khấu hao %/kỳ", fieldtype: "Percent" },
+    { fieldname: "salvage_percent", label: "Giá trị thanh lý ước tính %", fieldtype: "Percent" },
+  ],
+  permissions: assetPerms,
+};
+
+export const assetDef: DocTypeDef = {
+  name: "Asset", module: "Assets", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "AST-{YYYY}-{#####}" },
+  titleField: "asset_name", sortField: "modified",
+  searchFields: ["name", "asset_name", "asset_category", "custodian"], controller: "asset",
+  fields: [
+    { fieldname: "asset_name", label: "Tên tài sản", fieldtype: "Data", reqd: true, inListView: true },
+    { fieldname: "company", label: "Công ty", fieldtype: "Link", options: "Company", reqd: true, inListView: true, inStandardFilter: true },
+    { fieldname: "asset_category", label: "Nhóm tài sản", fieldtype: "Link", options: "Asset Category", reqd: true, inListView: true, inStandardFilter: true },
+    { fieldname: "status", label: "Trạng thái", fieldtype: "Select",
+      options: "Nháp\nĐang sử dụng\nĐã thanh lý\nĐã hủy", default: "Nháp",
+      readOnly: true, allowOnSubmit: true, inListView: true, inStandardFilter: true },
+    { fieldname: "supplier", label: "Nhà cung cấp", fieldtype: "Link", options: "Supplier", inListView: true },
+    { fieldname: "purchase_invoice", label: "Hóa đơn mua", fieldtype: "Link", options: "Purchase Invoice", inListView: true },
+    { fieldname: "purchase_date", label: "Ngày mua", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "available_for_use_date", label: "Ngày đưa vào sử dụng", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "gross_purchase_amount", label: "Nguyên giá", fieldtype: "Currency", reqd: true, inListView: true },
+    { fieldname: "salvage_value", label: "Giá trị thanh lý ước tính", fieldtype: "Currency", default: "0", inListView: true },
+    { fieldname: "useful_life_months", label: "Thời gian sử dụng (tháng)", fieldtype: "Int", inListView: true },
+    { fieldname: "depreciation_method", label: "Phương pháp khấu hao", fieldtype: "Select",
+      options: "STRAIGHT_LINE\nDECLINING_BALANCE", default: "STRAIGHT_LINE", inListView: true },
+    { fieldname: "depreciation_rate", label: "Tỷ lệ khấu hao %/kỳ", fieldtype: "Percent" },
+    { fieldname: "depreciation_period_months", label: "Kỳ khấu hao (tháng)", fieldtype: "Int", default: 1 },
+    { fieldname: "opening_accumulated_depreciation", label: "Hao mòn lũy kế đầu kỳ", fieldtype: "Currency", default: "0" },
+    { fieldname: "accumulated_depreciation", label: "Hao mòn lũy kế", fieldtype: "Currency", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "net_book_value", label: "Giá trị còn lại", fieldtype: "Currency", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "location", label: "Vị trí/Chi nhánh", fieldtype: "Link", options: "Site", allowOnSubmit: true, inListView: true, inStandardFilter: true },
+    { fieldname: "custodian", label: "Người giữ", fieldtype: "Data", allowOnSubmit: true, inListView: true },
+    { fieldname: "barcode", label: "Mã vạch/QR", fieldtype: "Data", inListView: true },
+    { fieldname: "serial_no", label: "Số serial", fieldtype: "Data" },
+    { fieldname: "insurance_policy", label: "Số hợp đồng bảo hiểm", fieldtype: "Data" },
+    { fieldname: "insurance_expiry", label: "Hạn bảo hiểm", fieldtype: "Date" },
+    { fieldname: "warranty_expiry", label: "Hạn bảo hành", fieldtype: "Date" },
+    { fieldname: "remarks", label: "Ghi chú", fieldtype: "Text", allowOnSubmit: true },
+  ],
+  permissions: assetPerms,
+};
+
+export const assetDoctypes: DocTypeDef[] = [assetCategoryDef, assetDef];

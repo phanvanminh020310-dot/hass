@@ -125,7 +125,7 @@ M7-X2 DONE | CRM Lead/Opportunity → Quotation (parity §9) | T02 | | chuyển 
 M7-X3 DONE | Dropship đầu-cuối SO→PO→PI/DN/SI (parity §9) | T03,T04 | | không qua kho, lãi gộp đúng
 
 ## M8: Tài sản
-M8-T01 | Asset Category, Asset DocType + vòng đời (draft → submitted → in_use → disposed) | M3,M4 | §4.9 | submit ghi nhận tài sản (Dr Fixed Asset / Cr Payable hoặc từ Purchase Invoice)
+M8-T01 DONE | Asset Category, Asset DocType + vòng đời (draft → submitted → in_use → disposed) | M3,M4 | §4.9 | submit ghi nhận tài sản (Dr Fixed Asset / Cr Payable hoặc từ Purchase Invoice)
 M8-T02 | Depreciation engine thuần | M0 | §4.9 | T-DEP-1/2/3; property: Σ=cost-salvage, NBV≥salvage
 M8-T03 | Depreciation schedule + job post idempotent | T02,M3 | §4.9 | chạy 2 lần không nhân đôi; JE đúng
 M8-T04 | Asset Movement (điều chuyển site/người giữ) + ledger sự kiện | T01 | | lịch sử không sửa được; quyền theo site
