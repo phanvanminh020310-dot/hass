@@ -9,6 +9,8 @@ import { withTenant } from "../src/tenant.js";
 import { createItem, createItemGroup, createPriceList, createUom, createItemPrice } from "../src/items.js";
 import { createCustomer, createSupplier } from "../src/parties.js";
 import { createTaxTemplate } from "../src/tax-templates.js";
+import { createBankAccount } from "../src/bank.js";
+import { listAccounts } from "../src/accounts.js";
 
 /**
  * Seed dữ liệu dev/test (P6: chỉ dùng cho dev/test, không vào production).
@@ -114,6 +116,16 @@ export async function seedDev(pool: Pool): Promise<{ tenantId: string }> {
       await createItemPrice(client, tenantId, { itemCode: "SP-002", priceList: "Giá bán lẻ", rate: "8000", validFrom: "2026-01-01" });
     }
     await createCustomer(client, tenantId, { name: "Công ty ABC", taxId: "0312345678", creditLimit: "500000000", defaultPriceList: "Giá bán lẻ" });
+    await createCustomer(client, tenantId, { name: "Công ty E2E Thanh Toán" });
+    // Tài khoản ngân hàng mẫu dev (M5-T07) gắn TK 1120 của công ty thương mại.
+    const ctmId = companyIds.get("CTM") ?? "";
+    const bankGl = (await listAccounts(client, tenantId, ctmId))
+      .find((a) => a.accountNumber === "1120");
+    await createBankAccount(client, tenantId, {
+      companyId: ctmId, bankName: "Ngân hàng Mẫu",
+      accountName: "Tài khoản thanh toán", accountNumber: "0123456789",
+      currency: "VND", ...(bankGl ? { glAccountId: bankGl.id } : {}),
+    });
     await createSupplier(client, tenantId, { name: "Nhà cung cấp XYZ", taxId: "0309876543" });
     await createTaxTemplate(client, tenantId, {
       name: "VAT 10%", kind: "SELLING", isDefault: true,

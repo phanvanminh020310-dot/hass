@@ -442,3 +442,10 @@
 - Gợi ý khớp Payment Entry theo số tiền có dấu + ngày + tham chiếu (điểm + lý do), reconcile/unreconcile giao dịch ngân hàng.
 - API /api/bank/*. Test dry-run lỗi từng dòng, import, gợi ý đúng phiếu, đối soát.
 - M5-T07 DONE: Bank Account/Transaction RLS, import sao kê CSV dry-run báo lỗi từng dòng (dòng 3 ngày sai, dòng 4 số tiền sai) không ghi, import thật chống trùng, gợi ý khớp điểm 100 (số tiền+tham chiếu+cùng ngày), reconcile/unreconcile. API /api/bank/*. Verify exit 0 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M5-T08
+- Nav Thanh toán: Phiếu thu/chi (Payment Entry list/docform động), Phân bổ thanh toán, Tuổi nợ AR/AP; slug payment-entry.
+- features/payments: màn phân bổ (chọn công ty/loại/đối tác/số tiền → server allocate-preview → tạo+ghi sổ Payment Entry), màn aging (bucket từ API), đủ 4 trạng thái, chỉ packages/ui, frontend không tính tiền (P1).
+- Link đối tác cho Payment Entry qua API link Customer/Supplier; seed tài khoản ngân hàng mẫu.
+- E2E dữ liệu thật: tạo 2 hóa đơn 100/200 (due ngày 5/10), thu 250 ở màn phân bổ, kiểm tra phân bổ 100/150 còn 50 + aging.
+- M5-T08 DONE: nav Thanh toán, màn phân bổ (server allocate-preview, tạo+ghi sổ Payment Entry) + aging bucket, 4 trạng thái, 0 thẻ thô, frontend không tính tiền. E2E dữ liệu thật thu 250 cho hóa đơn 100/200 → phân bổ 100/150 còn 50, aging bucket 0-30 = 50, ảnh docs/screens/05-thanh-toan.png. Verify exit 0 28/28. Checklist §8: ĐẠT.
