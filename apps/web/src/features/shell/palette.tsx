@@ -1,6 +1,6 @@
 "use client";
 import { CommandPalette, ShortcutHelp, type PaletteItem } from "@hass/ui";
-import { FileSearch, Plus } from "lucide-react";
+import { FileSearch, Plus, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../lib/api";
@@ -100,6 +100,7 @@ export function Palette() {
       onSelect: () => router.push(`/app/${slugForDoctype(hit.doctype)}/${hit.id}`),
     })),
     { id: "create:task", label: "Tạo Công việc", group: "Tạo mới", icon: Plus, shortcut: "C", onSelect: () => router.push("/app/task/new") },
+    { id: "ai:ask", label: "Hỏi AI", group: "Hành động", icon: Sparkles, onSelect: () => router.push("/app/ai") },
     { id: "help:shortcuts", label: "Xem phím tắt", group: "Hành động", shortcut: "?", onSelect: () => setHelpOpen(true) },
   ];
 

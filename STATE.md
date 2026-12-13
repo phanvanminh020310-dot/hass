@@ -1152,3 +1152,8 @@
   ngoài quyền chặn; filter budget numeric đúng). Verify exit 0, 28/28. §8: ĐẠT.
   Giới hạn: parser theo quy tắc, từ vựng giới hạn trong danh sách từ khóa;
   chưa soạn văn bản tự do/LLM (đúng chủ đích không gọi ngoài).
+- M10-X3 DONE: trang /app/ai "Hỏi AI" + mục trong ⌘K; hỏi tiếng Việt hiện
+  giải thích + chip filter + kết quả thật, nút Tóm tắt/Mở từng bản ghi,
+  gợi ý câu hỏi khi chưa hiểu, đủ 4 trạng thái, ErrorState khi API lỗi,
+  chỉ packages/ui, 0 mock. Verify exit 0, 28/28 (chạy cùng T04). §8 giao diện: ĐẠT.
+- Task kế tiếp: M10-T05 (quan sát/backup) theo ADR-006, phiên này dừng đúng chỉ thị T01-T04.
