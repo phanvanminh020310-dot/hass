@@ -1,18 +1,67 @@
+# Hass ERP vận hành: postgres + api + web.
+# Chạy: cp .env.example .env (đổi JWT_SECRET/POSTGRES_PASSWORD) rồi
+#       docker compose up -d --build
+# API tự migrate khi khởi động; SEED_DEV=1 chỉ dùng lần đầu/demo.
 services:
   postgres:
     image: postgres:16
     environment:
-      POSTGRES_USER: hass
-      POSTGRES_PASSWORD: hass
-      POSTGRES_DB: hass
+      POSTGRES_USER: ${POSTGRES_USER:-hass}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hass-dev-only}
+      POSTGRES_DB: ${POSTGRES_DB:-hass}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - hass_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U hass -d hass"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hass} -d ${POSTGRES_DB:-hass}"]
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-hass}:${POSTGRES_PASSWORD:-hass-dev-only}@postgres:5432/${POSTGRES_DB:-hass}
+      JWT_SECRET: ${JWT_SECRET:?Dat JWT_SECRET trong .env}
+      PORT: "4000"
+      SEED_DEV: ${SEED_DEV:-0}
+      DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-20}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      ATTACHMENT_STORAGE_DIR: /data/attachments
+      ATTACHMENT_MAX_BYTES: ${ATTACHMENT_MAX_BYTES:-10485760}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      OTEL_ENABLED: ${OTEL_ENABLED:-0}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+    ports:
+      - "${API_PORT:-4000}:4000"
+    volumes:
+      - hass_attachments:/data/attachments
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      target: web
+    environment:
+      PORT: "3000"
+      # URL API trinh duyet goi toi (khong phai ten service noi bo).
+      HASS_API_URL: ${HASS_API_URL:-http://localhost:4000}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
 volumes:
   hass_pgdata:
+  hass_attachments:

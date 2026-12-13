@@ -72,8 +72,8 @@ Parity checklist M4: payment terms, discount (line/total), deferred revenue (P2)
 M4-X1 DONE | Payment Terms Template + lịch thanh toán theo đợt trên hóa đơn | M4-T05 | | tổng các đợt = grand_total, hạn theo ngày
 M4-X2 DONE | E-invoice hook qua outbox khi ghi sổ hóa đơn + chặn vượt hạn mức tín dụng khách | M4-T05 | | event invoice.submitted; vượt credit limit bị chặn
 M4-X3 DONE | Tự lấy giá Item Price + Pricing Rule khi dòng hàng chưa có đơn giá | M4-T08 | | rate trống → giá bảng giá sau pricing rule
-M4-X4 | Deferred revenue (doanh thu chưa thực hiện) | M4-T05 | | P2 — chờ người quyết định
-M4-X5 | Dunning (nhắc nợ) | M4-T05 | | P2 — chờ người quyết định
+M4-X4 DONE | Deferred revenue (làm ở M9-X1) | M4-T05 | | idempotent theo kỳ
+M4-X5 DONE | Dunning (làm ở M9-X2) | M4-T05 | | cấp 1/2/3 idempotent
 
 ## M5: Thanh toán
 M5-T01 DONE | payment_ledger_entry + outstanding | M4 | §4.8 | outstanding = Σ theo against_voucher
@@ -152,13 +152,15 @@ M10-T07 DONE | Tải & hiệu năng: kịch bản k6 1M GL entry, 100 user | all
 M10-T08 DONE | Bảo mật: rà RLS, quyền, OWASP checklist, test fuzz API | all | |
 M10-X1 DONE | UI hộp thư: chuông badge chưa đọc + trang inbox (tách từ M10-T02 theo §6) | M10-T02 | §5 | badge/list thật từ API, 4 trạng thái, 0 mock
 M10-X2 DONE | Nối global search vào ⌘K (tách từ M10-T03 theo §6) | M10-T03 | §5 | gõ ≥2 ký tự hiện bản ghi thật, bấm mở chứng từ
+M10-X5 DONE | Tối ưu general-ledger report theo tài khoản+index (kiểm toán cuối P1) | M10-T07 | §9 | không sort toàn bộ GL trước LIMIT
+M10-X6 DONE | UI cấu hình localization VN (kiểm toán cuối P1) | M10-T06 | §5 | chọn mẫu COA, cấu hình provider, danh sách phát hành, cảnh báo kế toán xác nhận
 M10-X4 DONE | Object storage đính kèm đĩa local/S3, upload/download kiểm quyền+tenant (tách từ M10-T05 theo §6) | M10-T05 | §4.11 | chéo tenant không tải được, giới hạn loại/kích thước
 M10-X3 DONE | UI panel Hỏi AI (tách từ M10-T04 theo §6) | M10-T04 | §5 | hỏi tiếng Việt, kết quả thật, tóm tắt, ErrorState
 
 ## Task bổ sung từ kiểm toán M0 (§9)
 M0-X1 DONE | OpenAPI sinh từ Zod cho API khung (GET /openapi.json) | M0-T04 | §2 | test: /openapi.json chứa /health và /me, schema envelope
 M0-X2 DONE | README + .env.example hướng dẫn chạy dev/verify/ci | M0 | §2 | file tồn tại, lệnh khớp package.json
-M1-X1 [TODO] | Copy/duplicate + rename/merge chứng từ | M1-T04 | §9 parity | copy bỏ noCopy, tên mới; rename chặn trùng; merge chuyển link
+M1-X1 DONE | Copy/duplicate + rename/merge chứng từ | M1-T04 | §9 parity | copy bỏ noCopy, tên mới; rename chặn trùng; merge chuyển link
 M1-X2 [DONE] | Comment/assign/share/tag/attachment | M1-T09 | §4.11,§9 | CRUD + RLS + audit
 M1-X3 [DONE] | Import dry-run + versioning metadata | M1-T01 | §9 | dry-run báo lỗi từng dòng không ghi; hash metadata đổi khi def đổi
 M8-X1 DONE | Khấu hao theo cost center + báo cáo bảo trì đến hạn (parity §9) | M8-T03 | §9 | JE khấu hao có cost_center; API maintenance due

@@ -1270,3 +1270,65 @@
   docs/security-owasp.md checklist A01-A10 + giới hạn. Test api 4/4, db 6/6.
   Checklist §8: ĐẠT.
 - Verify T08 exit 0, 28/28 (4m59).
+
+## Kiểm toán cuối dự án §9+§10 (bắt đầu)
+- TASKS còn M1-X1/M4-X4/M4-X5 chưa đánh dấu nhưng đã làm (document-ops
+  copy/rename/merge; deferred/dunning ở M9-X1/X2) → sửa trạng thái khi chốt.
+- P1 phát sinh: M10-X5 tối ưu general-ledger report (p95 1630ms trên 1M GL);
+  M10-X6 UI cấu hình localization VN (T06 mới có API). P0: không phát hiện.
+- M10-X5 DONE: generalLedger duyệt tài khoản theo path + truy vấn từng tài
+  khoản bằng index mới 0046 (tenant,company,account,posting_date,created_at,id)
+  với LIMIT còn lại; reports test xanh, thứ tự/số dư giữ nguyên.
+- M10-X6 DONE: UI /app/accounting/localization + nav Kế toán: cảnh báo cần kế
+  toán xác nhận, chọn mẫu COA TT133/TT99 cho company, cấu hình provider hóa
+  đơn điện tử, danh sách yêu cầu phát hành, đủ loading/error/empty/data.
+- Đóng gói: Dockerfile target api (Playwright/Chromium cho PDF) + web,
+  docker-compose postgres+api+web healthcheck/volume, .env.example đầy đủ
+  không secret thật, .dockerignore, README vận hành/backup/quan sát/hiệu
+  năng/bảo mật/localization. Máy vòng lặp không Docker nên chưa build image
+  thật; compose YAML đã kiểm cú pháp.
+
+## Báo cáo kiểm toán cuối dự án M0-M10 (§9 K6 + §10, 13/12/2026)
+### Parity CÓ
+- M0 nền tảng: monorepo, RLS, envelope, auth, seed, CI/e2e. M1 kernel:
+  metadata, lifecycle, naming, quyền 4 lớp, audit, workflow, copy/rename/
+  merge, comment/assign/share/tag/attachment, import dry-run, versioning.
+- M2 UI Linear: shell, DataList, DocForm, ChildGrid, ⌘K, peek, phím tắt,
+  saved views, bulk, kanban/calendar, print preview, dark mode.
+- M3 kế toán: COA ltree, GL append-only partition, JE, opening, đa tiền tệ,
+  finance book, budget, period closing, trial balance/GL report.
+- M4 thuế/hóa đơn: tax engine, SI/PI, pricing, payment terms, discount,
+  credit limit, e-invoice hook, deferred revenue, dunning.
+- M5 thanh toán: payment ledger/phân bổ/FX, aging, bank/reconcile,
+  write-off/withholding, payment request.
+- M6 kho: SLE/bin, moving average/FIFO, repost lùi ngày, batch/serial FEFO,
+  landed cost, pick/putaway, reservation, in-transit, quality, reorder.
+- M7 mua/bán: Quotation/SO/RFQ/SQ/PO, mapping chuỗi, approval, credit,
+  POS + đóng ca, CRM Lead/Opportunity, dropship.
+- M8 tài sản: vòng đời, khấu hao, schedule job, movement, maintenance/
+  repair/value adjustment, thanh lý, handover, stocktake.
+- M9 báo cáo: P&L/BS/CF + so sánh kỳ, report builder, print/PDF, import
+  CSV/XLSX 50k, dashboard, deferred/dunning.
+- M10 vận hành: auth 2FA/API key/webhook/rate limit, notification/inbox,
+  global search, AI chỉ đọc, observability/health/metrics/audit đăng nhập,
+  backup/restore, object storage, localization VN, tải 1M GL, bảo mật/OWASP.
+### THIẾU / P2 còn lại (chưa làm, chờ chủ dự án quyết)
+- M2: saved views đồng bộ server đầy đủ, API bulk, calendar lưới tháng.
+- M5: subscription/recurring, payment gateway, đánh giá lại FX cuối kỳ,
+  tạm ứng nhân viên, chiết khấu thanh toán sớm, bank clearance date.
+- M7: blanket order, inter-company, sales return trực tiếp từ DN.
+- M8: nhiều sổ khấu hao, tách/gộp tài sản, XDCB dở dang, thuê tài chính.
+- M9: trình sửa print format, pivot/scheduled report email, dashboard tự
+  cấu hình widget, import cập nhật bản ghi cũ.
+- M10/vận hành: SMTP thật (email đang queued), rate limit kho chung nhiều
+  instance, OTel auto-instrumentation, quét CVE CI, DNS rebinding webhook,
+  multipart upload streaming, S3 test endpoint thật, k6/nhiều node, GL
+  report đo lại sau X5 trên 1M dòng, Docker image build thật trên máy có Docker.
+- Nghiệp vụ VN: danh mục TT133/TT99 thật + định dạng hóa đơn điện tử pháp lý
+  chờ kế toán/nhà cung cấp xác nhận (không tự khẳng định tuân thủ).
+### Rủi ro / quyết định cần người
+- Ưu tiên P2 nào làm tiếp; chọn nhà cung cấp HĐĐT/SMTP/S3; hạ tầng deploy
+  (server/domain/TLS) và chính sách backup mã hóa; kế toán xác nhận COA.
+- Kết quả cuối: timeout 600 pnpm verify exit 0, 28/28 (4m50);
+  timeout 600 pnpm test:e2e exit 0, Playwright 20/20 (58.9s).
+  M10-T05..T08 + X4/X5/X6 DONE, đóng gói + kiểm toán toàn dự án xong.
