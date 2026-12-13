@@ -12,3 +12,4 @@ export * from "./audit.js";
 export * from "./links.js";
 export * from "./list-query.js";
 export * from "./outbox.js";
+export * from "./workflow.js";

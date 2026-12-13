@@ -143,3 +143,9 @@
 - Lifecycle phát event document.saved/submitted/cancelled cùng transaction.
 - Test: rollback không có event; xử lý 2 lần handler hiệu quả 1 lần.
 - M1-T12 DONE: rollback không event; xử lý idempotent; SKIP LOCKED. Checklist §8: ĐẠT.
+
+## Kế hoạch M1-T13
+- core/workflow.ts: WorkflowDef khai báo state/transition/guard/role, canWorkflowTransition, chặn tự duyệt khi cấu hình.
+- migration 0010 document.workflow_state + workflow_task inbox; db/workflow.ts applyWorkflowTransition (sinh task cho role đích), listInbox.
+- Test chuyển hợp lệ/không hợp lệ, tự duyệt bị chặn, inbox đúng role.
+- M1-T13 DONE: chuyển hợp lệ/không hợp lệ/sai role/tự duyệt; inbox đúng role. Checklist §8: ĐẠT.
