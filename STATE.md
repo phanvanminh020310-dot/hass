@@ -403,3 +403,9 @@
 - invoice.ts: submit ghi ledger (+grand; return ghi grand âm vào hóa đơn gốc), cancel ghi đảo, chặn hủy khi còn phân bổ/credit note; credit limit đọc ledger.
 - Test: outstanding = Σ ledger, UPDATE/DELETE bị chặn, RLS chéo tenant, credit note giảm/khôi phục, cancel về 0.
 - M5-T01 DONE: payment_ledger_entry append-only+RLS+backfill, outstanding=Σ ledger, field hóa đơn là bản chiếu refresh, credit note/cancel ghi đảo, chặn hủy khi còn phân bổ/return, credit limit đọc ledger. Test 3/3, verify exit 0 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M5-T02
+- core/allocation.ts thuần Decimal: allocatePayment sắp due_date→posting_date→voucher, trừ lần lượt, dư = unallocated.
+- validateAllocations cho phân bổ tay: không vượt outstanding từng hóa đơn, tổng không vượt tiền thu/chi.
+- Test T-PAY-1 (100/200, thu 250 → 100+150 còn 50), dư tạm ứng, property fast-check ≥500 mẫu.
+- M5-T02 DONE: allocatePayment due_date→posting_date, T-PAY-1 100+150 còn 50, dư unallocated, property 500 mẫu Σ≤tiền thu/không vượt outstanding/bảo toàn. Verify exit 0 28/28. Checklist §8: ĐẠT (core thuần, Decimal).

@@ -7,3 +7,4 @@ export * from "./workflow.js";
 export * from "./money.js";
 export * from "./tax.js";
 export * from "./pricing.js";
+export * from "./allocation.js";
