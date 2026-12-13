@@ -416,3 +416,9 @@
 - Receive Dr Tiền/Cr Phải thu; Pay Dr Phải trả/Cr Tiền; Transfer Dr TK đến/Cr TK đi, không đụng công nợ; TK tiền/ngân hàng bắt buộc đúng loại.
 - Đăng ký hooks + DocType vào API. Test T-PAY-1 qua Payment Entry, pay, transfer, chặn vượt outstanding/khác đối tác.
 - M5-T03 DONE: Payment Entry Receive/Pay/Internal Transfer + reference child, GL+ledger cùng transaction, khóa hóa đơn chống đua, cancel đảo cả hai mở lại outstanding, transfer không đụng công nợ. Test 4/4, verify exit 0 28/28. Checklist §8: ĐẠT. Tách payment-queries.ts giữ file ≤300 dòng.
+
+## Kế hoạch M5-T04
+- db/payment-reconcile.ts: trạng thái phân bổ từ ledger (net), danh sách tạm ứng, reconcile/unreconcile từng phần bằng entry đảo + điều chỉnh GL tỷ giá nếu có.
+- API /api/payments: outstanding, allocate-preview (server tính), unallocated, :id/reconcile, :id/unreconcile; quyền ghi Accountant/System Manager.
+- Test: tạm ứng 500 → reconcile 300 → unreconcile 100 → outstanding/unallocated khớp từng bước; chặn vượt; cancel mở lại.
+- M5-T04 DONE: tạm ứng/unallocated từ ledger, reconcile/unreconcile từng phần bằng entry đảo + điều chỉnh GL tỷ giá, API /api/payments (outstanding/allocate-preview/unallocated/reconcile/unreconcile). Test 500→300→200→300 khớp, verify exit 0 28/28. Checklist §8: ĐẠT.

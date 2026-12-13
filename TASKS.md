@@ -79,7 +79,7 @@ M4-X5 | Dunning (nhắc nợ) | M4-T05 | | P2 — chờ người quyết định
 M5-T01 DONE | payment_ledger_entry + outstanding | M4 | §4.8 | outstanding = Σ theo against_voucher
 M5-T02 DONE | Thuật toán phân bổ tự động (due_date tăng dần) | T01 | §4.8 | T-PAY-1; property: Σphân bổ ≤ số tiền thanh toán, không vượt outstanding
 M5-T03 DONE | Payment Entry DocType (receive/pay/transfer) + GL | T02,M3 | | submit/cancel cân; cancel mở lại outstanding
-M5-T04 | Advance/unallocated + reconcile/unreconcile | T03 | | tạm ứng phân bổ về sau; unreconcile đảo đúng
+M5-T04 DONE | Advance/unallocated + reconcile/unreconcile | T03 | | tạm ứng phân bổ về sau; unreconcile đảo đúng
 M5-T05 | Chênh lệch tỷ giá khi phân bổ | T03,M3-T01 | | test 1 ví dụ đa tiền tệ có lãi/lỗ tỷ giá
 M5-T06 | Báo cáo AR/AP aging | T01 | | bucket 0-30/31-60/61-90/90+ khớp outstanding
 M5-T07 | Bank Account, Bank Transaction, import sao kê CSV, gợi ý khớp tự động | T03 | | khớp theo số tiền+ngày+tham chiếu; dry-run báo lỗi từng dòng

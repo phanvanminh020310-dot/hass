@@ -6,6 +6,7 @@ import { registerDocumentRoutes } from "./documents.js";
 import { registerAccountingRoutes } from "./accounting.js";
 import { registerTaxRoutes } from "./tax.js";
 import { registerCatalogRoutes } from "./catalog.js";
+import { registerPaymentRoutes } from "./payments.js";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { jwtVerify, SignJWT } from "jose";
@@ -183,6 +184,11 @@ export function buildApp(options: AppOptions): FastifyInstance {
   });
 
   registerCatalogRoutes(app, {
+    ...(options.pool ? { pool: options.pool } : {}),
+    requireAuth,
+  });
+
+  registerPaymentRoutes(app, {
     ...(options.pool ? { pool: options.pool } : {}),
     requireAuth,
   });
