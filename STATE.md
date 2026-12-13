@@ -312,3 +312,4 @@
 - K3 property: GL invariant 1000 voucher seed 42 đã có (gl.test.ts), projection=reconcile, TB=GL.
 - M3-X1/X2 DONE: Opening Entry is_opening + 4990, JE đa tiền tệ 100 USD×26.000=2.600.000 lưu nguyên tệ (GLEntryRecord bổ sung account currency/finance book), GL lọc finance_book + API. Test parity 3/3, verify 28/28.
 - M3-X3/X4 DONE: budget (migration 0018, RLS) + variance từ GL (3tr/4tr=75%); closePeriod kết chuyển Income/Expense về 4210 (lãi 7tr), khóa kỳ, idempotent PCV-<abbr>-<date>; API budgets/budget-variance/close-period. Test 2/2, verify 28/28.
+- Lưu ý vận hành: `pnpm verify | tail` nuốt mã lỗi — luôn kiểm tra exit code thật; /tmp tmpfs 512M đầy bởi thư mục embedded PG sót sau khi tiến trình bị giết → dọn /tmp/hass-pg-* khi test DB lỗi hàng loạt.

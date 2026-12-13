@@ -209,7 +209,11 @@ export function registerAccountingRoutes(app: FastifyInstance, deps: AccountingD
       amount: z.string(),
     }).parse(request.body);
     return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
-      createBudget(c, auth.tenantId, body)));
+      createBudget(c, auth.tenantId, {
+        companyId: body.companyId, accountId: body.accountId, fiscalYear: body.fiscalYear,
+        amount: body.amount,
+        ...(body.costCenterId ? { costCenterId: body.costCenterId } : {}),
+      })));
   });
   app.get("/api/accounting/reports/budget-variance", pre, async (request) => {
     const auth = authOf(request);
