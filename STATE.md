@@ -435,3 +435,10 @@
 - Tổng hợp theo đối tác + tiền tệ, tổng bucket khớp Σ outstanding; API GET /api/payments/aging.
 - Test 4 bucket + phía AP + thanh toán một phần, tổng khớp outstanding ledger.
 - M5-T06 DONE: AR/AP aging từ ledger tại as-of, bucket 0-30/31-60/61-90/90+, tổng khớp outstanding (khách 60/200/300/400=960, NCC 500), API /api/payments/aging. Verify exit 0 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M5-T07
+- migration 0028 bank_account + bank_transaction (RLS, chống trùng sao kê theo tài khoản+ngày+số tiền+tham chiếu).
+- db/bank.ts: CRUD tài khoản ngân hàng, parse CSV sao kê (dấu phẩy/chấm phẩy, ngày ISO hoặc dd/mm/yyyy, ghi có/ghi nợ), import dry-run báo lỗi từng dòng không ghi, import thật bỏ qua dòng trùng/lỗi.
+- Gợi ý khớp Payment Entry theo số tiền có dấu + ngày + tham chiếu (điểm + lý do), reconcile/unreconcile giao dịch ngân hàng.
+- API /api/bank/*. Test dry-run lỗi từng dòng, import, gợi ý đúng phiếu, đối soát.
+- M5-T07 DONE: Bank Account/Transaction RLS, import sao kê CSV dry-run báo lỗi từng dòng (dòng 3 ngày sai, dòng 4 số tiền sai) không ghi, import thật chống trùng, gợi ý khớp điểm 100 (số tiền+tham chiếu+cùng ngày), reconcile/unreconcile. API /api/bank/*. Verify exit 0 28/28. Checklist §8: ĐẠT.

@@ -82,7 +82,7 @@ M5-T03 DONE | Payment Entry DocType (receive/pay/transfer) + GL | T02,M3 | | sub
 M5-T04 DONE | Advance/unallocated + reconcile/unreconcile | T03 | | tạm ứng phân bổ về sau; unreconcile đảo đúng
 M5-T05 DONE | Chênh lệch tỷ giá khi phân bổ | T03,M3-T01 | | test 1 ví dụ đa tiền tệ có lãi/lỗ tỷ giá
 M5-T06 DONE | Báo cáo AR/AP aging | T01 | | bucket 0-30/31-60/61-90/90+ khớp outstanding
-M5-T07 | Bank Account, Bank Transaction, import sao kê CSV, gợi ý khớp tự động | T03 | | khớp theo số tiền+ngày+tham chiếu; dry-run báo lỗi từng dòng
+M5-T07 DONE | Bank Account, Bank Transaction, import sao kê CSV, gợi ý khớp tự động | T03 | | khớp theo số tiền+ngày+tham chiếu; dry-run báo lỗi từng dòng
 M5-T08 | UI Payment Entry + màn phân bổ + aging | M2,T03,T06 | §5 | E2E thanh toán 250 cho 2 hóa đơn như T-PAY-1
 
 ## M6: Kho
