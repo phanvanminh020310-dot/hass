@@ -21,3 +21,4 @@ export { seedDev } from "../seed/dev.js";
 export * from "./accounting-master.js";
 export * as accountingSchema from "./schema/accounting.js";
 export * from "./accounts.js";
+export * from "./gl.js";
