@@ -19,3 +19,10 @@
 - Scripts gốc: verify (typecheck+lint+test+build), test:e2e, db:migrate, db:seed:dev, dev.
 - Mỗi package có build/typecheck/test/lint tối thiểu chạy thật; test smoke cho core.
 - M0-T01 DONE: pnpm verify xanh, 28/28 tasks (typecheck+lint+test+build). Checklist §8: ĐẠT.
+
+## Kế hoạch M0-T02
+- docker-compose.yml Postgres 16 (cho máy có Docker/CI).
+- packages/testkit: helper startTestDatabase() — embedded-postgres (Postgres thật) khi không có Docker; helper Testcontainers giữ cho CI.
+- Test: khởi động DB thật, kết nối pg, chạy migration rỗng (CREATE TABLE), truy vấn lại.
+- Lưu ý môi trường: `pnpm add` lỗi EPERM chown trên FS này; cách làm: khai báo dependency vào package.json rồi xóa node_modules+lock và `pnpm install` lại toàn bộ.
+- M0-T02 DONE: docker-compose Postgres16 + testkit startTestDatabase (embedded PG thật, Testcontainers khi có Docker, DATABASE_URL override). Test kết nối+migration rỗng xanh. verify 28/28. Checklist §8: ĐẠT (không mock DB).
