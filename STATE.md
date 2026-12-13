@@ -552,3 +552,9 @@
 - db/stock-batch.ts: postStockDetailed — nhập lô/serial bắt buộc theo cờ item, xuất FEFO tách SLE theo lô hạn sớm nhất, serial Active mới xuất được (không xuất 2 lần), transfer cập nhật kho serial, cancel khôi phục serial; batch/serial ghi đồng bộ (không xếp job repost).
 - Nối vào Stock Entry + PR/DN, meta thêm expiry_date dòng hàng, createItem thêm cờ. Test FEFO + serial.
 - M6-T07 DONE: Serial & Batch FEFO (xuất 15 lấy LO-SOM hạn 2026-09 trước 10 + LO-MUON 5; lô chỉ định quá tồn chặn; serial SN-A xuất 1, xuất lại bị chặn, hủy khôi phục Active, xuất lại được; số serial lệch qty chặn). Verify exit 0, 28/28, db 119 tests (1 lượt verify đỏ do flake embedded PG child.test ECONNREFUSED, chạy lại đơn lẻ + verify xanh). Checklist §8: ĐẠT.
+
+## Kế hoạch M6-T08
+- meta Stock Reconciliation (SREC): company/ngày/kho/TK điều chỉnh, dòng qty=số đếm, basic_rate=giá tham số khi tăng.
+- db/stock-reconciliation.ts: chênh = đếm - bin hiện tại; tăng nhập theo giá tham số (thiếu thì giá vốn hiện tại), giảm xuất giá vốn thực, GL đối ứng điều chỉnh kho, đếm bằng tồn không ghi entry, cancel đảo.
+- Đăng ký hooks API + export. Test giảm/tăng/không đổi/cancel.
+- M6-T08 DONE: Stock Reconciliation đếm 15/20 xuất điều chỉnh 5 cost 550 GL Dr6422/Cr1560; đếm 18 giá tham số 120 nhập 3/360 rate 111.67, hủy khôi phục 15/1650; đếm bằng tồn không ghi SLE/GL. Verify exit 0, 28/28, db 122 tests. Checklist §8: ĐẠT.

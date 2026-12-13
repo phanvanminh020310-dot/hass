@@ -93,6 +93,26 @@ export const deliveryNoteDef: DocTypeDef = {
   permissions: stockPerms,
 };
 
+export const stockReconciliationDef: DocTypeDef = {
+  name: "Stock Reconciliation", module: "Stock", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "SREC-{YYYY}-{#####}" },
+  titleField: "name", sortField: "modified",
+  searchFields: ["name", "company"], controller: "stock",
+  fields: [
+    { fieldname: "company", label: "Công ty", fieldtype: "Link", options: "Company", reqd: true, inListView: true, inStandardFilter: true },
+    { fieldname: "posting_date", label: "Ngày kiểm kê", fieldtype: "Date", reqd: true, inListView: true, inStandardFilter: true },
+    { fieldname: "posting_time", label: "Giờ ghi sổ", fieldtype: "Data", default: "12:00" },
+    { fieldname: "warehouse", label: "Kho", fieldtype: "Link", options: "Warehouse", inListView: true },
+    { fieldname: "expense_account", label: "TK điều chỉnh", fieldtype: "Link", options: "Account" },
+    { fieldname: "status", label: "Trạng thái", fieldtype: "Data", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "total_amount", label: "Tổng giá trị điều chỉnh", fieldtype: "Currency", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "remarks", label: "Diễn giải", fieldtype: "Text", allowOnSubmit: true },
+    { fieldname: "items", label: "Dòng kiểm kê (qty = số đếm)", fieldtype: "Table", options: "Stock Entry Detail" },
+  ],
+  permissions: stockPerms,
+};
+
 export const stockDoctypes: DocTypeDef[] = [
   stockEntryDef, stockEntryDetailDef, purchaseReceiptDef, deliveryNoteDef,
+  stockReconciliationDef,
 ];
