@@ -1020,3 +1020,8 @@
   API tài chính. Verify exit 0, 28/28. Checklist §8: ĐẠT.
 - Kế hoạch M9-X2: dunning từ payment ledger quá hạn, cấp 1 (>0 ngày), 2 (>30),
   3 (>60), unique (invoice,level) idempotent; API generate/list.
+- M9-X2 DONE: dunning cấp 1/2/3 từ payment ledger, unique idempotent + outbox;
+  test 1/1 (75 ngày cấp 3, 10 ngày cấp 1, chưa hạn/đã trả không sinh, chạy lại 0).
+  API generate/list. Verify exit 0, 28/28. Checklist §8: ĐẠT.
+- Kế hoạch M9-X3: profitLossComparative (kỳ trước cùng độ dài) + balanceSheet
+  so sánh đầu kỳ, chênh lệch/% server tính; API compare=1; UI hiện cột kỳ trước P&L.

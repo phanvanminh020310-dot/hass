@@ -1,6 +1,7 @@
 import { KernelError } from "@hass/core";
 import {
-  createDeferredRevenue, dashboard, deleteReportView, listDeferredRevenue, recognizeDeferredRevenue, exportReportCsv, getPrintData, getReportView, importBatch, listReportViews,
+  createDeferredRevenue, dashboard, deleteReportView, generateDunning, listDeferredRevenue,
+  listDunning, recognizeDeferredRevenue, exportReportCsv, getPrintData, getReportView, importBatch, listReportViews,
   parseCsv, parseXlsx, renderPrintHtml,
   runReport, saveReportView, withTenant, type ReportConfig,
 } from "@hass/db";
@@ -232,5 +233,20 @@ export function registerReportRoutes(app: FastifyInstance, deps: Deps): void {
     if (!q["companyId"]) throw new ApiError("VALIDATION", "Thiếu companyId", { companyId: "Bắt buộc" });
     return ok(await withTenant(poolOf(), auth.tenantId, (c) =>
       listDeferredRevenue(c, auth.tenantId, q["companyId"] as string)));
+  });
+
+  // M9-X2: nhắc nợ quá hạn
+  app.post("/api/dunning/generate", pre, async (request) => {
+    const auth = authOf(request); guardFinance(auth);
+    const body = z.object({ companyId: z.string().uuid(), asOfDate: z.string() }).parse(request.body);
+    return ok(await withTenant(poolOf(), auth.tenantId, (c) =>
+      generateDunning(c, auth.tenantId, body)));
+  });
+  app.get("/api/dunning", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    if (!q["companyId"]) throw new ApiError("VALIDATION", "Thiếu companyId", { companyId: "Bắt buộc" });
+    return ok(await withTenant(poolOf(), auth.tenantId, (c) =>
+      listDunning(c, auth.tenantId, q["companyId"] as string, q["asOfDate"])));
   });
 }
