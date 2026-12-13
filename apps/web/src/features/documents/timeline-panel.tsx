@@ -3,7 +3,7 @@ import { Button, DataSkeleton, ErrorState, Input } from "@hass/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { apiFetch, ApiClientError } from "../../lib/api";
+import { apiDownloadBlob, apiFetch, ApiClientError } from "../../lib/api";
 
 interface Timeline {
   comments: { id: string; authorId: string; body: string }[];
@@ -32,17 +32,37 @@ export function TimelinePanel({ doctype, id, canWrite }: { doctype: string; id: 
     onError: (e) => toast.error(e instanceof ApiClientError ? e.message : "Không gửi được bình luận"),
   });
   const addAttachment = useMutation({
-    mutationFn: async (file: File) =>
-      apiFetch(`/api/${encodeURIComponent(doctype)}/${id}/attachments`, {
+    mutationFn: async (file: File) => {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 8192) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      }
+      return apiFetch(`/api/${encodeURIComponent(doctype)}/${id}/attachments`, {
         method: "POST",
-        body: JSON.stringify({ fileName: file.name, contentType: file.type || "application/octet-stream", sizeBytes: file.size }),
-      }),
+        body: JSON.stringify({ fileName: file.name,
+          contentType: file.type || "text/plain", contentBase64: btoa(binary) }),
+      });
+    },
     onSuccess: () => {
       toast.success("Đã đính kèm tệp");
       void queryClient.invalidateQueries({ queryKey: ["timeline", doctype, id] });
     },
     onError: (e) => toast.error(e instanceof ApiClientError ? e.message : "Không đính kèm được"),
   });
+
+  async function downloadAttachment(attachmentId: string, fileName: string) {
+    try {
+      const blob = await apiDownloadBlob(
+        `/api/${encodeURIComponent(doctype)}/${id}/attachments/${attachmentId}/download`);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = fileName; link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      toast.error(e instanceof ApiClientError ? e.message : "Không tải được tệp");
+    }
+  }
 
   return (
     <section aria-label="Dòng thời gian" className="rounded-lg border border-border p-3">
@@ -68,9 +88,15 @@ export function TimelinePanel({ doctype, id, canWrite }: { doctype: string; id: 
               </li>
             ))}
             {timeline.data.attachments.map((a) => (
-              <li key={a.id} className="flex justify-between">
+              <li key={a.id} className="flex items-center justify-between gap-2">
                 <span className="truncate">{a.file_name}</span>
-                <span className="font-mono text-[12px] text-muted-foreground">{a.size_bytes} B</span>
+                <span className="flex items-center gap-2">
+                  <span className="font-mono text-[12px] text-muted-foreground">{a.size_bytes} B</span>
+                  <Button type="button" size="sm" variant="ghost"
+                    onClick={() => void downloadAttachment(a.id, a.file_name)}>
+                    Tải xuống
+                  </Button>
+                </span>
               </li>
             ))}
           </ul>

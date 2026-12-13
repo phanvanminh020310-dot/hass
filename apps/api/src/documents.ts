@@ -1,6 +1,6 @@
 import { documentPermissions, evaluate, KernelError, type PermissionAction } from "@hass/core";
 import {
-  addAttachment, addComment, amendDocument, cancelDocument, createDocument,
+  addComment, amendDocument, cancelDocument, createDocument,
   documentCollabSummary, getDocument, listAudit, listChildren, listComments,
   queryDocuments, saveDocument, submitDocument, syncChildren, updateSubmittedFields,
   withTenant, type DocumentRecord, type ListFilter,
@@ -292,24 +292,6 @@ export function registerDocumentRoutes(app: FastifyInstance, deps: Deps): void {
       return addComment(client, auth.tenantId, { doctype: def.name, documentId: id }, auth.userId, body.body);
     });
     return reply.status(201).send({ ok: true, data: { id: commentId }, meta: {} });
-  });
-
-  app.post("/api/:doctype/:id/attachments", pre, async (request, reply) => {
-    const auth = authOf(request);
-    const { doctype, id } = request.params as { doctype: string; id: string };
-    const def = defOf(deps, doctype);
-    const body = z.object({
-      fileName: z.string().min(1), contentType: z.string().min(1),
-      sizeBytes: z.number().int().nonnegative(),
-    }).parse(request.body);
-    const attachmentId = await withTenant(poolOf(deps), auth.tenantId, async (client) => {
-      const doc = await getDocument(client, auth.tenantId, id);
-      guard(auth, def, doc, "write");
-      return addAttachment(client, auth.tenantId, { doctype: def.name, documentId: id }, {
-        ...body, storageKey: `${auth.tenantId}/${id}/${body.fileName}`, uploadedBy: auth.userId,
-      });
-    });
-    return reply.status(201).send({ ok: true, data: { id: attachmentId }, meta: {} });
   });
 
   // Tìm bản ghi cho Link field: Company/Site từ bảng danh mục, còn lại từ document.

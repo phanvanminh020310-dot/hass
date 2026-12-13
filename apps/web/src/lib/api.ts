@@ -76,3 +76,18 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   }
   return body;
 }
+
+/** Tải tệp nhị phân (đính kèm/PDF) kèm token; lỗi envelope → ApiClientError. */
+export async function apiDownloadBlob(path: string): Promise<Blob> {
+  const base = await apiUrl();
+  const token = getToken();
+  const res = await fetch(`${base}${path}`, {
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as ApiEnvelope<unknown> | null;
+    throw new ApiClientError(body?.error?.code ?? "INTERNAL",
+      body?.error?.message ?? "Không tải được tệp", body?.error?.fields);
+  }
+  return res.blob();
+}

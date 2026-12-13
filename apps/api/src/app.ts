@@ -2,6 +2,8 @@ import { RateLimiter, type UserPermission } from "@hass/core";
 import { registerInvoiceHooks, registerJournalEntryHooks, registerPaymentHooks, registerPaymentRequestHooks, registerStockEntryHooks, registerStockReceiptDeliveryHooks, registerLandedCostHooks, registerMaterialRequestHooks, registerQualityInspectionHooks, registerStockReconciliationHooks, registerCrmHooks, registerPosHooks, registerTradingHooks, registerAssetHooks, registerAssetOpsHooks, registerAssetDisposalHooks, registerAssetHandoverHooks, authenticateApiKey, withTenant } from "@hass/db";
 import { accountingDoctypes, invoiceDoctypes, kernelDoctypes, paymentDoctypes, stockDoctypes, tradingDoctypes, assetDoctypes, type DocTypeDef } from "@hass/meta";
 import { registerDocumentRoutes } from "./documents.js";
+import { registerAttachmentRoutes } from "./attachments.js";
+import { storageFromEnv, type ObjectStorage } from "./storage.js";
 import { registerAuthRoutes } from "./auth.js";
 import { registerNotificationRoutes } from "./notifications.js";
 import { registerSearchRoutes } from "./search.js";
@@ -62,6 +64,8 @@ export interface AppOptions {
   /** Giới hạn tần suất (M10-T01); mặc định đăng nhập 30/15ph, API 1200/ph theo IP. */
   rateLimit?: { loginLimit?: number; apiLimit?: number; windowMs?: number };
   observability?: ObservabilityOptions;
+  storage?: ObjectStorage;
+  attachmentMaxBytes?: number;
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
@@ -82,7 +86,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   registerAssetOpsHooks();
   registerAssetDisposalHooks();
   registerAssetHandoverHooks();
-  const app = Fastify({ logger: false });
+  const app = Fastify({ logger: false, bodyLimit: 16 * 1024 * 1024 });
   registerObservability(app, options.observability ?? observabilityFromEnv(), options.pool);
   const secret = new TextEncoder().encode(options.jwtSecret);
 
@@ -275,6 +279,14 @@ export function buildApp(options: AppOptions): FastifyInstance {
   registerDocumentRoutes(app, {
     ...(options.pool ? { pool: options.pool } : {}),
     doctypes: allDoctypes,
+    requireAuth,
+  });
+  registerAttachmentRoutes(app, {
+    ...(options.pool ? { pool: options.pool } : {}),
+    doctypes: allDoctypes,
+    storage: options.storage ?? storageFromEnv(),
+    maxBytes: options.attachmentMaxBytes
+      ?? Number(process.env["ATTACHMENT_MAX_BYTES"] ?? 10 * 1024 * 1024),
     requireAuth,
   });
 

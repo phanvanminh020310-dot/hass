@@ -1186,3 +1186,22 @@
   Giới hạn: email không tồn tại không ghi audit (không có tenant); metrics bộ nhớ
   tiến trình; OTel chưa auto-instrumentation/sampling chuẩn SDK.
 - Verify T05 exit 0, 28/28 (2m59).
+
+## Kế hoạch M10-X4 (tách từ T05 theo §6): object storage đính kèm
+- storage.ts: LocalDisk (mặc định ~/.local/share/hass-attachments, ngoài repo,
+  ATTACHMENT_STORAGE_DIR) + S3-compatible SigV4 path-style (STORAGE_DRIVER=s3,
+  S3_ENDPOINT/BUCKET/ACCESS_KEY/SECRET_KEY/REGION), chặn key traversal.
+- attachments.ts: POST upload contentBase64 (quyền write, ≤10MB cấu hình,
+  allowlist loại file, chặn html/svg/executable), GET download (quyền read,
+  tenant+document khớp, content-disposition attachment + nosniff).
+  Bỏ route metadata-only cũ trong documents.ts; UI timeline upload nội dung thật
+  + nút tải xuống.
+- Test: upload→download khớp byte, tenant B không tải được, loại cấm/quá lớn 422.
+- M10-X4 DONE: storage đĩa local ngoài repo (ATTACHMENT_STORAGE_DIR, mặc định
+  ~/.local/share/hass-attachments) + S3-compatible SigV4 path-style qua env;
+  upload contentBase64 quyền write, allowlist loại (chặn html/svg/executable),
+  ≤10MB (ATTACHMENT_MAX_BYTES), download quyền read+tenant+document khớp,
+  disposition attachment+nosniff; bỏ route metadata-only; UI timeline upload
+  nội dung thật + nút Tải xuống. Test chéo tenant bị chặn, khớp byte. §8: ĐẠT.
+  Giới hạn: base64 JSON (chưa multipart streaming), S3 chưa test với endpoint thật.
+- Verify X4 exit 0, 28/28 (1m22).
