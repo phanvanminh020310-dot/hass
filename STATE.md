@@ -79,3 +79,8 @@
 - packages/meta: types.ts (DocTypeDef/DocField §4.1), generate.ts (sinh Zod, cột list, layout form, filter chuẩn), index.ts export.
 - Test: snapshot 3 DocType mẫu + fast-check dữ liệu hợp lệ luôn qua Zod, dữ liệu sai bị chặn.
 - M1-T01 DONE: snapshot 3 DocType, fast-check 500 mẫu, tiền dạng chuỗi decimal (P3). Checklist §8: ĐẠT.
+
+## Kế hoạch M1-T02
+- packages/core/src/lifecycle.ts: DocStatus 0/1/2, Action save/submit/cancel/amend/delete, bảng tra duy nhất + canTransition + nextDocStatus.
+- Test từng ô ma trận action × docstatus, gồm isSubmittable=false không submit được.
+- M1-T02 DONE: test từng ô ma trận action×docstatus, submittable và không. Checklist §8: ĐẠT.
