@@ -866,3 +866,6 @@
   Dr2110/Cr3310, từ PI Cr3311 + document_link, cancel đảo GL, chặn hủy khi
   đã khấu hao/thanh lý. Test asset 2/2. Checklist §8: ĐẠT (transaction P4,
   Decimal, RLS; UI ở T07).
+- M8-T02 DONE: core/depreciation thuần Decimal, T-DEP-1 300000x36,
+  T-DEP-2 333.33/333.33/333.34, T-DEP-3 2000/1600/1280, prorata ngày,
+  property 1000 mẫu Σ=cost-salvage NBV≥salvage. Checklist §8: ĐẠT.
