@@ -381,3 +381,4 @@
 - K2 giao diện: form hóa đơn đủ §5 (lifecycle strip, grid dòng hàng/thuế, panel tổng server, nav Bán/Mua); điểm sơ sài: Select trong grid hiển thị textbox trống khi chưa chọn (đã sửa default khi thêm dòng), chưa có màn hình danh mục khách/hàng riêng (link autocomplete đủ dùng), panel tổng chưa hiện lịch thanh toán (X1 bổ sung dữ liệu).
 - K3 property: nâng tax property lên 1000 mẫu trong đợt X.
 - M4-X1 DONE: payment terms template + lịch 330.000/770.000, chặn tổng ≠100%, API /api/payment-terms, property thuế 1000 mẫu (K3).
+- M4-X2 DONE: e-invoice hook outbox invoice.submitted/cancelled cùng transaction; chặn vượt credit limit (dư nợ 600k + 500k > 1.000k bị chặn); tách invoice-return.ts giữ file ≤300 dòng.

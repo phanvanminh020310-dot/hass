@@ -7,10 +7,12 @@ import { findAccount } from "./accounts.js";
 import { listChildren, syncChildren, type ChildRow } from "./child.js";
 import { postGL, reverseGL, type GLEntryInput } from "./gl.js";
 import { getItem } from "./items.js";
-import { createDocument, getDocument, registerHooks, type DocumentRecord } from "./lifecycle.js";
-import { purchaseInvoiceDef, salesInvoiceDef } from "@hass/meta";
+import { registerHooks, type DocumentRecord } from "./lifecycle.js";
 import { getCustomer, getSupplier } from "./parties.js";
 import { buildPaymentSchedule, getPaymentTermsRows } from "./payment-terms.js";
+import { emitOutbox } from "./outbox.js";
+import { adjustOriginalOutstanding } from "./invoice-return.js";
+export { createReturnInvoice } from "./invoice-return.js";
 import { getTaxTemplate } from "./tax-templates.js";
 import "./period.js";
 
@@ -207,27 +209,6 @@ async function buildEntries(
   return entries;
 }
 
-/** Trả hàng: cộng grand_total (âm) vào outstanding hóa đơn gốc; hủy thì trừ lại. */
-async function adjustOriginalOutstanding(
-  client: PoolClient, tenantId: string, doc: DocumentRecord, sign: 1 | -1,
-): Promise<void> {
-  if (doc.data["is_return"] !== true) return;
-  const against = str(doc.data["return_against"]);
-  if (!against) return;
-  const r = await client.query<{ id: string; data: Record<string, unknown> }>(
-    "SELECT id, data FROM document WHERE tenant_id=$1 AND doctype=$2 AND name=$3 FOR UPDATE",
-    [tenantId, doc.doctype, against]);
-  const original = r.rows[0];
-  if (!original) return;
-  const current = new Decimal(decStr(original.data["outstanding_amount"]));
-  const grand = new Decimal(decStr(doc.data["grand_total"]));
-  const next = sign === 1 ? current.plus(grand) : current.minus(grand);
-  original.data["outstanding_amount"] = next.toString();
-  original.data["status"] = next.isZero() ? "Đã thanh toán" : "Chưa thanh toán";
-  await client.query("UPDATE document SET data=$3 WHERE tenant_id=$1 AND id=$2",
-    [tenantId, original.id, JSON.stringify(original.data)]);
-}
-
 function hooksFor(kind: InvoiceKind) {
   return {
     validate: async (doc: DocumentRecord, client: PoolClient) => {
@@ -239,6 +220,25 @@ function hooksFor(kind: InvoiceKind) {
     beforeSubmit: async (doc: DocumentRecord, client: PoolClient) => {
       const comp = await computeInvoice(client, doc.tenantId, doc);
       await buildEntries(client, doc.tenantId, doc, kind, comp);
+      // M4-X2: chặn vượt hạn mức tín dụng khách (limit 0 = không giới hạn).
+      if (kind === "Sales Invoice" && doc.data["is_return"] !== true) {
+        const customer = await getCustomer(client, doc.tenantId, String(doc.data["customer"] ?? ""));
+        const limit = new Decimal(customer?.creditLimit ?? "0");
+        if (limit.gt(0)) {
+          const r = await client.query<{ total: string }>(
+            `SELECT COALESCE(SUM((data->>'outstanding_amount')::numeric),0)::text AS total
+             FROM document WHERE tenant_id=$1 AND doctype='Sales Invoice' AND docstatus=1
+               AND data->>'customer'=$2 AND id<>$3`,
+            [doc.tenantId, customer?.name ?? "", doc.id]);
+          const exposure = new Decimal(r.rows[0]?.total ?? "0")
+            .plus(new Decimal(comp.calculation.grandTotal));
+          if (exposure.gt(limit)) {
+            throw new KernelError("VALIDATION",
+              `Vượt hạn mức tín dụng: dư nợ ${exposure.toString()} > hạn mức ${limit.toString()}`,
+              { customer: "Vượt hạn mức tín dụng" });
+          }
+        }
+      }
       await persistTotals(client, doc.tenantId, doc, comp);
     },
     onSubmit: async (doc: DocumentRecord, client: PoolClient) => {
@@ -250,6 +250,14 @@ function hooksFor(kind: InvoiceKind) {
         voucherType: kind, voucherId: doc.name,
       }, entries);
       await adjustOriginalOutstanding(client, doc.tenantId, doc, 1);
+      // M4-X2: e-invoice hook — nhà cung cấp HĐĐT (M10-T06) nghe event này.
+      await emitOutbox(client, doc.tenantId, "invoice.submitted", {
+        kind, name: doc.name,
+        party: String(doc.data[kind === "Sales Invoice" ? "customer" : "supplier"] ?? ""),
+        grandTotal: comp.calculation.grandTotal,
+        postingDate: String(doc.data["posting_date"] ?? ""),
+        isReturn: doc.data["is_return"] === true,
+      });
     },
     onCancel: async (doc: DocumentRecord, client: PoolClient) => {
       const company = await resolveCompany(client, doc.tenantId, doc.data["company"]);
@@ -258,6 +266,7 @@ function hooksFor(kind: InvoiceKind) {
         voucherType: kind, voucherId: doc.name,
       }, String(doc.data["posting_date"] ?? ""));
       await adjustOriginalOutstanding(client, doc.tenantId, doc, -1);
+      await emitOutbox(client, doc.tenantId, "invoice.cancelled", { kind, name: doc.name });
     },
   };
 }
@@ -266,38 +275,4 @@ function hooksFor(kind: InvoiceKind) {
 export function registerInvoiceHooks(): void {
   registerHooks("Sales Invoice", hooksFor("Sales Invoice"));
   registerHooks("Purchase Invoice", hooksFor("Purchase Invoice"));
-}
-
-/** Tạo credit/debit note từ hóa đơn gốc đã ghi sổ: sao chép dòng, qty âm (M4-T07). */
-export async function createReturnInvoice(
-  client: PoolClient, tenantId: string, kind: InvoiceKind,
-  originalId: string, ownerId: string, postingDate?: string,
-): Promise<DocumentRecord> {
-  const original = await getDocument(client, tenantId, originalId);
-  if (original.doctype !== kind) {
-    throw new KernelError("VALIDATION", "Hóa đơn gốc không đúng loại", { return_against: kind });
-  }
-  if (original.docstatus !== 1) {
-    throw new KernelError("DOCSTATUS_INVALID", "Chỉ trả hàng cho hóa đơn đã ghi sổ");
-  }
-  const def = kind === "Sales Invoice" ? salesInvoiceDef : purchaseInvoiceDef;
-  const data: Record<string, unknown> = {
-    ...original.data,
-    is_return: true,
-    return_against: original.name,
-    posting_date: postingDate ?? original.data["posting_date"],
-    status: "Nháp",
-  };
-  delete data["net_total"]; delete data["total_taxes"];
-  delete data["grand_total"]; delete data["outstanding_amount"];
-  const created = await createDocument(client, tenantId, def, data, ownerId);
-  const items = await listChildren(client, tenantId, original.id, "items");
-  await syncChildren(client, tenantId, created.id, "items", items.map((row) => ({
-    data: { ...row.data, qty: new Decimal(decStr(row.data["qty"])).negated().toString() },
-  })));
-  const taxes = await listChildren(client, tenantId, original.id, "taxes");
-  await syncChildren(client, tenantId, created.id, "taxes", taxes.map((row) => ({
-    data: { ...row.data },
-  })));
-  return created;
 }

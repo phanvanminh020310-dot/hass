@@ -70,7 +70,7 @@ M4-T08 DONE | Pricing Rule engine deterministic + explain | T03 | | test ưu ti�
 M4-T09 DONE | UI: Sales/Purchase Invoice form + list kiểu Linear | M2,T05,T06 | §5 | E2E: tạo hóa đơn nhiều dòng, xem thuế từ server, ghi sổ
 Parity checklist M4: payment terms, discount (line/total), deferred revenue (P2), dunning (P2), e-invoice hook.
 M4-X1 DONE | Payment Terms Template + lịch thanh toán theo đợt trên hóa đơn | M4-T05 | | tổng các đợt = grand_total, hạn theo ngày
-M4-X2 | E-invoice hook qua outbox khi ghi sổ hóa đơn + chặn vượt hạn mức tín dụng khách | M4-T05 | | event invoice.submitted; vượt credit limit bị chặn
+M4-X2 DONE | E-invoice hook qua outbox khi ghi sổ hóa đơn + chặn vượt hạn mức tín dụng khách | M4-T05 | | event invoice.submitted; vượt credit limit bị chặn
 M4-X3 | Tự lấy giá Item Price + Pricing Rule khi dòng hàng chưa có đơn giá | M4-T08 | | rate trống → giá bảng giá sau pricing rule
 M4-X4 | Deferred revenue (doanh thu chưa thực hiện) | M4-T05 | | P2 — chờ người quyết định
 M4-X5 | Dunning (nhắc nợ) | M4-T05 | | P2 — chờ người quyết định
