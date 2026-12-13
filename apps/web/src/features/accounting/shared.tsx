@@ -1,5 +1,6 @@
 "use client";
 import { Select } from "@hass/ui";
+import { formatNumberVN } from "@hass/core/format";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { apiFetch, getToken } from "../../lib/api";
@@ -46,7 +47,9 @@ export function CompanySelect({ companies, companyId, onChange }: {
 
 /** Chỉ định dạng hiển thị từ chuỗi decimal server trả; không tính tiền ở frontend (P1). */
 export function formatMoney(value: string): string {
-  const n = Number(value);
-  if (!Number.isFinite(n) || n === 0) return "—";
-  return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 }).format(n);
+  // Định dạng vi-VN từ @hass/core trên chuỗi Decimal, không qua float (P3).
+  try {
+    if (formatNumberVN(value, 2) === "0,00") return "—";
+    return formatNumberVN(value, 2);
+  } catch { return "—"; }
 }

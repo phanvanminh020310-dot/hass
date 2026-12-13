@@ -8,6 +8,7 @@ import { registerAuthRoutes } from "./auth.js";
 import { registerNotificationRoutes } from "./notifications.js";
 import { registerSearchRoutes } from "./search.js";
 import { registerAiRoutes } from "./ai.js";
+import { registerLocalizationRoutes } from "./localization.js";
 import { registerAccountingRoutes } from "./accounting.js";
 import { registerTaxRoutes } from "./tax.js";
 import { registerCatalogRoutes } from "./catalog.js";
@@ -287,6 +288,10 @@ export function buildApp(options: AppOptions): FastifyInstance {
     storage: options.storage ?? storageFromEnv(),
     maxBytes: options.attachmentMaxBytes
       ?? Number(process.env["ATTACHMENT_MAX_BYTES"] ?? 10 * 1024 * 1024),
+    requireAuth,
+  });
+  registerLocalizationRoutes(app, {
+    ...(options.pool ? { pool: options.pool } : {}),
     requireAuth,
   });
 

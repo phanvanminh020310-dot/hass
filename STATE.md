@@ -1205,3 +1205,28 @@
   nội dung thật + nút Tải xuống. Test chéo tenant bị chặn, khớp byte. §8: ĐẠT.
   Giới hạn: base64 JSON (chưa multipart streaming), S3 chưa test với endpoint thật.
 - Verify X4 exit 0, 28/28 (1m22).
+
+## Kế hoạch M10-T06 Localization VN [CẦN KẾ TOÁN XÁC NHẬN]
+- core/format.ts: formatMoneyVN/formatNumberVN (Decimal string, nhóm nghìn '.',
+  thập phân ',', VND 0 lẻ mặc định), formatDateVN dd/MM/yyyy, formatDateTimeVN.
+- migration 0043: localization_setting + einvoice_issue, RLS cả hai.
+- db/localization.ts: mẫu COA TT133/TT99 dạng KHUNG CẤU HÌNH chọn được (dựa COA
+  mẫu hiện có, status awaiting_accountant_confirmation, KHÔNG khẳng định tuân
+  thủ quy định), apply chọn mẫu cho company + lưu cấu hình; payload hóa đơn điện
+  tử mapping từ Sales Invoice đã ghi sổ, queue qua outbox, trạng thái phát hành,
+  KHÔNG gọi nhà cung cấp thật/không bịa chuẩn pháp lý.
+- API /api/localization/* (System Manager cấu hình, Accountant xem/queue).
+- Test core format + db localization (chọn mẫu, payload khớp số, queue idempotent,
+  chưa cấu hình provider bị chặn, RLS chéo tenant).
+- M10-T06 DONE [CẦN KẾ TOÁN XÁC NHẬN]: format vi-VN core (tiền VND 0 lẻ/₫,
+  ngoại tệ 2 lẻ, nhóm nghìn '.', thập phân ',', ngày dd/MM/yyyy, Decimal string
+  không float; web accounting dùng chung); migration 0043 localization_setting
+  + einvoice_issue RLS; mẫu COA TT133/TT99 KHUNG CẤU HÌNH chọn được dựa COA mẫu
+  hiện có, status awaiting_accountant_confirmation + note rõ (không khẳng định
+  tuân thủ thông tư); hóa đơn điện tử hook: cấu hình provider/config, payload
+  mapping từ Sales Invoice đã ghi sổ, queue qua outbox idempotent, ghi kết quả
+  provider, KHÔNG gọi nhà cung cấp thật/không bịa chuẩn pháp lý; API
+  /api/localization/*. Test core 4/4 + db 3/3. Checklist §8: ĐẠT.
+  Giới hạn: chưa UI cấu hình localization; danh mục TT133/TT99 thật và định
+  dạng hóa đơn điện tử pháp lý chờ kế toán/nhà cung cấp xác nhận.
+- Verify T06 exit 0, 28/28 (4m44; sửa subpath @hass/core/format tránh node:crypto vào bundle web).

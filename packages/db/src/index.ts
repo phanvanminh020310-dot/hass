@@ -79,3 +79,4 @@ export * from "./auth.js";
 export * from "./notification.js";
 export * from "./search.js";
 export * from "./ai.js";
+export * from "./localization.js";
