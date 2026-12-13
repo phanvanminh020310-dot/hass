@@ -1,6 +1,6 @@
 "use client";
 import { AppShell, type NavGroup } from "@hass/ui";
-import { BookOpenCheck, Building2, CalendarClock, CheckSquare, FolderTree, Home, NotebookPen, Package, Receipt, Scale, Settings, ShoppingCart, Split, Users, Wallet } from "lucide-react";
+import { BookOpenCheck, Building2, CalendarClock, CheckSquare, FolderTree, Home, NotebookPen, Package, Receipt, Scale, Settings, ShoppingCart, Split, Users, Wallet, Warehouse, Boxes, ClipboardList } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { Palette } from "./palette";
 import { WorkspaceSwitcher, useWorkspaceName } from "./workspace-switcher";
@@ -31,6 +31,18 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/app/payment-request", label: "Yêu cầu thanh toán", icon: Receipt },
       { href: "/app/payments/allocate", label: "Phân bổ thanh toán", icon: Split },
       { href: "/app/payments/aging", label: "Tuổi nợ AR/AP", icon: CalendarClock },
+    ],
+  },
+  {
+    label: "Kho",
+    items: [
+      { href: "/app/stock-entry", label: "Phiếu kho", icon: Warehouse },
+      { href: "/app/purchase-receipt", label: "Phiếu nhập mua", icon: Package },
+      { href: "/app/delivery-note", label: "Phiếu xuất giao", icon: Package },
+      { href: "/app/stock-reconciliation", label: "Kiểm kê kho", icon: ClipboardList },
+      { href: "/app/material-request", label: "Yêu cầu vật tư", icon: ClipboardList },
+      { href: "/app/stock/bins", label: "Tồn kho theo kho", icon: Boxes },
+      { href: "/app/stock/reports", label: "Báo cáo kho", icon: ClipboardList },
     ],
   },
   {

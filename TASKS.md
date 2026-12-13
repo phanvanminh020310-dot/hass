@@ -100,7 +100,7 @@ M6-T07 DONE | Serial & Batch (bundle), FEFO | T03 | | xuất theo hạn dùng s�
 M6-T08 DONE | Stock Reconciliation | T03 | | điều chỉnh về số đếm, giá trị theo tham số
 M6-T09 DONE | Reorder + Material Request tự động + projected qty | T03 | | job tạo MR khi dưới mức đặt hàng; idempotent
 M6-T10 DONE | Báo cáo: Stock Balance, Stock Ledger, Ageing | T03 | | khớp tổng SLE
-M6-T11 | UI kho: Stock Entry, Bin view, báo cáo | M2,T05,T10 | §5 | E2E nhập 2 lô giá khác nhau, xuất, xem giá vốn
+M6-T11 DONE | UI kho: Stock Entry, Bin view, báo cáo | M2,T05,T10 | §5 | E2E nhập 2 lô giá khác nhau, xuất, xem giá vốn
 Parity checklist M6: landed cost voucher, pick list, putaway, in-transit, reservation, quality inspection.
 
 ## M7: Mua/Bán đầy đủ + mapping

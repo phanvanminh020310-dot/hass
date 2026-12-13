@@ -11,6 +11,7 @@ import { createCustomer, createSupplier } from "../src/parties.js";
 import { createTaxTemplate } from "../src/tax-templates.js";
 import { createBankAccount } from "../src/bank.js";
 import { listAccounts } from "../src/accounts.js";
+import { createWarehouse, listWarehouses } from "../src/warehouse.js";
 
 /**
  * Seed dữ liệu dev/test (P6: chỉ dùng cho dev/test, không vào production).
@@ -127,6 +128,19 @@ export async function seedDev(pool: Pool): Promise<{ tenantId: string }> {
       currency: "VND", ...(bankGl ? { glAccountId: bankGl.id } : {}),
     });
     await createSupplier(client, tenantId, { name: "Nhà cung cấp XYZ", taxId: "0309876543" });
+    // Kho mẫu dev (M6): cây kho cho từng công ty, idempotent theo code.
+    for (const companyId of companyIds.values()) {
+      const existingWh = await listWarehouses(client, tenantId, companyId);
+      if (!existingWh.some((w) => w.code === "KHO-CHINH")) {
+        const root = existingWh.find((w) => w.code === "ALL")
+          ?? await createWarehouse(client, tenantId, {
+            companyId, name: "Tất cả kho", code: "ALL", isGroup: true });
+        await createWarehouse(client, tenantId, {
+          companyId, name: "Kho chính", code: "KHO-CHINH", parentId: root.id });
+        await createWarehouse(client, tenantId, {
+          companyId, name: "Kho phụ", code: "KHO-PHU", parentId: root.id });
+      }
+    }
     await createTaxTemplate(client, tenantId, {
       name: "VAT 10%", kind: "SELLING", isDefault: true,
       rows: [{ chargeType: "ON_NET_TOTAL", rate: "10", accountHead: "3330", description: "Thuế GTGT 10%" }],

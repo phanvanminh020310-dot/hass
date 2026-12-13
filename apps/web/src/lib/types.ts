@@ -21,6 +21,11 @@ export const SLUG_TO_DOCTYPE: Record<string, string> = {
   "purchase-invoice": "Purchase Invoice",
   "payment-entry": "Payment Entry",
   "payment-request": "Payment Request",
+  "stock-entry": "Stock Entry",
+  "purchase-receipt": "Purchase Receipt",
+  "delivery-note": "Delivery Note",
+  "stock-reconciliation": "Stock Reconciliation",
+  "material-request": "Material Request",
 };
 export function slugForDoctype(doctype: string): string {
   const entry = Object.entries(SLUG_TO_DOCTYPE).find(([, v]) => v === doctype);

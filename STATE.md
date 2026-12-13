@@ -570,3 +570,9 @@
 - API GET /api/stock/reports/balance|ledger|ageing + /api/stock/bins + /api/stock/repost-jobs (banner).
 - Test số cụ thể + đối soát tổng balance = Σ SLE diff = Σ bin.
 - M6-T10 DONE: Stock Balance MA 15/1650 rate110 + FIFO 5/600, tổng 20/2250 khớp Σ SLE diff và bin, as-of 2026-03-01 MA 20/2200; Ledger cost xuất 550; Ageing bucket 0-30 qty15/value1800, 90+ qty5/value500 (MA suy luận FIFO, giá trị ageing theo layer). API reports/bins/repost-jobs. Verify exit 0, 28/28, db 127 tests. Checklist §8: ĐẠT.
+
+## Kế hoạch M6-T11
+- Nav Kho + slug Stock Entry/PR/DN/Reconciliation/Material Request; link Warehouse API; seed kho mẫu.
+- UI Bin view (tồn/giá trị/giá vốn/projected) + Báo cáo kho (Balance/Ledger/Ageing, banner reposting) đủ 4 trạng thái, chỉ packages/ui, frontend không tính tiền.
+- E2E: nhập 2 lô giá khác (10@100, 10@120), xuất 5 xem giá vốn 550, bin 15/1650/110, ảnh docs/screens/06-kho.png.
+- M6-T11 DONE: UI kho nav/slug/link Warehouse/seed kho, Bin view + báo cáo Balance/Ledger/Ageing + banner reposting, 4 trạng thái. E2E nhập 10@100+10@120, xuất 5 giá vốn 550, bin SP-001 15/1.650/110, ảnh docs/screens/06-kho.png. Verify exit 0, 28/28; e2e stock 1/1. Checklist §8: ĐẠT.
