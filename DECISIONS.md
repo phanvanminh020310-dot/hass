@@ -67,3 +67,8 @@ hoặc credit/debit note đang hiệu lực.
 §2 khóa Playwright cho E2E; M9-T03 yêu cầu PDF chứng từ. Dùng `playwright-core`
 (cùng phiên bản @playwright/test của web) trong apps/api để render HTML print
 format thành PDF bằng Chromium headless phía server. Không thêm engine PDF khác.
+
+## ADR-012 (M9-T04): pg-copy-streams cho COPY batch import
+Acceptance M9-T04 yêu cầu COPY batch 50k dòng <60s. Dùng `pg-copy-streams`
+(+ @types) với driver pg hiện có để COPY FROM STDIN trong cùng transaction.
+Parser XLSX tự viết tối thiểu (zip/XML) để không thêm thư viện bảng tính nặng.

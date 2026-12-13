@@ -980,3 +980,16 @@
   Test 2/2 (tổng 275.000, dòng hàng/thuế, RLS/null). Verify exit 0, 28/28.
   Checklist §8: ĐẠT. Giới hạn: template cố định theo DocType, chưa trình sửa mẫu in;
   PDF kiểm chứng thật ở e2e M9.
+
+## Kế hoạch M9-T04
+- db/import-file.ts: parseCsv (quote/CRLF) + parseXlsx tối thiểu (zip+sharedStrings,
+  không thư viện mới). db/import-batch.ts: dry-run lỗi từng dòng, dòng đúng COPY
+  batch (pg-copy-streams, ADR-012), cấp tên series theo block, trùng tên thành lỗi dòng.
+- API POST /api/import/:doctype (csv text/xlsx base64, dryRun) quyền create; UI trang import.
+- Test: CSV/XLSX parse, lỗi không hỏng dòng đúng, 50k dòng COPY <60s.
+- M9-T04 DONE: parseCsv/parseXlsx tự viết; importBatch dry-run lỗi từng dòng,
+  COPY staging→INSERT SELECT qua RLS (Postgres cấm COPY vào bảng RLS), tên series
+  block, trùng tên lỗi dòng; API quyền create + UI import. Test 4/4, 50k dòng
+  COPY 2.842ms (<60s). Verify exit 0, 28/28. Checklist §8: ĐẠT.
+  Giới hạn: import tạo Nháp, không chạy hook controller từng dòng (một outbox tổng);
+  XLSX sheet đầu, ô công thức lấy giá trị cached.

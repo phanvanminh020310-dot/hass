@@ -25,12 +25,14 @@
     "pg": "^8.13.1",
     "pg-boss": "^10.1.5",
     "@hass/core": "workspace:*",
-    "@hass/meta": "workspace:*"
+    "@hass/meta": "workspace:*",
+    "pg-copy-streams": "^6.0.6"
   },
   "devDependencies": {
     "@types/pg": "^8.11.10",
     "@hass/testkit": "workspace:*",
     "tsx": "^4.19.2",
-    "fast-check": "^3.23.2"
+    "fast-check": "^3.23.2",
+    "@types/pg-copy-streams": "^1.2.4"
   }
 }

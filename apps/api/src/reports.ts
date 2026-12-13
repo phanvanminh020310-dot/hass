@@ -1,6 +1,7 @@
 import { KernelError } from "@hass/core";
 import {
-  deleteReportView, exportReportCsv, getPrintData, getReportView, listReportViews, renderPrintHtml,
+  deleteReportView, exportReportCsv, getPrintData, getReportView, importBatch, listReportViews,
+  parseCsv, parseXlsx, renderPrintHtml,
   runReport, saveReportView, withTenant, type ReportConfig,
 } from "@hass/db";
 import type { DocTypeDef } from "@hass/meta";
@@ -41,7 +42,7 @@ export function registerReportRoutes(app: FastifyInstance, deps: Deps): void {
     if (!deps.pool) throw new ApiError("INTERNAL", "API chưa cấu hình database");
     return deps.pool;
   };
-  const guard = (auth: AuthContext, doctype: string, action: "report" | "export" | "print") => {
+  const guard = (auth: AuthContext, doctype: string, action: "report" | "export" | "print" | "create") => {
     const def = deps.doctypes.find((d) => d.name === doctype);
     if (!def) throw new ApiError("NOT_FOUND", `Không tìm thấy DocType ${doctype}`);
     const allowed = def.permissions.some((p) => auth.roles.includes(p.role) && p[action]);
@@ -156,5 +157,34 @@ export function registerReportRoutes(app: FastifyInstance, deps: Deps): void {
     } finally {
       await browser.close();
     }
+  });
+
+  // M9-T04: import CSV/XLSX dry-run + COPY batch, quyền create theo DocType
+  app.post("/api/import/:doctype", pre, async (request) => {
+    const auth = authOf(request);
+    const { doctype } = request.params as { doctype: string };
+    const def = deps.doctypes.find((d) => d.name === decodeURIComponent(doctype));
+    if (!def) throw new ApiError("NOT_FOUND", `Không tìm thấy DocType ${doctype}`);
+    guard(auth, def.name, "create");
+    const body = z.object({
+      format: z.enum(["csv", "xlsx"]),
+      content: z.string().min(1),
+      dryRun: z.boolean().default(true),
+    }).parse(request.body);
+    let rows: Record<string, string>[];
+    try {
+      rows = body.format === "csv"
+        ? parseCsv(body.content)
+        : parseXlsx(Buffer.from(body.content, "base64"));
+    } catch (error) {
+      throw new ApiError("VALIDATION", error instanceof Error ? error.message : "File không đọc được");
+    }
+    if (rows.length > 100_000) {
+      throw new ApiError("VALIDATION", "File vượt quá 100.000 dòng cho một lần import");
+    }
+    try {
+      return ok(await withTenant(poolOf(), auth.tenantId, (c) =>
+        importBatch(c, auth.tenantId, def, rows, auth.userId, { dryRun: body.dryRun })));
+    } catch (error) { rethrow(error); }
   });
 }

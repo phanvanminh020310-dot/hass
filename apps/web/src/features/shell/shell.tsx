@@ -70,6 +70,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/app/accounting/trial-balance", label: "Cân đối phát sinh", icon: Scale },
       { href: "/app/accounting/financial-reports", label: "Báo cáo tài chính", icon: BookOpenCheck },
       { href: "/app/reports", label: "Báo cáo tùy biến", icon: ClipboardList },
+      { href: "/app/import", label: "Nhập dữ liệu", icon: ClipboardList },
     ],
   },
   {
