@@ -1084,3 +1084,23 @@
   không secret gốc trong DB/repo, file ≤300 dòng). Giới hạn: rate limiter bộ nhớ
   tiến trình (nhiều instance cần kho chung — T05/T07); reset token đi qua hàng đợi
   email M10-T02, chưa SMTP thật; access token 1h.
+
+## Kế hoạch M10-T02 (+X1 UI)
+- migration 0041: notification (user text, type, title/body, doctype/doc, read_at)
+  + email_queue (to/subject/body/status queued|sent|failed, attempts) RLS.
+- db/notification.ts: createNotification (+email queue nếu có email user),
+  list/unreadCount/markRead/markAllRead, processEmailQueue (chưa SMTP: giữ queued,
+  ghi giới hạn; sender tiêm được cho test/tích hợp sau).
+- collab: assignDocument → notification assignment; addComment parse mention
+  @email → notification mention (trừ tác giả), cùng transaction.
+- API /api/notifications (+unread-count, :id/read, read-all), POST assign chứng từ.
+- M10-X1 UI: chuông badge chưa đọc ở topbar + trang /app/inbox 4 trạng thái.
+- M10-T02 DONE: migration 0041 notification+email_queue RLS; db/notification
+  (create+email queue+outbox cùng transaction, list/unread/markRead/markAll,
+  processEmailQueue sender tiêm được); collab assign→notification assignment,
+  comment mention @email→notification mention (trừ tác giả, email lạ bỏ qua);
+  API /api/notifications(+unread-count/read/read-all), POST /api/:doctype/:id/assign
+  kiểm quyền write + người nhận thuộc tenant, GET/POST email-queue (System Manager).
+  Test db 4/4 + collab 1/1; verify exit 0, 28/28. Checklist §8: ĐẠT.
+  Giới hạn: chưa SMTP thật — email nằm queued, process trả configured=false;
+  mention theo @email (chưa autocomplete người dùng trong ô bình luận).

@@ -143,13 +143,14 @@ M9-T05 DONE | Dashboard/Number card/Chart theo vai trò | M2 | | số liệu t�
 
 ## M10: Nền tảng vận hành, AI, hoàn thiện
 M10-T01 DONE | Auth đầy đủ: 2FA, API key, rate limit, webhook HMAC | M0-T04 | |
-M10-T02 | Notification (in-app + email queue), assignment, mention | M1-T12 | |
+M10-T02 DONE | Notification (in-app + email queue), assignment, mention | M1-T12 | |
 M10-T03 | Global search (tsvector theo tenant + quyền) | M1-T11 | | kết quả không lộ bản ghi ngoài quyền
 M10-T04 | AI Copilot: chỉ đọc/soạn, giải thích lỗi, NL → filter | M2 | | không gọi mutation; lỗi API hiển thị ErrorState, không bịa
 M10-T05 | Quan sát: OpenTelemetry, audit đăng nhập, healthcheck, backup/restore script | M0 | |
 M10-T06 | Localization VN: mẫu COA cấu hình, định dạng, hóa đơn điện tử hook [CẦN KẾ TOÁN XÁC NHẬN] | M3,M4 | |
 M10-T07 | Tải & hiệu năng: kịch bản k6 1M GL entry, 100 user | all | | p95 list < 300ms, post voucher < 200ms
 M10-T08 | Bảo mật: rà RLS, quyền, OWASP checklist, test fuzz API | all | |
+M10-X1 | UI hộp thư: chuông badge chưa đọc + trang inbox (tách từ M10-T02 theo §6) | M10-T02 | §5 | badge/list thật từ API, 4 trạng thái, 0 mock
 
 ## Task bổ sung từ kiểm toán M0 (§9)
 M0-X1 DONE | OpenAPI sinh từ Zod cho API khung (GET /openapi.json) | M0-T04 | §2 | test: /openapi.json chứa /health và /me, schema envelope

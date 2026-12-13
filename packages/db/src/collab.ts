@@ -1,10 +1,21 @@
 import type { PoolClient } from "pg";
+import { createNotification } from "./notification.js";
 
 /** Cộng tác trên chứng từ §4.11: comment/assign/share/tag/attachment (metadata). */
 export interface DocRef {
   doctype: string;
   documentId: string;
 }
+
+async function documentName(
+  client: PoolClient, tenantId: string, documentId: string,
+): Promise<string> {
+  const r = await client.query<{ name: string }>(
+    "SELECT name FROM document WHERE tenant_id = $1 AND id = $2", [tenantId, documentId]);
+  return r.rows[0]?.name ?? documentId;
+}
+
+const MENTION_RE = /@([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
 
 export async function addComment(
   client: PoolClient, tenantId: string, ref: DocRef, authorId: string, body: string,
@@ -14,6 +25,24 @@ export async function addComment(
      VALUES ($1, $2, $3, $4, $5) RETURNING id`,
     [tenantId, ref.doctype, ref.documentId, authorId, body],
   );
+  // Mention @email → notification cho người được nhắc (trừ tác giả), cùng transaction.
+  const emails = [...new Set([...body.matchAll(MENTION_RE)].map((m) => (m[1] ?? "").toLowerCase()))];
+  if (emails.length > 0) {
+    const users = await client.query<{ id: string }>(
+      `SELECT id FROM app_user
+       WHERE tenant_id = $1 AND lower(email) = ANY($2::text[]) AND NOT disabled`,
+      [tenantId, emails]);
+    const name = await documentName(client, tenantId, ref.documentId);
+    for (const user of users.rows) {
+      if (user.id === authorId) continue;
+      await createNotification(client, tenantId, {
+        userId: user.id, type: "mention",
+        title: `Bạn được nhắc trong bình luận ${ref.doctype} ${name}`,
+        body, doctype: ref.doctype, documentId: ref.documentId,
+        documentName: name, actorId: authorId,
+      });
+    }
+  }
   return r.rows[0]?.id ?? "";
 }
 
@@ -37,6 +66,16 @@ export async function assignDocument(
      ON CONFLICT (tenant_id, document_id, assignee_id) DO UPDATE SET status = 'open'`,
     [tenantId, ref.doctype, ref.documentId, assigneeId, assignedBy],
   );
+  // Giao việc → notification + email queue cho người được giao (trừ tự giao).
+  if (assigneeId !== assignedBy) {
+    const name = await documentName(client, tenantId, ref.documentId);
+    await createNotification(client, tenantId, {
+      userId: assigneeId, type: "assignment",
+      title: `Bạn được giao ${ref.doctype} ${name}`,
+      doctype: ref.doctype, documentId: ref.documentId,
+      documentName: name, actorId: assignedBy,
+    });
+  }
 }
 
 export async function shareDocument(
