@@ -132,3 +132,8 @@
 - lifecycle: cancel kiểm tra chứng từ submitted đang tham chiếu → LINKED_DOCUMENTS kèm danh sách; thêm deleteDocument (chỉ nháp, chặn khi có liên kết).
 - Test: hủy chứng từ nguồn bị chặn liệt kê dòng; hủy chứng từ đích xong thì hủy nguồn được.
 - M1-T10 DONE: LINKED_DOCUMENTS liệt kê tên; hủy đích xong hủy nguồn được; delete chỉ nháp. Checklist §8: ĐẠT.
+
+## Kế hoạch M1-T11
+- migration 0008 index trigram cho name + data text; db/list-query.ts queryDocuments: filter AND/OR (eq/neq/gt/lt/contains/in), sort, keyset pagination cursor, search, điều kiện quyền.
+- Test filter/sort/keyset/search + 100k bản ghi trả trang <100ms.
+- M1-T11 DONE: filter AND/OR, keyset không trùng, search, 100k trang <100ms. Checklist §8: ĐẠT.

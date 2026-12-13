@@ -22,7 +22,7 @@ M1-T07 [DONE] | Permission evaluate() thuần: role, permlevel, ifOwner, user pe
 M1-T08 [DONE] | Biên dịch User Permission → điều kiện SQL cho list + test RLS | T07 | §4.4 | user giới hạn site A không thấy bản ghi site B qua API list
 M1-T09 [DONE] | Audit log append-only + diff + trigger chặn UPDATE/DELETE | T04 | §4.11 | sửa chứng từ sinh 1 audit với diff đúng; UPDATE audit_log bị DB từ chối
 M1-T10 [DONE] | document_link + kiểm tra LINKED_DOCUMENTS khi cancel/delete | T04 | §4.2,4.10 | hủy chứng từ đang được chứng từ submitted khác tham chiếu → lỗi liệt kê dòng
-M1-T11 | List query engine: filter/sort/keyset pagination/search (pg_trgm) + điều kiện quyền | T08 | §3 | test filter AND/OR cơ bản, 100k bản ghi seed trả trang < 100ms (đo trong test integration)
+M1-T11 [DONE] | List query engine: filter/sort/keyset pagination/search (pg_trgm) + điều kiện quyền | T08 | §3 | test filter AND/OR cơ bản, 100k bản ghi seed trả trang < 100ms (đo trong test integration)
 M1-T12 | Outbox + worker pg-boss | T04 | §3-A6 | event ghi cùng transaction; rollback thì không có event; worker xử lý at-least-once idempotent
 M1-T13 | Workflow state machine khai báo (state, transition, guard, role) + task inbox API | T07 | §4 (kernel) | test chuyển trạng thái hợp lệ/không hợp lệ, tự duyệt bị chặn khi cấu hình
 M1-T14 | Custom field JSONB + index biểu thức | T01 | §3-A4 | thêm field tùy biến, lọc theo nó dùng index (kiểm EXPLAIN trong test)
