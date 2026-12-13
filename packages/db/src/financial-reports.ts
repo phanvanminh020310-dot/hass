@@ -177,3 +177,69 @@ export async function cashFlow(client: PoolClient, tenantId: string, filter: {
     reconciled: openingCash.plus(netChange).equals(closingCash),
   };
 }
+
+/** So sánh kỳ trước M9-X3: kỳ trước cùng độ dài ngày, chênh lệch/% server tính. */
+function shiftDate(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+const variance = (current: string, previous: string) => {
+  const diff = new Decimal(current).minus(previous);
+  return {
+    amount: fmt(diff),
+    percent: new Decimal(previous).isZero() ? null
+      : diff.div(new Decimal(previous).abs()).times(100).toFixed(1),
+  };
+};
+
+export async function profitLossComparative(client: PoolClient, tenantId: string, filter: {
+  companyId: string; fromDate: string; toDate: string;
+}) {
+  const lengthDays = Math.round(
+    (Date.parse(filter.toDate) - Date.parse(filter.fromDate)) / 86_400_000) + 1;
+  const previousToDate = shiftDate(filter.fromDate, -1);
+  // Kỳ tròn tháng: kỳ trước là các tháng lịch liền trước; kỳ lẻ: cùng số ngày.
+  const [fy, fm, fd] = filter.fromDate.split("-").map(Number) as [number, number, number];
+  const [ty, tm] = filter.toDate.split("-").map(Number) as [number, number];
+  const monthsSpan = (ty - fy) * 12 + (tm - fm) + 1;
+  const previousFromDate = fd === 1
+    ? new Date(Date.UTC(fy, fm - 1 - monthsSpan, 1)).toISOString().slice(0, 10)
+    : shiftDate(previousToDate, -(lengthDays - 1));
+  const current = await profitLoss(client, tenantId, filter);
+  const previous = await profitLoss(client, tenantId, {
+    companyId: filter.companyId, fromDate: previousFromDate, toDate: previousToDate,
+  });
+  const income = variance(current.totalIncome, previous.totalIncome);
+  const expense = variance(current.totalExpense, previous.totalExpense);
+  const netProfit = variance(current.netProfit, previous.netProfit);
+  return {
+    current, previous, previousFromDate, previousToDate,
+    variance: {
+      income: income.amount, incomePercent: income.percent,
+      expense: expense.amount, expensePercent: expense.percent,
+      netProfit: netProfit.amount, netProfitPercent: netProfit.percent,
+    },
+  };
+}
+
+export async function balanceSheetComparative(client: PoolClient, tenantId: string, filter: {
+  companyId: string; asOfDate: string;
+}) {
+  // Kỳ trước: cuối tháng trước.
+  const [y, m] = filter.asOfDate.split("-").map(Number) as [number, number];
+  const prev = new Date(Date.UTC(y, m - 1, 0));
+  const previousAsOfDate = prev.toISOString().slice(0, 10);
+  const current = await balanceSheet(client, tenantId, filter);
+  const previous = await balanceSheet(client, tenantId, {
+    companyId: filter.companyId, asOfDate: previousAsOfDate,
+  });
+  return {
+    current, previous, previousAsOfDate,
+    variance: {
+      assets: variance(current.totalAssets, previous.totalAssets).amount,
+      liabilities: variance(current.totalLiabilities, previous.totalLiabilities).amount,
+      equity: variance(current.totalEquity, previous.totalEquity).amount,
+    },
+  };
+}

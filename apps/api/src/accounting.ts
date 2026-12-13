@@ -3,7 +3,7 @@ import {
   applyChartTemplate, createAccount, createAccountingDimension, createCostCenter,
   createCurrency, createExchangeRate, createFiscalYear,
   deleteAccount, deleteCurrency, listAccountingDimensions, listAccounts, listCostCenters,
-  balanceSheet, budgetVariance, cashFlow, closePeriod, createBudget, generalLedger, profitLoss, listCurrencies, listFiscalYears, moveAccount, trialBalance,
+  balanceSheet, balanceSheetComparative, budgetVariance, cashFlow, profitLossComparative, closePeriod, createBudget, generalLedger, profitLoss, listCurrencies, listFiscalYears, moveAccount, trialBalance,
   updateCompanyDefaults, withTenant,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
@@ -225,6 +225,22 @@ export function registerAccountingRoutes(app: FastifyInstance, deps: AccountingD
     const auth = authOf(request);
     const f = finParams(request.query as Record<string, string | undefined>, true);
     return ok(await withTenant(poolOf(deps), auth.tenantId, (c) => cashFlow(c, auth.tenantId, f)));
+  });
+
+
+  app.get("/api/accounting/reports/profit-loss/comparative", pre, async (request) => {
+    const auth = authOf(request);
+    const f = finParams(request.query as Record<string, string | undefined>, true);
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) => profitLossComparative(c, auth.tenantId, f)));
+  });
+  app.get("/api/accounting/reports/balance-sheet/comparative", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    if (!q["companyId"] || !q["asOfDate"]) {
+      throw new ApiError("VALIDATION", "Thiếu companyId/asOfDate", { companyId: "Bắt buộc" });
+    }
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+      balanceSheetComparative(c, auth.tenantId, { companyId: q["companyId"] as string, asOfDate: q["asOfDate"] as string })));
   });
 
   // M3-X3/X4: ngân sách + kết chuyển kỳ

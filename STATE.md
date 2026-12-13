@@ -1025,3 +1025,6 @@
   API generate/list. Verify exit 0, 28/28. Checklist §8: ĐẠT.
 - Kế hoạch M9-X3: profitLossComparative (kỳ trước cùng độ dài) + balanceSheet
   so sánh đầu kỳ, chênh lệch/% server tính; API compare=1; UI hiện cột kỳ trước P&L.
+- M9-X3 DONE: P&L/BS so sánh kỳ trước (tháng lịch liền trước), chênh lệch/% server;
+  test 2/2 (doanh thu +1tr/+50%, BS 14.5tr so 12tr cân cả hai); API comparative +
+  UI dòng so sánh P&L; e2e reports.spec mới. Verify exit 0, 28/28. §8: ĐẠT.

@@ -9,6 +9,10 @@ import { CompanySelect, formatMoney, useCompanySelection } from "./shared";
 interface Row { accountId: string; accountNumber: string; accountName: string; isGroup: boolean; depth: number; amount: string }
 interface PL { incomeRows: Row[]; expenseRows: Row[]; totalIncome: string; totalExpense: string; netProfit: string; glCheck: { balanced: boolean } }
 interface BS { assetRows: Row[]; liabilityRows: Row[]; equityRows: Row[]; totalAssets: string; totalLiabilities: string; totalEquity: string; currentEarnings: string; totalLiabilitiesAndEquity: string; balanced: boolean; glCheck: { balanced: boolean } }
+interface PLComparative {
+  previousFromDate: string; previousToDate: string;
+  variance: { income: string; incomePercent: string | null; netProfit: string; netProfitPercent: string | null };
+}
 interface CF { operating: string; investing: string; financing: string; netChange: string; openingCash: string; closingCash: string; reconciled: boolean }
 
 const num = "px-2 py-1.5 text-right font-mono text-[12px]";
@@ -47,6 +51,11 @@ export function FinancialReportsPage() {
     queryKey: ["pl", companyId, fromDate, toDate], enabled: !!companyId && tab === "pl",
     queryFn: async () => (await apiFetch<PL>(
       `/api/accounting/reports/profit-loss?companyId=${companyId}&fromDate=${fromDate}&toDate=${toDate}`)).data,
+  });
+  const plCmp = useQuery({
+    queryKey: ["pl-cmp", companyId, fromDate, toDate], enabled: !!companyId && tab === "pl",
+    queryFn: async () => (await apiFetch<PLComparative>(
+      `/api/accounting/reports/profit-loss/comparative?companyId=${companyId}&fromDate=${fromDate}&toDate=${toDate}`)).data,
   });
   const bs = useQuery({
     queryKey: ["bs", companyId, toDate], enabled: !!companyId && tab === "bs",
@@ -91,6 +100,15 @@ export function FinancialReportsPage() {
               </p>
               <Section title="Doanh thu" rows={pl.data.incomeRows} totalLabel="Tổng doanh thu" total={pl.data.totalIncome} />
               <Section title="Chi phí" rows={pl.data.expenseRows} totalLabel="Tổng chi phí" total={pl.data.totalExpense} />
+              {plCmp.data && (
+                <p className="pb-3 text-[13px] text-muted-foreground">
+                  So với kỳ trước ({plCmp.data.previousFromDate} → {plCmp.data.previousToDate}):
+                  doanh thu {formatMoney(plCmp.data.variance.income)}
+                  {plCmp.data.variance.incomePercent ? ` (${plCmp.data.variance.incomePercent}%)` : ""},
+                  lợi nhuận {formatMoney(plCmp.data.variance.netProfit)}
+                  {plCmp.data.variance.netProfitPercent ? ` (${plCmp.data.variance.netProfitPercent}%)` : ""}
+                </p>
+              )}
               <p className="text-[14px] font-semibold">Lợi nhuận thuần: <span className="font-mono">{formatMoney(pl.data.netProfit)}</span></p>
             </>
           ) : tab === "bs" && bs.data ? (
