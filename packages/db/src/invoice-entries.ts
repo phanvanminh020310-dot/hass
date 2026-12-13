@@ -19,6 +19,7 @@ export interface InvoiceEntriesComputation {
 export interface InvoiceCompanyDefaults {
   id: string; receivable: string | null; payable: string | null;
   income: string | null; expense: string | null; tax: string | null;
+  srbnb: string | null;
   defaultCurrency: string | null;
 }
 export async function resolveInvoiceCompany(
@@ -31,10 +32,11 @@ export async function resolveInvoiceCompany(
     id: string; default_receivable_account_id: string | null;
     default_payable_account_id: string | null; default_income_account_id: string | null;
     default_expense_account_id: string | null; default_tax_account_id: string | null;
+    srbnb_account_id: string | null;
     default_currency: string | null;
   }>(`SELECT id, default_receivable_account_id, default_payable_account_id,
         default_income_account_id, default_expense_account_id, default_tax_account_id,
-        default_currency
+        default_currency, srbnb_account_id
       FROM company WHERE tenant_id=$1 AND (name=$2 OR abbr=$2 OR id::text=$2) LIMIT 1`,
     [tenantId, ref]);
   const row = r.rows[0];
@@ -42,7 +44,7 @@ export async function resolveInvoiceCompany(
   return { id: row.id, receivable: row.default_receivable_account_id,
     payable: row.default_payable_account_id, income: row.default_income_account_id,
     expense: row.default_expense_account_id, tax: row.default_tax_account_id,
-    defaultCurrency: row.default_currency };
+    defaultCurrency: row.default_currency, srbnb: row.srbnb_account_id };
 }
 
 async function accountId(
@@ -99,9 +101,16 @@ export async function buildInvoiceEntries(
     const ref = isSales
       ? str(row.data["income_account"]) ?? item?.incomeAccount ?? undefined
       : str(row.data["expense_account"]) ?? item?.expenseAccount ?? undefined;
-    const id = await accountId(client, tenantId, company.id, ref,
-      isSales ? company.income : company.expense,
-      isSales ? "Doanh thu" : "Chi phí/Hàng hóa");
+    // PI kế thừa PR/PO: ghi Nợ SRBNB để đối trừ phiếu nhập (M7-T04),
+    // trừ khi dòng chỉ định TK chi phí riêng (dropship → COGS).
+    const fromReceipt = !isSales && !str(row.data["expense_account"])
+      && ["Purchase Receipt", "Purchase Order"]
+        .includes(str(row.data["source_doctype"]) ?? "");
+    const id = await accountId(client, tenantId, company.id,
+      fromReceipt ? undefined : ref,
+      isSales ? company.income : fromReceipt ? company.srbnb : company.expense,
+      isSales ? "Doanh thu" : fromReceipt ? "Hàng nhận chưa có hóa đơn (SRBNB)"
+        : "Chi phí/Hàng hóa");
     const net = new Decimal(comp.calculation.items[i]?.netAmount ?? "0");
     add(id, isSales ? net.negated() : net);
   }

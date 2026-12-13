@@ -716,3 +716,17 @@
 - SQ submit cập nhật quote_status NCC trên RFQ; chuỗi MR→RFQ→SQ→PO→PR→PI
   nhận/bill từng phần, MR per_ordered, PO per_received/per_billed, SRBNB đối soát.
 - Test số cụ thể + chọn SQ rẻ hơn làm PO.
+- M7-T04 DONE: SQ submit cập nhật quote_status RFQ; PI kế thừa PR/PO ghi Nợ SRBNB
+  đối trừ (trừ dòng chỉ định TK chi phí); material_request root kế thừa qua chuỗi;
+  RFQ→nhiều SQ không chặn allowance. Test MR100→RFQ→SQ600/650→PO66000→PR60/PI39600
+  (Nợ SRBNB36000)→PR40/PI26400, PO Hoàn thành, tồn 100/60000, MR per_ordered100.
+  Verify exit 0, 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M7-T05
+- SO beforeSubmit: credit limit theo trading_setting credit_limit_action
+  (Block chặn/Warn ghi credit_warning/Ignore), exposure = dư nợ SI từ payment
+  ledger + SO đã ghi sổ chưa bill (grand_total×(1-per_billed/100)) + đơn này.
+- Tồn khả dụng: API GET /api/stock/availability?item=&warehouse= (tồn, reserved,
+  khả dụng, projected) + field cảnh báo trên SO khi khả dụng < qty (không chặn).
+- Test: limit 100000, SO 66000 qua, SO2 66000 Block chặn; Warn qua + warning;
+  availability khớp bin/reserved.

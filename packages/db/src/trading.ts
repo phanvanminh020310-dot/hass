@@ -125,6 +125,22 @@ function hooksFor(doctype: string): DocumentHooks {
           || doctype === "Request for Quotation" ? { per_ordered: "0" } : {}),
       });
       if (doctype === "Sales Order") await reserveForSalesOrder(doc, client);
+      if (doctype === "Supplier Quotation") {
+        const lines = await listChildren(client, doc.tenantId, doc.id, "items");
+        const rfqId = lines.map((l) => str(l.data["source_id"]))
+          .find((id, i) => id && str(lines[i]?.data["source_doctype"])
+            === "Request for Quotation");
+        if (rfqId) {
+          const suppliers = await listChildren(
+            client, doc.tenantId, rfqId, "suppliers");
+          await syncChildren(client, doc.tenantId, rfqId, "suppliers",
+            suppliers.map((row) => ({
+              id: row.id,
+              data: str(row.data["supplier"]) === str(doc.data["supplier"])
+                ? { ...row.data, quote_status: "Đã báo giá" } : row.data,
+            })));
+        }
+      }
       await emitOutbox(client, doc.tenantId, "trading.submitted", {
         doctype, name: doc.name,
         grandTotal: str(doc.data["grand_total"]) ?? "0",

@@ -66,6 +66,8 @@ export interface ProgressRule {
   via: string[];
   allowance: "delivery" | "billing" | "receipt" | "none";
   label: string;
+  /** Nhiều chứng từ đích cùng xử lý đủ qty (RFQ → nhiều SQ): không chặn. */
+  allowMultiple?: boolean;
 }
 
 export const PROGRESS_RULES: Record<string, ProgressRule[]> = {
@@ -80,7 +82,8 @@ export const PROGRESS_RULES: Record<string, ProgressRule[]> = {
   "Delivery Note": [{ field: "per_billed", lineField: "billed_qty",
     via: ["Sales Invoice"], allowance: "billing", label: "xuất hóa đơn" }],
   "Request for Quotation": [{ field: "per_ordered", lineField: "ordered_qty",
-    via: ["Supplier Quotation"], allowance: "none", label: "báo giá" }],
+    via: ["Supplier Quotation"], allowance: "none", label: "báo giá",
+    allowMultiple: true }],
   "Supplier Quotation": [{ field: "per_ordered", lineField: "ordered_qty",
     via: ["Purchase Order"], allowance: "none", label: "đặt hàng" }],
   "Purchase Order": [
@@ -130,7 +133,8 @@ export async function processedQtyForLine(
        AND d.doctype = ANY($2::text[])
        AND (c.data->>'source_line_id' = $3
          OR c.data->>'sales_order_line_id' = $3
-         OR c.data->>'purchase_order_line_id' = $3)
+         OR c.data->>'purchase_order_line_id' = $3
+         OR c.data->>'material_request_line_id' = $3)
        AND ($4::uuid IS NULL OR d.id <> $4)`,
     [tenantId, via, sourceLineId, excludeDocumentId ?? null]);
   return r.rows[0]?.qty ?? "0";
@@ -152,7 +156,7 @@ export async function assertMappingAllowance(
     const sourceLineId = strOf(line.data["source_line_id"]);
     if (!sourceDoctype || !sourceLineId) continue;
     const rules = (PROGRESS_RULES[sourceDoctype] ?? [])
-      .filter((rule) => rule.via.includes(target.doctype));
+      .filter((rule) => rule.via.includes(target.doctype) && !rule.allowMultiple);
     if (rules.length === 0) continue;
     const src = await client.query<{ data: Record<string, unknown> }>(
       "SELECT data FROM document_child WHERE tenant_id = $1 AND id = $2",
@@ -282,7 +286,8 @@ export async function syncMappingAfterTransition(
   await refreshDocumentLinks(client, tenantId, target);
   const sourceIds = new Set<string>();
   for (const line of await targetLines(client, tenantId, target.id)) {
-    for (const key of ["source_id", "sales_order_id", "purchase_order_id"]) {
+    for (const key of ["source_id", "sales_order_id", "purchase_order_id",
+      "material_request_id"]) {
       const id = strOf(line.data[key]);
       if (id && id !== target.id) sourceIds.add(id);
     }

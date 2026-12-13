@@ -139,9 +139,14 @@ export async function mapDocument(
       mapped["purchase_order_line_id"] = line.id;
     } else {
       for (const key of ["sales_order_id", "sales_order_line_id",
-        "purchase_order_id", "purchase_order_line_id"]) {
+        "purchase_order_id", "purchase_order_line_id",
+        "material_request_id", "material_request_line_id"]) {
         if (str(line.data[key])) mapped[key] = line.data[key];
       }
+    }
+    if (source.doctype === "Material Request") {
+      mapped["material_request_id"] = source.id;
+      mapped["material_request_line_id"] = line.id;
     }
     lines.push(mapped);
   }
