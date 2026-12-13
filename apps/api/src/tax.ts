@@ -1,7 +1,8 @@
 import {
-  applyTaxTemplate, createItemTax, createReturnInvoice, createTaxTemplate,
-  createWithholdingCategory, listItemTaxes, listTaxTemplates,
-  listWithholdingCategories, withTenant, type InvoiceKind,
+  applyTaxTemplate, createItemTax, createPricingRule, createReturnInvoice,
+  createTaxTemplate, createWithholdingCategory, evaluatePricingForTenant,
+  listItemTaxes, listPricingRules, listTaxTemplates, listWithholdingCategories,
+  withTenant, type InvoiceKind,
 } from "@hass/db";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -86,5 +87,32 @@ export function registerTaxRoutes(app: FastifyInstance, deps: AccountingDeps): v
           body.originalId, auth.userId, body.postingDate));
       return reply.status(201).send(ok(doc));
     } catch (error) { rethrowKernel(error); }
+  });
+
+  // M4-T08: Pricing Rule + evaluate kèm explain
+  app.get("/api/pricing/rules", pre, async (request) => {
+    const auth = authOf(request);
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) => listPricingRules(c, auth.tenantId)));
+  });
+  app.post("/api/pricing/rules", pre, async (request, reply) => {
+    const auth = authOf(request); guardAccountingWrite(auth);
+    const body = z.object({ name: z.string().min(1), priority: z.number().int(),
+      itemCode: z.string().optional(), itemGroup: z.string().optional(),
+      customer: z.string().optional(), priceList: z.string().optional(),
+      minQty: z.string().optional(), maxQty: z.string().optional(),
+      validFrom: z.string().optional(), validUpto: z.string().optional(),
+      rate: z.string().optional(), discountPercent: z.string().optional(),
+      discountAmount: z.string().optional() }).parse(request.body);
+    const data = await withTenant(poolOf(deps), auth.tenantId,
+      (c) => createPricingRule(c, auth.tenantId, clean(body)));
+    return reply.status(201).send(ok(data));
+  });
+  app.post("/api/pricing/evaluate", pre, async (request) => {
+    const auth = authOf(request);
+    const body = z.object({ itemCode: z.string().min(1), itemGroup: z.string().optional(),
+      customer: z.string().optional(), priceList: z.string().optional(),
+      qty: z.string(), date: z.string(), baseRate: z.string() }).parse(request.body);
+    return ok(await withTenant(poolOf(deps), auth.tenantId,
+      (c) => evaluatePricingForTenant(c, auth.tenantId, clean(body))));
   });
 }

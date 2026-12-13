@@ -364,3 +364,8 @@
 - Credit/Debit note: createReturnInvoice sao chép hóa đơn gốc, qty âm, is_return, return_against; submit GL đảo chiều tự nhiên theo dấu, giảm outstanding hóa đơn gốc; cancel khôi phục.
 - Test: bán 1.100.000, trả hàng -1.100.000, outstanding gốc về 0, GL tổng hai chứng từ = 0.
 - M4-T07 DONE: credit note -1.100.000 đảo GL, outstanding gốc 1.100.000→0, hủy credit note khôi phục 1.100.000, API /api/invoices/return. Checklist §8: ĐẠT.
+
+## Kế hoạch M4-T08
+- core/pricing.ts thuần deterministic: lọc rule áp dụng (item/group/customer/price list/qty/ngày), sắp priority→độ cụ thể→tên, một rule thắng, explain từng ứng viên.
+- migration 0023 pricing_rule + db/pricing.ts + API /api/pricing/*. Test ưu tiên/xung đột/explain.
+- M4-T08 DONE: pricing deterministic priority→cụ thể→tên, explain thắng/thua/không khớp, đảo thứ tự kết quả không đổi, API /api/pricing/*. Checklist §8: ĐẠT.
