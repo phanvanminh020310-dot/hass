@@ -25,6 +25,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
   const externalUrl = process.env["DATABASE_URL"];
   if (externalUrl) {
     const pool = new Pool({ connectionString: externalUrl });
+    pool.on("error", () => {}); // client idle bị server đóng khi stop không phải lỗi test
     return { connectionString: externalUrl, pool, stop: async () => pool.end() };
   }
 
@@ -33,6 +34,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
     const container = await new PostgreSqlContainer("postgres:16").start();
     const connectionString = container.getConnectionUri();
     const pool = new Pool({ connectionString });
+    pool.on("error", () => {});
     return {
       connectionString,
       pool,
@@ -70,6 +72,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
   await embedded.createDatabase("hass_test");
   const connectionString = `postgres://hass:hass@127.0.0.1:${port}/hass_test`;
   const pool = new Pool({ connectionString });
+  pool.on("error", () => {});
   return {
     connectionString,
     pool,

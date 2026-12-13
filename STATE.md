@@ -90,3 +90,9 @@
 - db migration 0002 naming_counter + RLS; db/naming.ts allocateName trong transaction của caller (rollback trả số).
 - Test T-NAME: 2 luồng × 50 → 100 tên liên tục 00001..00100; rollback không hổng số.
 - M1-T03 DONE: T-NAME 2×50 song song 100 tên liên tục; rollback không hổng; token COMPANY_ABBR/năm. Checklist §8: ĐẠT.
+
+## Kế hoạch M1-T04
+- migration 0003 bảng document chung (tenant, doctype, name, docstatus, version, owner, amended_from, data/custom JSONB, RLS).
+- core/errors.ts KernelError mã §3-A10; db/lifecycle.ts engine save/submit/cancel/amend + hook registry, ledger hook cùng transaction.
+- Test: thứ tự hook, amend -1/-2 bỏ noCopy, sửa docstatus=1 bị chặn trừ allowOnSubmit.
+- M1-T04 DONE: thứ tự hook §4.2, amend -1/-2 bỏ noCopy, allowOnSubmit; db test tuần tự, pool error handler testkit. Checklist §8: ĐẠT.
