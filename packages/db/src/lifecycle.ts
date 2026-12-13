@@ -2,6 +2,7 @@ import { canTransition, KernelError, type DocStatus } from "@hass/core";
 import { buildZodSchema, type DocTypeDef } from "@hass/meta";
 import type { PoolClient } from "pg";
 import { diffData, writeAudit } from "./audit.js";
+import { findSubmittedReferences } from "./links.js";
 import { allocateName } from "./naming.js";
 
 export interface DocumentRecord {
@@ -202,6 +203,15 @@ async function transition(
     await hooks.beforeSubmit?.(current, client);
   } else {
     await hooks.beforeCancel?.(current, client);
+    const refs = await findSubmittedReferences(client, tenantId, def.name, id);
+    if (refs.length > 0) {
+      throw new KernelError(
+        "LINKED_DOCUMENTS",
+        `Không hủy được vì còn chứng từ đã ghi sổ tham chiếu: ${refs
+          .map((r) => `${r.doctype} ${r.name}`)
+          .join(", ")}`,
+      );
+    }
   }
   const target = action === "submit" ? 1 : 2;
   const r = await client.query<Row>(
@@ -262,5 +272,28 @@ export async function amendDocument(
   return createDocument(client, tenantId, def, data, ownerId, {
     name: `${rootName}-${suffix}`,
     amendedFrom: current.name,
+  });
+}
+
+export async function deleteDocument(
+  client: PoolClient, tenantId: string, def: DocTypeDef, id: string,
+): Promise<void> {
+  const current = await getDocument(client, tenantId, id);
+  if (!canTransition("delete", current.docstatus, { isSubmittable: def.isSubmittable })) {
+    throw new KernelError("DOCSTATUS_INVALID", "Chỉ xóa được chứng từ Nháp");
+  }
+  const refs = await findSubmittedReferences(client, tenantId, def.name, id);
+  if (refs.length > 0) {
+    throw new KernelError(
+      "LINKED_DOCUMENTS",
+      `Không xóa được vì còn chứng từ đã ghi sổ tham chiếu: ${refs
+        .map((r) => `${r.doctype} ${r.name}`)
+        .join(", ")}`,
+    );
+  }
+  await client.query("DELETE FROM document WHERE tenant_id = $1 AND id = $2", [tenantId, id]);
+  await writeAudit(client, {
+    tenantId, doctype: def.name, documentId: id, documentName: current.name,
+    action: "delete", actorId: current.ownerId, diff: diffData(current.data, {}),
   });
 }

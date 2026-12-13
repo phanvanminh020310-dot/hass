@@ -126,3 +126,9 @@
 - db/audit.ts: diffData(old,new), writeAudit trong transaction; lifecycle ghi audit create/save/submit/cancel/amend.
 - Test: sửa chứng từ sinh audit diff đúng; UPDATE/DELETE audit_log bị DB từ chối.
 - M1-T09 DONE: diff đúng trường đổi; UPDATE/DELETE audit bị trigger chặn. Checklist §8: ĐẠT.
+
+## Kế hoạch M1-T10
+- migration 0007 document_link (§4.10) + RLS; db/links.ts createLink, findSubmittedReferences.
+- lifecycle: cancel kiểm tra chứng từ submitted đang tham chiếu → LINKED_DOCUMENTS kèm danh sách; thêm deleteDocument (chỉ nháp, chặn khi có liên kết).
+- Test: hủy chứng từ nguồn bị chặn liệt kê dòng; hủy chứng từ đích xong thì hủy nguồn được.
+- M1-T10 DONE: LINKED_DOCUMENTS liệt kê tên; hủy đích xong hủy nguồn được; delete chỉ nháp. Checklist §8: ĐẠT.
