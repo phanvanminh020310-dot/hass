@@ -1230,3 +1230,24 @@
   Giới hạn: chưa UI cấu hình localization; danh mục TT133/TT99 thật và định
   dạng hóa đơn điện tử pháp lý chờ kế toán/nhà cung cấp xác nhận.
 - Verify T06 exit 0, 28/28 (4m44; sửa subpath @hass/core/format tránh node:crypto vào bundle web).
+
+## Kế hoạch M10-T07 Tải/hiệu năng
+- k6 không có trên máy → scripts/load-test.mjs Node tương đương (ghi rõ):
+  embedded PG thật, migrate+seed, nạp LOAD_DOCS document + LOAD_GL GL entry
+  cân bằng theo lô, đo list đồng thời LOAD_USERS + general-ledger + post
+  voucher JE create+submit qua API inject; in p50/p95/p99/max + điều kiện máy.
+- Mục tiêu TASKS: p95 list <300ms, post voucher <200ms; số thật, không bịa.
+  p95 list ≥300ms thì tối ưu index rồi đo lại.
+- M10-T07 DONE: k6 không có trên máy → scripts/load-test.mjs Node tương đương.
+  Đo thật embedded PG + Fastify inject cùng máy (4 CPU danh nghĩa, quota chia
+  sẻ ~1.5 CPU, RAM 8.4GB, Node v24.22.1), dữ liệu 100.005 document +
+  1.000.002 GL entry: list Task limit=50 p95 users=1: 10.8ms; users=20:
+  227ms (309 rps); users=100: 260.5ms (499.5 rps, 500 request, 0 lỗi) ĐẠT
+  <300ms; post voucher JE create+submit p95 93.3ms ĐẠT <200ms (p99 579ms do
+  checkpoint/WAL); general-ledger report p95 1630ms (chưa có mục tiêu, sort
+  theo account path trên 1M dòng — P2 tối ưu sau). Trước tối ưu list 100 user
+  p95 478.9ms; tối ưu: migration 0044 index (tenant,doctype,name,id),
+  withTenant 1 round-trip, list SELECT cột tường minh (bỏ search_vector/text),
+  pool mặc định 20 (DATABASE_POOL_MAX). Seed 100k doc 13.9s, 1M GL 132.6s.
+  Giới hạn: inject không qua mạng/TLS, 1 instance, chưa đo k6 thật/nhiều node.
+- Verify T07 exit 0, 28/28 (4m26).

@@ -11,7 +11,8 @@ const port = Number(process.env["PORT"] ?? 4000);
 const databaseUrl = process.env["DATABASE_URL"];
 let pool: pg.Pool | undefined;
 if (databaseUrl) {
-  pool = new pg.Pool({ connectionString: databaseUrl });
+  pool = new pg.Pool({ connectionString: databaseUrl,
+    max: Number(process.env["DATABASE_POOL_MAX"] ?? 20) });
   await migrate(pool);
   if (process.env["SEED_DEV"] === "1") {
     const { tenantId } = await seedDev(pool);

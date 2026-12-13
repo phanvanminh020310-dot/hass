@@ -21,7 +21,7 @@ export async function listDocuments(
   const where = ["tenant_id = $1", "doctype = $2", ...sql].join(" AND ");
   const limit = Math.min(options?.limit ?? 100, 500);
   const r = await client.query<Row>(
-    `SELECT * FROM document WHERE ${where} ORDER BY created_at, name LIMIT ${limit}`,
+    `SELECT id, tenant_id, doctype, name, docstatus, version, owner_id, amended_from, data, custom FROM document WHERE ${where} ORDER BY created_at, name LIMIT ${limit}`,
     [tenantId, doctype, ...params],
   );
   return r.rows.map((row) => ({

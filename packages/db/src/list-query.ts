@@ -121,7 +121,7 @@ export async function queryDocuments(
 
   const limit = Math.min(query.limit ?? 50, 500);
   const r = await client.query<Row>(
-    `SELECT *, (${sortExpr}) AS sort_value FROM document
+    `SELECT id, tenant_id, doctype, name, docstatus, version, owner_id, amended_from, data, custom, (${sortExpr}) AS sort_value FROM document
      WHERE ${conditions.join(" AND ")}
      ORDER BY ${sortExpr} ${direction} NULLS LAST, id ${direction}
      LIMIT ${limit + 1}`,
