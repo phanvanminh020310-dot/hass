@@ -3,7 +3,7 @@ import {
   applyChartTemplate, createAccount, createAccountingDimension, createCostCenter,
   createCurrency, createExchangeRate, createFiscalYear,
   deleteAccount, deleteCurrency, listAccountingDimensions, listAccounts, listCostCenters,
-  budgetVariance, closePeriod, createBudget, generalLedger, listCurrencies, listFiscalYears, moveAccount, trialBalance,
+  balanceSheet, budgetVariance, cashFlow, closePeriod, createBudget, generalLedger, profitLoss, listCurrencies, listFiscalYears, moveAccount, trialBalance,
   updateCompanyDefaults, withTenant,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
@@ -198,6 +198,33 @@ export function registerAccountingRoutes(app: FastifyInstance, deps: AccountingD
     return ok(await withTenant(poolOf(deps), auth.tenantId, (c) => trialBalance(c, auth.tenantId, {
       companyId: q["companyId"] as string, fromDate: q["fromDate"] as string, toDate: q["toDate"] as string,
     })));
+  });
+
+  // M9-T01: báo cáo tài chính P&L / BS / Cash Flow (server tính, P1)
+  const finParams = (q: Record<string, string | undefined>, needFrom: boolean) => {
+    if (!q["companyId"] || !q["toDate"] || (needFrom && !q["fromDate"])) {
+      throw new ApiError("VALIDATION", "Thiếu companyId/fromDate/toDate", { companyId: "Bắt buộc" });
+    }
+    return { companyId: q["companyId"] as string, fromDate: q["fromDate"] as string, toDate: q["toDate"] as string };
+  };
+  app.get("/api/accounting/reports/profit-loss", pre, async (request) => {
+    const auth = authOf(request);
+    const f = finParams(request.query as Record<string, string | undefined>, true);
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) => profitLoss(c, auth.tenantId, f)));
+  });
+  app.get("/api/accounting/reports/balance-sheet", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    if (!q["companyId"] || !q["asOfDate"]) {
+      throw new ApiError("VALIDATION", "Thiếu companyId/asOfDate", { companyId: "Bắt buộc" });
+    }
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+      balanceSheet(c, auth.tenantId, { companyId: q["companyId"] as string, asOfDate: q["asOfDate"] as string })));
+  });
+  app.get("/api/accounting/reports/cash-flow", pre, async (request) => {
+    const auth = authOf(request);
+    const f = finParams(request.query as Record<string, string | undefined>, true);
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) => cashFlow(c, auth.tenantId, f)));
   });
 
   // M3-X3/X4: ngân sách + kết chuyển kỳ

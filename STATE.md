@@ -935,3 +935,25 @@
 - Ưu tiên M9 báo cáo/in ấn theo lộ trình; chính sách khấu hao VN (khung
   thời gian TT45) cần kế toán xác nhận ở M10-T06.
 - Task tiếp theo: M9-T01 (phiên sau theo ADR-006, phiên này dừng đúng chỉ thị).
+
+## Kế hoạch M9 Báo cáo/In ấn/Import-Export (phiên 2026-12-13, ADR-006)
+- Verify nền: timeout 600 pnpm verify exit 0, 28/28 (cache). Chống treo:
+  fix-pg-perms + dọn /tmp/hass-pg-* trước verify, timeout cứng, test đơn lẻ trước.
+- T01 financial-reports db (P&L/BS/Cash Flow từ projection, đối chiếu GL/TB) + API + UI.
+- T02 report builder + saved views server (migration) + export CSV + UI.
+- T03 print format theo DocType + letterhead company + PDF Playwright e2e.
+- T04 import CSV/XLSX dry-run/lỗi từng dòng + batch COPY + export; 50k dòng <60s.
+- T05 dashboard KPI/chart theo vai trò từ API thật, không mock.
+- Kiểm toán §9 parity (deferred/dunning P2 cũ), M9-Xn P0/P1, e2e, push, dừng trước M10.
+
+## Kế hoạch M9-T01
+- packages/db/src/financial-reports.ts: profitLoss/balanceSheet/cashFlow Decimal chuỗi,
+  đọc account_balance projection; cash flow phân loại đối ứng GL, đối soát biến động tiền.
+- Test financial-reports.test.ts: P&L khớp GL, BS tài sản=nợ+vốn+lãi kỳ, CF 3 dòng + đối soát.
+- API /api/accounting/reports/{profit-loss,balance-sheet,cash-flow}; UI trang báo cáo tài chính + nav.
+- M9-T01 DONE: financial-reports P&L/BS/CF từ projection + đối soát GL; test 4/4
+  (lãi 2.8tr, BS 12.8tr cân, CF KD 2.8/ĐT -4/TT 10, tiền cuối 8.8tr khớp, RLS).
+  API 3 route + UI tab báo cáo tài chính + nav. Verify exit 0, 28/28 (db 162 test).
+  Checklist §8: ĐẠT (Decimal chuỗi, server tính P1, 4 trạng thái, 0 thẻ thô).
+  Giới hạn: BS/CF theo kỳ tháng projection; CF phân loại đối ứng (nợ/vốn=tài trợ,
+  TSCĐ=đầu tư, còn lại kinh doanh) — vay ngắn hạn chưa tách khỏi phải trả.

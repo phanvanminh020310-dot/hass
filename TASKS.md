@@ -135,7 +135,7 @@ M8-T07 DONE | UI Tài sản (list/detail/timeline/schedule), kiểm kê tài s�
 M8-T08 DONE | Phiếu bàn giao tài sản (child table, ký xác nhận) | T04 | | docstatus hoạt động; sinh Asset Movement khi submit
 
 ## M9: Báo cáo tài chính, in ấn, import/export
-M9-T01 | P&L, Balance Sheet, Cash Flow (từ projection) | M3-T08 | | BS cân; P&L khớp GL; đối soát tự động
+M9-T01 DONE | P&L, Balance Sheet, Cash Flow (từ projection) | M3-T08 | | BS cân; P&L khớp GL; đối soát tự động
 M9-T02 | Report builder cơ bản (chọn cột, filter, group by, lưu view) | M2-T03 DONE | | lưu và mở lại view; export CSV
 M9-T03 | Print format + PDF (Playwright) với template theo DocType | M2 | | PDF hóa đơn đúng số; letterhead theo company
 M9-T04 | Data import (CSV/XLSX) dry-run + báo lỗi từng dòng + COPY batch | M1 | | 50k dòng import < 60s; dòng lỗi không làm hỏng dòng đúng
