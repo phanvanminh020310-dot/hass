@@ -161,7 +161,7 @@ export function registerDocumentRoutes(app: FastifyInstance, deps: Deps): void {
           children[field.fieldname] = rows;
           const totals: Record<string, Decimal> = {};
           for (const row of rows) {
-            for (const key of ["qty", "amount"]) {
+            for (const key of ["qty", "amount", "debit", "credit"]) {
               const value = row.data[key];
               if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value)) {
                 totals[key] = (totals[key] ?? new Decimal(0)).plus(value);
@@ -293,6 +293,19 @@ export function registerDocumentRoutes(app: FastifyInstance, deps: Deps): void {
     const { doctype } = request.params as { doctype: string };
     const search = (request.query as Record<string, string | undefined>)["search"] ?? "";
     const rows = await withTenant(poolOf(deps), auth.tenantId, async (client) => {
+      if (doctype === "Account") {
+        const r = await client.query<{ id: string; account_number: string; name: string }>(
+          `SELECT id, account_number, name FROM account
+           WHERE tenant_id = $1 AND NOT is_group AND (account_number ILIKE $2 OR name ILIKE $2)
+           ORDER BY path LIMIT 20`, [auth.tenantId, `%${search}%`]);
+        return r.rows.map((row) => ({ value: row.account_number, label: `${row.account_number} - ${row.name}`, id: row.id }));
+      }
+      if (doctype === "Currency") {
+        const r = await client.query<{ id: string; code: string; name: string }>(
+          "SELECT id, code, name FROM currency WHERE tenant_id = $1 AND (code ILIKE $2 OR name ILIKE $2) ORDER BY code LIMIT 20",
+          [auth.tenantId, `%${search}%`]);
+        return r.rows.map((row) => ({ value: row.code, label: `${row.code} - ${row.name}`, id: row.id }));
+      }
       if (doctype === "Company" || doctype === "Site") {
         const table = doctype === "Company" ? "company" : "site";
         const r = await client.query<{ id: string; name: string }>(

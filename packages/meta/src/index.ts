@@ -3,3 +3,4 @@ export * from "./generate.js";
 export const packageName = "@hass/meta";
 export * from "./versioning.js";
 export * from "./doctypes.js";
+export * from "./doctypes-accounting.js";

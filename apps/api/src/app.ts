@@ -1,6 +1,6 @@
 import type { UserPermission } from "@hass/core";
-import { withTenant } from "@hass/db";
-import { kernelDoctypes, type DocTypeDef } from "@hass/meta";
+import { registerJournalEntryHooks, withTenant } from "@hass/db";
+import { accountingDoctypes, kernelDoctypes, type DocTypeDef } from "@hass/meta";
 import { scryptSync, timingSafeEqual } from "node:crypto";
 import { registerDocumentRoutes } from "./documents.js";
 import { registerAccountingRoutes } from "./accounting.js";
@@ -48,6 +48,7 @@ export interface AppOptions {
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
+  registerJournalEntryHooks();
   const app = Fastify({ logger: false });
   const secret = new TextEncoder().encode(options.jwtSecret);
 
@@ -174,7 +175,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
   registerDocumentRoutes(app, {
     ...(options.pool ? { pool: options.pool } : {}),
-    doctypes: options.doctypes ?? kernelDoctypes,
+    doctypes: options.doctypes ?? [...kernelDoctypes, ...accountingDoctypes],
     requireAuth,
   });
 
