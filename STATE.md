@@ -219,3 +219,8 @@
 - LinkField autocomplete có quyền (API /api/link), ConfirmDialog, ActionBar theo permissions+docstatus từ API.
 - E2E: chọn Công ty từ gợi ý; Stock User không thấy Tạo mới/Ghi sổ.
 - M2-T07 DONE: Link autocomplete có quyền, ConfirmDialog, ActionBar theo permissions; e2e vai trò Stock User xanh. Checklist §8: ĐẠT.
+
+## Kế hoạch M2-T08
+- TimelinePanel: audit diff, bình luận, đính kèm metadata; API timeline truy vấn tuần tự một client.
+- E2E bình luận + đính kèm + hiện diff audit.
+- M2-T08 DONE: Timeline audit/bình luận/đính kèm; e2e xanh; bỏ .next/types khỏi tsconfig hết race verify. Checklist §8: ĐẠT.

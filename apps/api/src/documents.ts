@@ -241,16 +241,16 @@ export function registerDocumentRoutes(app: FastifyInstance, deps: Deps): void {
       const doc = await getDocument(client, auth.tenantId, id);
       guard(auth, def, doc, "read");
       const ref = { doctype: def.name, documentId: id };
-      const [comments, audit, summary, attachments] = await Promise.all([
-        listComments(client, auth.tenantId, ref),
-        listAudit(client, auth.tenantId, def.name, id),
-        documentCollabSummary(client, auth.tenantId, ref),
-        client.query(
+      const comments = await listComments(client, auth.tenantId, ref);
+      const audit = await listAudit(client, auth.tenantId, def.name, id);
+      const summary = await documentCollabSummary(client, auth.tenantId, ref);
+      const attachments = (
+        await client.query(
           `SELECT id, file_name, content_type, size_bytes, created_at FROM document_attachment
            WHERE tenant_id = $1 AND document_id = $2 ORDER BY created_at`,
           [auth.tenantId, id],
-        ).then((r) => r.rows),
-      ]);
+        )
+      ).rows;
       return { comments, audit, summary, attachments };
     });
     return { ok: true, data, meta: {} };
