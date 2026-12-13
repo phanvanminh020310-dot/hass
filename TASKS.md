@@ -64,7 +64,7 @@ M4-T02 DONE | Tax template + Item Tax + withholding (cấu hình) | T01 | | ch�
 M4-T03 DONE | Item, UoM + conversion, Item Group (ltree), Price List, Item Price | M1 | | chuyển đổi UoM chính xác; giá theo price list + ngày hiệu lực
 M4-T04 DONE | Customer, Supplier, Address, Contact | M1 | |
 M4-T05 DONE | Sales Invoice DocType + controller (gọi tax engine, server tính totals) | T01,T03,T04,M3 | | submit sinh GL: Dr Receivable / Cr Revenue / Cr Tax = 289.83 theo T-TAX-1
-M4-T06 | Purchase Invoice tương tự + GL phía mua | T05 | | GL cân; thuế đầu vào hạch toán đúng
+M4-T06 DONE | Purchase Invoice tương tự + GL phía mua | T05 | | GL cân; thuế đầu vào hạch toán đúng
 M4-T07 | Credit/Debit note (return) | T05,T06 | | trả hàng đảo đúng, outstanding giảm
 M4-T08 | Pricing Rule engine deterministic + explain | T03 | | test ưu tiên, xung đột, trả về lý do áp dụng
 M4-T09 | UI: Sales/Purchase Invoice form + list kiểu Linear | M2,T05,T06 | §5 | E2E: tạo hóa đơn nhiều dòng, xem thuế từ server, ghi sổ

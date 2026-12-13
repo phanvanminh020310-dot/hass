@@ -354,3 +354,8 @@
 - db/invoice.ts controller dùng chung: tính totals bằng tax engine, điền tax rows từ template, submit GL Dr Receivable/Cr Income/Cr Tax, cancel đảo, outstanding.
 - Test T-TAX-1 qua hóa đơn: GL 289.83 cân, party khách hàng; template tự điền; cancel về 0.
 - M4-T05 DONE: Sales Invoice controller, template tự điền dòng thuế, GL Dr131/Cr511/Cr333=289.83 cân, party khách hàng, outstanding, cancel đảo về 0. Checklist §8: ĐẠT.
+
+## Kế hoạch M4-T06
+- Purchase Invoice dùng controller chung invoice.ts (Dr Expense/Stock + Dr Tax đầu vào / Cr Payable).
+- Test: mua 10×100.000 + VAT 10% → GL Dr1560 1.000.000, Dr3330 100.000, Cr3310 1.100.000, party Supplier, cancel đảo.
+- M4-T06 DONE: Purchase Invoice GL Dr1560 1.000.000 + Dr3330 100.000 / Cr3310 1.100.000, party Supplier, cancel đảo. Checklist §8: ĐẠT.
