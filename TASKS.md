@@ -149,7 +149,7 @@ M10-T04 DONE | AI Copilot: chỉ đọc/soạn, giải thích lỗi, NL → filt
 M10-T05 DONE | Quan sát: OpenTelemetry, audit đăng nhập, healthcheck, backup/restore script | M0 | |
 M10-T06 DONE | Localization VN: mẫu COA cấu hình, định dạng, hóa đơn điện tử hook [CẦN KẾ TOÁN XÁC NHẬN] | M3,M4 | |
 M10-T07 DONE | Tải & hiệu năng: kịch bản k6 1M GL entry, 100 user | all | | p95 list < 300ms, post voucher < 200ms
-M10-T08 | Bảo mật: rà RLS, quyền, OWASP checklist, test fuzz API | all | |
+M10-T08 DONE | Bảo mật: rà RLS, quyền, OWASP checklist, test fuzz API | all | |
 M10-X1 DONE | UI hộp thư: chuông badge chưa đọc + trang inbox (tách từ M10-T02 theo §6) | M10-T02 | §5 | badge/list thật từ API, 4 trạng thái, 0 mock
 M10-X2 DONE | Nối global search vào ⌘K (tách từ M10-T03 theo §6) | M10-T03 | §5 | gõ ≥2 ký tự hiện bản ghi thật, bấm mở chứng từ
 M10-X4 DONE | Object storage đính kèm đĩa local/S3, upload/download kiểm quyền+tenant (tách từ M10-T05 theo §6) | M10-T05 | §4.11 | chéo tenant không tải được, giới hạn loại/kích thước

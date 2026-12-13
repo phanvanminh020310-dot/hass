@@ -1,4 +1,4 @@
-import { RateLimiter, type UserPermission } from "@hass/core";
+import { KernelError, RateLimiter, type UserPermission } from "@hass/core";
 import { registerInvoiceHooks, registerJournalEntryHooks, registerPaymentHooks, registerPaymentRequestHooks, registerStockEntryHooks, registerStockReceiptDeliveryHooks, registerLandedCostHooks, registerMaterialRequestHooks, registerQualityInspectionHooks, registerStockReconciliationHooks, registerCrmHooks, registerPosHooks, registerTradingHooks, registerAssetHooks, registerAssetOpsHooks, registerAssetDisposalHooks, registerAssetHandoverHooks, authenticateApiKey, withTenant } from "@hass/db";
 import { accountingDoctypes, invoiceDoctypes, kernelDoctypes, paymentDoctypes, stockDoctypes, tradingDoctypes, assetDoctypes, type DocTypeDef } from "@hass/meta";
 import { registerDocumentRoutes } from "./documents.js";
@@ -93,9 +93,22 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
   app.decorateRequest("auth", null);
 
-  // CORS cho web app (origin khác cổng); không thư viện ngoài.
+  // Headers bảo mật + CORS allowlist (M10-T08). Mặc định chỉ localhost;
+  // vận hành đặt CORS_ORIGINS=https://app.example.com,...
+  const corsOrigins = (process.env["CORS_ORIGINS"] ?? "")
+    .split(",").map((o) => o.trim()).filter(Boolean);
   app.addHook("onRequest", async (request, reply) => {
-    reply.header("access-control-allow-origin", request.headers.origin ?? "*");
+    reply.header("x-content-type-options", "nosniff");
+    reply.header("x-frame-options", "DENY");
+    reply.header("referrer-policy", "no-referrer");
+    reply.header("content-security-policy", "default-src 'none'; frame-ancestors 'none'");
+    reply.header("cross-origin-resource-policy", "same-site");
+    const origin = request.headers.origin;
+    const allowed = origin && (corsOrigins.includes(origin)
+      || (corsOrigins.length === 0
+        && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)));
+    if (allowed) reply.header("access-control-allow-origin", origin);
+    reply.header("vary", "Origin");
     reply.header("access-control-allow-headers", "authorization, content-type, idempotency-key, if-match, x-api-key");
     reply.header("access-control-allow-methods", "GET, POST, PATCH, DELETE, OPTIONS");
     if (request.method === "OPTIONS") return reply.status(204).send();
@@ -118,6 +131,31 @@ export function buildApp(options: AppOptions): FastifyInstance {
       return reply.status(error.statusCode).send({
         ok: false,
         error: { code: error.code, message: error.message, fields: error.fields ?? {} },
+      });
+    }
+    if (error instanceof KernelError) {
+      const status = error.code === "NOT_FOUND" ? 404
+        : error.code === "FORBIDDEN" ? 403
+        : error.code === "UNAUTHORIZED" ? 401
+        : error.code === "CONFLICT" || error.code === "LINKED_DOCUMENTS" ? 409
+        : 422;
+      return reply.status(status).send({
+        ok: false,
+        error: { code: error.code, message: error.message, fields: error.fields ?? {} },
+      });
+    }
+    // Lỗi parse JSON/body quá lớn của Fastify → envelope VALIDATION, không lộ stack.
+    const fastifyCode = (error as { code?: string }).code ?? "";
+    const fastifyStatus = (error as { statusCode?: number }).statusCode ?? 0;
+    if (fastifyStatus === 400 || fastifyStatus === 413
+      || fastifyCode.startsWith("FST_ERR_CTP")) {
+      return reply.status(fastifyStatus === 413 ? 413 : 400).send({
+        ok: false,
+        error: { code: "VALIDATION",
+          message: fastifyStatus === 413
+            ? "Nội dung gửi lên vượt giới hạn kích thước"
+            : "Nội dung gửi lên không đúng định dạng JSON",
+          fields: {} },
       });
     }
     if (error instanceof z.ZodError) {
@@ -216,84 +254,27 @@ export function buildApp(options: AppOptions): FastifyInstance {
     return { ok: true, data, meta: {} };
   });
 
-  registerAccountingRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    requireAuth,
-  });
-
-  registerTaxRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    requireAuth,
-  });
-
-  registerCatalogRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    requireAuth,
-  });
-
-  registerPaymentRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    requireAuth,
-  });
-
-  registerBankRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    requireAuth,
-  });
-
-  registerStockRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    requireAuth,
-  });
-
-  registerTradingRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    requireAuth,
-  });
-
-  registerAssetRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    requireAuth,
-  });
-
+  const poolDeps = { ...(options.pool ? { pool: options.pool } : {}), requireAuth };
+  registerAccountingRoutes(app, poolDeps);
+  registerTaxRoutes(app, poolDeps);
+  registerCatalogRoutes(app, poolDeps);
+  registerPaymentRoutes(app, poolDeps);
+  registerBankRoutes(app, poolDeps);
+  registerStockRoutes(app, poolDeps);
+  registerTradingRoutes(app, poolDeps);
+  registerAssetRoutes(app, poolDeps);
   const allDoctypes = options.doctypes ?? [...kernelDoctypes, ...accountingDoctypes, ...invoiceDoctypes, ...paymentDoctypes, ...stockDoctypes, ...tradingDoctypes, ...assetDoctypes];
-  registerReportRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    doctypes: allDoctypes,
-    requireAuth,
-  });
-  registerAiRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    doctypes: allDoctypes,
-    requireAuth,
-  });
-  registerSearchRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    doctypes: allDoctypes,
-    requireAuth,
-  });
-  registerNotificationRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    doctypes: allDoctypes,
-    requireAuth,
-  });
-  registerDocumentRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    doctypes: allDoctypes,
-    requireAuth,
-  });
-  registerAttachmentRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    doctypes: allDoctypes,
+  const docDeps = { ...poolDeps, doctypes: allDoctypes };
+  registerReportRoutes(app, docDeps);
+  registerAiRoutes(app, docDeps);
+  registerSearchRoutes(app, docDeps);
+  registerNotificationRoutes(app, docDeps);
+  registerDocumentRoutes(app, docDeps);
+  registerAttachmentRoutes(app, { ...docDeps,
     storage: options.storage ?? storageFromEnv(),
     maxBytes: options.attachmentMaxBytes
-      ?? Number(process.env["ATTACHMENT_MAX_BYTES"] ?? 10 * 1024 * 1024),
-    requireAuth,
-  });
-  registerLocalizationRoutes(app, {
-    ...(options.pool ? { pool: options.pool } : {}),
-    requireAuth,
-  });
+      ?? Number(process.env["ATTACHMENT_MAX_BYTES"] ?? 10 * 1024 * 1024) });
+  registerLocalizationRoutes(app, poolDeps);
 
   return app;
 }

@@ -1,4 +1,4 @@
-import { generateApiKey, generateToken, hashPassword, hashToken, signWebhookWithKey, webhookSigningKey } from "@hass/core";
+import { generateApiKey, generateToken, hashPassword, hashToken, KernelError, signWebhookWithKey, validateWebhookUrl, webhookSigningKey } from "@hass/core";
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { withTenant } from "./tenant.js";
@@ -10,7 +10,6 @@ export interface AuthUser {
   role: string; passwordHash: string | null; totpSecret: string | null;
   totpEnabled: boolean; disabled: boolean;
 }
-
 const USER_COLS = `id, tenant_id AS "tenantId", email, display_name AS "displayName", role,
   password_hash AS "passwordHash", totp_secret AS "totpSecret", totp_enabled AS "totpEnabled", disabled`;
 
@@ -20,13 +19,11 @@ export async function findUserByEmail(pool: Pool, email: string): Promise<AuthUs
     `SELECT ${USER_COLS} FROM app_user WHERE lower(email) = lower($1) LIMIT 1`, [email]);
   return r.rows[0] ?? null;
 }
-
 export async function findUserById(pool: Pool, userId: string): Promise<AuthUser | null> {
   const r = await pool.query<AuthUser>(
     `SELECT ${USER_COLS} FROM app_user WHERE id = $1 LIMIT 1`, [userId]);
   return r.rows[0] ?? null;
 }
-
 // --- Refresh token: rotation + phát hiện dùng lại (thu hồi cả family) ---
 const REFRESH_TTL_MS = 30 * 24 * 3600_000;
 
@@ -40,10 +37,10 @@ export async function createRefreshToken(
     [tenantId, userId, hashToken(token), familyId, new Date(Date.now() + REFRESH_TTL_MS)]);
   return { token, familyId };
 }
-
 export type RotateResult =
   | { ok: true; tenantId: string; userId: string; token: string }
   | { ok: false; reason: "invalid" | "expired" | "reuse" };
+
 
 /** Xoay refresh token; trình token đã thu hồi → thu hồi cả family (dấu hiệu bị đánh cắp). */
 export async function rotateRefreshToken(pool: Pool, presented: string): Promise<RotateResult> {
@@ -73,7 +70,6 @@ export async function rotateRefreshToken(pool: Pool, presented: string): Promise
   if (!token) return { ok: false, reason: "reuse" };
   return { ok: true, tenantId: row.tenant_id, userId: row.user_id, token };
 }
-
 export async function revokeRefreshToken(pool: Pool, presented: string): Promise<void> {
   await pool.query(
     "UPDATE auth_refresh_token SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL",
@@ -82,15 +78,13 @@ export async function revokeRefreshToken(pool: Pool, presented: string): Promise
 
 export async function revokeAllRefreshTokens(
   client: PoolClient, tenantId: string, userId: string): Promise<void> {
-  await client.query(
-    `UPDATE auth_refresh_token SET revoked_at = now()
+  await client.query(`UPDATE auth_refresh_token SET revoked_at = now()
      WHERE tenant_id = $1 AND user_id = $2 AND revoked_at IS NULL`, [tenantId, userId]);
 }
 
 // --- Reset mật khẩu: token 1 giờ, dùng một lần, thu hồi mọi refresh ---
 export async function createPasswordReset(
-  client: PoolClient, tenantId: string, userId: string,
-): Promise<string> {
+  client: PoolClient, tenantId: string, userId: string): Promise<string> {
   const token = generateToken();
   await client.query(
     `INSERT INTO auth_password_reset (tenant_id, user_id, token_hash, expires_at)
@@ -100,8 +94,7 @@ export async function createPasswordReset(
 }
 
 export async function consumePasswordReset(
-  pool: Pool, presented: string, newPassword: string,
-): Promise<boolean> {
+  pool: Pool, presented: string, newPassword: string): Promise<boolean> {
   const found = await pool.query<{ tenant_id: string; user_id: string; expires_at: Date; used_at: Date | null }>(
     "SELECT tenant_id, user_id, expires_at, used_at FROM auth_password_reset WHERE token_hash = $1",
     [hashToken(presented)]);
@@ -125,8 +118,8 @@ export async function consumePasswordReset(
 
 // --- 2FA TOTP ---
 export async function setTotpSecret(
-  client: PoolClient, tenantId: string, userId: string, secret: string | null, enabled: boolean,
-): Promise<void> {
+  client: PoolClient, tenantId: string, userId: string,
+  secret: string | null, enabled: boolean): Promise<void> {
   await client.query(
     "UPDATE app_user SET totp_secret = $1, totp_enabled = $2 WHERE tenant_id = $3 AND id = $4",
     [secret, enabled, tenantId, userId]);
@@ -135,8 +128,8 @@ export async function setTotpSecret(
 // --- API key: hash lưu DB, scope, thu hồi, hết hạn ---
 export interface ApiKeyRecord {
   id: string; name: string; prefix: string; scopes: string[];
-  expiresAt: string | null; revokedAt: string | null; lastUsedAt: string | null;
-  createdAt: string;
+  expiresAt: string | null; revokedAt: string | null;
+  lastUsedAt: string | null; createdAt: string;
 }
 
 export async function createApiKey(
@@ -156,8 +149,7 @@ export async function createApiKey(
 }
 
 export async function listApiKeys(
-  client: PoolClient, tenantId: string, userId: string,
-): Promise<ApiKeyRecord[]> {
+  client: PoolClient, tenantId: string, userId: string): Promise<ApiKeyRecord[]> {
   const r = await client.query<{
     id: string; name: string; key_prefix: string; scopes: string[];
     expires_at: Date | null; revoked_at: Date | null; last_used_at: Date | null; created_at: Date;
@@ -172,8 +164,7 @@ export async function listApiKeys(
 }
 
 export async function revokeApiKey(
-  client: PoolClient, tenantId: string, userId: string, keyId: string,
-): Promise<boolean> {
+  client: PoolClient, tenantId: string, userId: string, keyId: string): Promise<boolean> {
   const r = await client.query(
     `UPDATE api_key SET revoked_at = now()
      WHERE tenant_id = $1 AND user_id = $2 AND id = $3 AND revoked_at IS NULL`,
@@ -203,13 +194,20 @@ export async function authenticateApiKey(pool: Pool, plaintext: string): Promise
 
 // --- Webhook: endpoint + delivery ký HMAC, hàng đợi gửi ---
 export async function createWebhookEndpoint(
-  client: PoolClient, tenantId: string, input: { url: string; description?: string },
-): Promise<{ id: string; secret: string }> {
+  client: PoolClient, tenantId: string,
+  input: { url: string; description?: string }): Promise<{ id: string; secret: string }> {
+  let url: string;
+  try {
+    url = validateWebhookUrl(input.url, process.env["WEBHOOK_ALLOW_PRIVATE"] === "1");
+  } catch (err) {
+    throw new KernelError("VALIDATION", err instanceof Error ? err.message : "URL webhook không hợp lệ",
+      { url: "URL bị chặn bởi chính sách SSRF" });
+  }
   const secret = `whsec_${generateToken(24)}`;
   const r = await client.query<{ id: string }>(
     `INSERT INTO webhook_endpoint (tenant_id, url, description, signing_key_hash)
      VALUES ($1, $2, $3, $4) RETURNING id`,
-    [tenantId, input.url, input.description ?? "", webhookSigningKey(secret)]);
+    [tenantId, url, input.description ?? "", webhookSigningKey(secret)]);
   return { id: r.rows[0]?.id ?? "", secret };
 }
 
@@ -275,6 +273,7 @@ export async function deliverWebhooks(
   for (const delivery of queued) {
     let error: string | null = null;
     try {
+      validateWebhookUrl(delivery.url, process.env["WEBHOOK_ALLOW_PRIVATE"] === "1");
       const res = await fetchFn(delivery.url, {
         method: "POST",
         headers: {

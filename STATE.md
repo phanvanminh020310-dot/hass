@@ -1251,3 +1251,22 @@
   pool mặc định 20 (DATABASE_POOL_MAX). Seed 100k doc 13.9s, 1M GL 132.6s.
   Giới hạn: inject không qua mạng/TLS, 1 instance, chưa đo k6 thật/nhiều node.
 - Verify T07 exit 0, 28/28 (4m26).
+
+## Kế hoạch M10-T08 Bảo mật
+- Test rà RLS tự động mọi bảng (thiếu RLS/policy phải rỗng; ngoại lệ tenant/
+  _migrations; partition gl_entry kiểm riêng).
+- Fuzz API: JSON hỏng/sai kiểu/SQLi/XSS/oversize → envelope đúng mã, không
+  500 lộ stack; headers bảo mật; webhook SSRF chặn URL nội bộ/metadata;
+  API key scope read không ghi. Search/AI không lộ quyền đã có test T03/T04.
+- docs/security-owasp.md checklist OWASP đối chiếu hiện trạng + giới hạn.
+- M10-T08 DONE: test rà RLS tự động (bảng tenant thiếu RLS/policy = rỗng,
+  ngoại lệ tenant/_migrations; phát hiện partition gl_entry thiếu RLS riêng
+  → migration 0045 bật+force+policy từng partition); fuzz API JSON hỏng 400/
+  sai kiểu 422/SQLi/XSS/oversize 413 đều envelope VALIDATION, không 500/stack;
+  KernelError map toàn cục đúng mã; headers bảo mật + CORS allowlist
+  (CORS_ORIGINS, mặc định localhost); webhook SSRF chặn localhost/IP nội bộ/
+  metadata/credentials/non-http ở tạo+gửi (giới hạn DNS rebinding ghi rõ);
+  API key read không ghi được; search/AI không lộ quyền đã có test T03/T04;
+  docs/security-owasp.md checklist A01-A10 + giới hạn. Test api 4/4, db 6/6.
+  Checklist §8: ĐẠT.
+- Verify T08 exit 0, 28/28 (4m59).

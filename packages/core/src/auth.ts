@@ -196,3 +196,44 @@ export class RateLimiter {
     }
   }
 }
+
+/**
+ * Chống SSRF cho webhook (M10-T08): chỉ http/https, không credentials trong
+ * URL, chặn localhost/tên nội bộ và IP literal private/reserved/metadata.
+ * Giới hạn: chưa resolve DNS nên DNS rebinding tới IP nội bộ chưa bị chặn ở
+ * lớp này; vận hành thật nên egress proxy/allowlist. WEBHOOK_ALLOW_PRIVATE=1
+ * chỉ cho dev nội bộ có chủ đích.
+ */
+export function validateWebhookUrl(raw: string, allowPrivate = false): string {
+  let url: URL;
+  try { url = new URL(raw); } catch { throw new Error("URL webhook không hợp lệ"); }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error("URL webhook chỉ nhận http/https");
+  }
+  if (url.username || url.password) {
+    throw new Error("URL webhook không được chứa thông tin đăng nhập");
+  }
+  if (allowPrivate) return url.toString();
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (host === "localhost" || host.endsWith(".localhost")
+    || host.endsWith(".local") || host.endsWith(".internal")
+    || host === "metadata.google.internal") {
+    throw new Error("URL webhook trỏ tới địa chỉ nội bộ bị chặn (SSRF)");
+  }
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (v4) {
+    const [a = 0, b = 0] = v4.slice(1).map(Number);
+    const privateOrReserved =
+      a === 0 || a === 10 || a === 127 || (a === 169 && b === 254)
+      || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+      || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+    if (privateOrReserved) {
+      throw new Error("URL webhook trỏ tới IP nội bộ/dành riêng bị chặn (SSRF)");
+    }
+  }
+  if (host.includes(":") && (host === "::1" || host.startsWith("fe80:")
+    || host.startsWith("fc") || host.startsWith("fd") || host === "::")) {
+    throw new Error("URL webhook trỏ tới IPv6 nội bộ bị chặn (SSRF)");
+  }
+  return url.toString();
+}
