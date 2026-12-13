@@ -469,3 +469,13 @@
 - Property phân bổ nâng 500 → 1000 mẫu (kiểm toán K3).
 - E2E chọn đối tác từ gợi ý, vẫn thu 250 phân bổ 100/150.
 - M5-X3 DONE: màn phân bổ autocomplete đối tác/tài khoản có quyền, property phân bổ 1000 mẫu, E2E chọn đối tác từ gợi ý xanh. Verify exit 0 28/28. Checklist §8: ĐẠT.
+
+## Báo cáo kết thúc M5 (§9) — DỪNG phiên, không sang M6
+- Đã làm: M5-T01..T08 DONE + kiểm toán §9 (M5-X1 write-off/khấu trừ, M5-X2 Payment Request, M5-X3 autocomplete + property 1000 mẫu). Không BLOCKED.
+- Verify: pnpm verify exit 0, 28/28 tasks; pnpm test:e2e 16/16 (thêm payment.spec T-PAY-1 trên dữ liệu thật). Ảnh docs/screens/05-thanh-toan.png.
+- Số liệu kiểm chứng: T-PAY-1 thu 250 → A 100 hết nợ, B 150 còn 50, dư thành tạm ứng; tạm ứng 500 reconcile 300/unreconcile 100 khớp từng bước; aging khách 60/200/300/400 = 960, NCC 500; USD 100@26.000 = 2.600.000, thu @26.500 lãi 50.000/@25.500 lỗ 50.000, chi ngược dấu; write-off thu 90+xóa 10, khấu trừ chi 90+10; sao kê dry-run lỗi dòng 3/4, gợi ý khớp điểm 100.
+- Parity CÓ: payment ledger append-only, phân bổ tay/tự động, PE receive/pay/transfer, advance/reconcile/unreconcile, chênh tỷ giá, AR/AP aging, bank account/transaction/import/gợi ý khớp, payment terms (M4-X1), write-off, khấu trừ, payment request.
+- Parity THIẾU P2: subscription/recurring, POS payment/gateway, dunning (M4-X5), deferred revenue (M4-X4), đánh giá lại tỷ giá cuối kỳ, tạm ứng nhân viên, chiết khấu thanh toán sớm, in séc/mẫu in (M9), bank clearance date.
+- Rủi ro/giới hạn: outstanding theo hóa đơn (chưa theo từng đợt payment schedule); phân bổ yêu cầu cùng tiền tệ hóa đơn/thanh toán; aging as-of dựa posting_date ledger (hóa đơn hủy sau as-of vẫn tính theo ledger tại ngày đó); gợi ý ngân hàng chỉ khớp số tiền chính xác; PE form party là Data (màn phân bổ đã autocomplete); chưa có UI ngân hàng/sao kê (API có).
+- Câu hỏi mở (P10, không chặn): các mục P2 trên có làm ở M9/M10 không; chính sách xóa nợ cần phê duyệt theo ngưỡng không.
+- Task tiếp theo: M6-T01 (phiên sau theo ADR-006, phiên này dừng đúng chỉ thị).
