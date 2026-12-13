@@ -289,3 +289,8 @@
 - db/dimensions.ts: CRUD cost center/dimension, resolveCostCenter; journal phân giải cost_center (mã/tên) → id, kiểm tra dimension key đã định nghĩa.
 - API /api/accounting/cost-centers + dimensions; link Cost Center. Test: JE gắn cost center + dimension, GL lưu đúng, lọc theo dimension.
 - M3-T07 DONE: cost_center ltree + accounting_dimension động, JE phân giải cost_center và chặn dimension chưa định nghĩa, API + link + seed. Test 3/3, verify 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M3-T08
+- db/reports.ts: generalLedger (lọc company/khoảng ngày/tài khoản/cost center/dimension/party, số dư lũy kế theo tài khoản), trialBalance (đầu kỳ/phát sinh/cuối kỳ từ projection, đối chiếu tổng GL).
+- API GET /api/accounting/reports/general-ledger|trial-balance. Test: TB tổng Nợ=tổng Có, GL khớp projection, lọc dimension/cost center.
+- M3-T08 DONE: generalLedger (lũy kế server, lọc account/cost center/dimension/party) + trialBalance từ projection đối chiếu GL (glCheck). TB theo kỳ tháng của projection. Test 2/2, verify 28/28. Checklist §8: ĐẠT.

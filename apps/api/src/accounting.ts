@@ -3,7 +3,8 @@ import {
   applyChartTemplate, createAccount, createAccountingDimension, createCostCenter,
   createCurrency, createExchangeRate, createFiscalYear,
   deleteAccount, deleteCurrency, listAccountingDimensions, listAccounts, listCostCenters,
-  listCurrencies, listFiscalYears, moveAccount, updateCompanyDefaults, withTenant,
+  generalLedger, listCurrencies, listFiscalYears, moveAccount, trialBalance,
+  updateCompanyDefaults, withTenant,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
@@ -169,5 +170,32 @@ export function registerAccountingRoutes(app: FastifyInstance, deps: AccountingD
         (c) => createAccountingDimension(c, auth.tenantId, body));
       return reply.status(201).send(ok(data));
     } catch (error) { rethrowKernel(error); }
+  });
+
+  // M3-T08: báo cáo sổ cái + cân đối phát sinh
+  app.get("/api/accounting/reports/general-ledger", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    if (!q["companyId"]) throw new ApiError("VALIDATION", "Thiếu companyId", { companyId: "Bắt buộc" });
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) => generalLedger(c, auth.tenantId, {
+      companyId: q["companyId"] as string,
+      ...(q["fromDate"] ? { fromDate: q["fromDate"] } : {}),
+      ...(q["toDate"] ? { toDate: q["toDate"] } : {}),
+      ...(q["accountId"] ? { accountId: q["accountId"] } : {}),
+      ...(q["costCenterId"] ? { costCenterId: q["costCenterId"] } : {}),
+      ...(q["partyId"] ? { partyId: q["partyId"] } : {}),
+      ...(q["dimensionName"] && q["dimensionValue"]
+        ? { dimension: { name: q["dimensionName"], value: q["dimensionValue"] } } : {}),
+    })));
+  });
+  app.get("/api/accounting/reports/trial-balance", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    if (!q["companyId"] || !q["fromDate"] || !q["toDate"]) {
+      throw new ApiError("VALIDATION", "Thiếu companyId/fromDate/toDate", { companyId: "Bắt buộc" });
+    }
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) => trialBalance(c, auth.tenantId, {
+      companyId: q["companyId"] as string, fromDate: q["fromDate"] as string, toDate: q["toDate"] as string,
+    })));
   });
 }
