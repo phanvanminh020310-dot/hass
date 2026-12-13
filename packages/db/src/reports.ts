@@ -17,32 +17,47 @@ export interface GLFilter {
 /** Sổ cái chi tiết: số dư lũy kế theo tài khoản tính ở server (P1), tiền chuỗi decimal (P3). */
 export async function generalLedger(client: PoolClient, tenantId: string, filter: GLFilter):
   Promise<{ rows: GLReportRow[] }> {
-  const r = await client.query<{
-    id: string; posting_date: string; account_id: string; account_number: string; account_name: string;
+  // M10-X5: duyệt tài khoản theo path rồi truy vấn từng tài khoản bằng index
+  // (tenant, company, account, posting_date, created_at, id) với LIMIT còn lại,
+  // thay vì join+sort toàn bộ GL trước LIMIT (p95 1630ms trên 1M dòng).
+  const limit = Math.min(filter.limit ?? 500, 2000);
+  const accounts = await client.query<{ id: string; account_number: string; name: string }>(
+    `SELECT id, account_number, name FROM account
+     WHERE tenant_id=$1 AND company_id=$2 AND ($3::uuid IS NULL OR id=$3)
+     ORDER BY path`,
+    [tenantId, filter.companyId, filter.accountId ?? null]);
+  type Row = {
+    id: string; posting_date: string; account_id: string;
     debit: string; credit: string; voucher_type: string; voucher_id: string;
     party_type: string | null; party_id: string | null; cost_center_id: string | null;
     dimensions: Record<string, string>; remarks: string | null; cancelled: boolean;
-  }>(
-    `SELECT g.id, g.posting_date::text, g.account_id, a.account_number, a.name AS account_name,
-       g.debit::text, g.credit::text, g.voucher_type, g.voucher_id, g.party_type, g.party_id,
-       g.cost_center_id, g.dimensions, g.remarks, g.cancelled
-     FROM gl_entry_view g JOIN account a ON a.id = g.account_id
-     WHERE g.tenant_id=$1 AND g.company_id=$2
-       AND ($3::date IS NULL OR g.posting_date >= $3)
-       AND ($4::date IS NULL OR g.posting_date <= $4)
-       AND ($5::uuid IS NULL OR g.account_id = $5)
-       AND ($6::uuid IS NULL OR g.cost_center_id = $6)
-       AND ($7::text IS NULL OR g.party_id = $7)
-       AND ($8::text IS NULL OR g.dimensions->>$8 = $9)
-       AND ($10::text IS NULL OR g.finance_book = $10)
-     ORDER BY a.path, g.posting_date, g.created_at, g.id
-     LIMIT $11`,
-    [tenantId, filter.companyId, filter.fromDate ?? null, filter.toDate ?? null,
-     filter.accountId ?? null, filter.costCenterId ?? null, filter.partyId ?? null,
-     filter.dimension?.name ?? null, filter.dimension?.value ?? null,
-     filter.financeBook ?? null, Math.min(filter.limit ?? 500, 2000)]);
+  };
+  const raw: (Row & { account_number: string; account_name: string })[] = [];
+  for (const account of accounts.rows) {
+    if (raw.length >= limit) break;
+    const r = await client.query<Row>(
+      `SELECT g.id, g.posting_date::text, g.account_id,
+         g.debit::text, g.credit::text, g.voucher_type, g.voucher_id, g.party_type, g.party_id,
+         g.cost_center_id, g.dimensions, g.remarks, g.cancelled
+       FROM gl_entry_view g
+       WHERE g.tenant_id=$1 AND g.company_id=$2 AND g.account_id=$3
+         AND ($4::date IS NULL OR g.posting_date >= $4)
+         AND ($5::date IS NULL OR g.posting_date <= $5)
+         AND ($6::uuid IS NULL OR g.cost_center_id = $6)
+         AND ($7::text IS NULL OR g.party_id = $7)
+         AND ($8::text IS NULL OR g.dimensions->>$8 = $9)
+         AND ($10::text IS NULL OR g.finance_book = $10)
+       ORDER BY g.posting_date, g.created_at, g.id
+       LIMIT $11`,
+      [tenantId, filter.companyId, account.id, filter.fromDate ?? null,
+       filter.toDate ?? null, filter.costCenterId ?? null, filter.partyId ?? null,
+       filter.dimension?.name ?? null, filter.dimension?.value ?? null,
+       filter.financeBook ?? null, limit - raw.length]);
+    for (const row of r.rows) {
+      raw.push({ ...row, account_number: account.account_number, account_name: account.name });
+    }
+  }
   const balances = new Map<string, Decimal>();
-  // Số dư đầu kỳ cho tài khoản được lọc để lũy kế đúng khi xem từ giữa kỳ.
   if (filter.fromDate) {
     const opening = await client.query<{ account_id: string; bal: string }>(
       `SELECT account_id, (SUM(debit)-SUM(credit))::text AS bal FROM gl_entry
@@ -52,7 +67,7 @@ export async function generalLedger(client: PoolClient, tenantId: string, filter
       [tenantId, filter.companyId, filter.fromDate, filter.accountId ?? null]);
     for (const row of opening.rows) balances.set(row.account_id, new Decimal(row.bal));
   }
-  const rows: GLReportRow[] = r.rows.map((row) => {
+  const rows: GLReportRow[] = raw.map((row) => {
     const next = (balances.get(row.account_id) ?? new Decimal(0))
       .plus(row.debit).minus(row.credit);
     balances.set(row.account_id, next);
