@@ -27,6 +27,7 @@ export const stockEntryDetailDef: DocTypeDef = {
     { fieldname: "expense_account", label: "TK đối ứng", fieldtype: "Link", options: "Account" },
     { fieldname: "batch_no", label: "Số lô", fieldtype: "Data", inListView: true },
     { fieldname: "serial_no", label: "Số serial", fieldtype: "Text" },
+    { fieldname: "expiry_date", label: "Hạn dùng lô", fieldtype: "Date" },
     { fieldname: "is_finished_item", label: "Thành phẩm", fieldtype: "Check" },
     { fieldname: "valuation_rate", label: "Giá vốn đơn vị", fieldtype: "Currency", readOnly: true, inListView: true },
     { fieldname: "amount", label: "Giá trị", fieldtype: "Currency", readOnly: true, inListView: true },

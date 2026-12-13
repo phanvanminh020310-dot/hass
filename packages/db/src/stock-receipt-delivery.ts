@@ -9,7 +9,7 @@ import {
   resolveItemRef, resolveStockCompany, resolveWarehouseRef, setDocProjection,
   stockDecField, stockStr,
 } from "./stock-entry.js";
-import { postStockWithRepost } from "./stock-repost.js";
+import { parseSerialNos, postStockDetailed } from "./stock-batch.js";
 import "./period.js";
 
 /**
@@ -62,25 +62,27 @@ async function submit(doc: DocumentRecord, client: PoolClient, kind: Kind): Prom
         { basic_rate: "Bắt buộc" });
       rate = basicRate.toString();
     }
-    const result = await postStockWithRepost(client, tenantId, {
+    const result = await postStockDetailed(client, tenantId, {
       companyId: company.id, itemId: item.id, warehouseId: warehouse.id,
       actualQty: (isReceipt ? qty : qty.negated()).toString(),
       ...(rate ? { incomingRate: rate } : {}),
       postingDatetime: datetime, postingDate: date,
       voucherType: kind, voucherId: doc.name, voucherLineId: row.id,
       ...(typeof row.data["batch_no"] === "string" && row.data["batch_no"]
-        ? { batchId: row.data["batch_no"] } : {}),
+        ? { batchNo: row.data["batch_no"] } : {}),
+      serialNos: parseSerialNos(row.data["serial_no"]),
+      ...(typeof row.data["expiry_date"] === "string" && row.data["expiry_date"]
+        ? { expiryDate: row.data["expiry_date"] } : {}),
       counterAccountId: counter, stockAccountId: stockAccount,
       remarks: `${kind} ${doc.name} - ${partyName}`,
     });
-    if (result.status === "reposting") {
+    if (result.reposting) {
       reposting = true;
       results.push({ id: row.id, data: { ...row.data } });
     } else {
-      const amount = new Decimal(result.entry.stockValueDifference).abs();
-      total = total.plus(amount);
+      total = total.plus(result.amount);
       results.push({ id: row.id, data: { ...row.data,
-        amount: amount.toString(), valuation_rate: result.entry.valuationRate } });
+        amount: result.amount.toString(), valuation_rate: result.valuationRate } });
     }
   }
   await syncChildren(client, tenantId, doc.id, "items", results);

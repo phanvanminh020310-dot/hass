@@ -77,12 +77,13 @@ export async function listItemGroups(client: PoolClient, tenantId: string): Prom
 export interface ItemRecord {
   id: string; itemCode: string; name: string; itemGroup: string | null;
   stockUom: string; isStockItem: boolean; valuationMethod: string;
-  allowNegativeStock: boolean;
+  allowNegativeStock: boolean; hasBatchNo: boolean; hasSerialNo: boolean;
   incomeAccount: string | null; expenseAccount: string | null; disabled: boolean;
 }
 export async function createItem(client: PoolClient, tenantId: string, input: {
   itemCode: string; name: string; itemGroup?: string; stockUom?: string;
   isStockItem?: boolean; valuationMethod?: string; allowNegativeStock?: boolean;
+  hasBatchNo?: boolean; hasSerialNo?: boolean;
   incomeAccount?: string; expenseAccount?: string;
 }): Promise<ItemRecord> {
   let groupId: string | null = null;
@@ -93,23 +94,27 @@ export async function createItem(client: PoolClient, tenantId: string, input: {
   }
   const r = await client.query<{ id: string }>(
     `INSERT INTO item (tenant_id, item_code, name, item_group_id, stock_uom, is_stock_item,
-       valuation_method, allow_negative_stock, income_account, expense_account)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+       valuation_method, allow_negative_stock, income_account, expense_account,
+       has_batch_no, has_serial_no)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
      ON CONFLICT (tenant_id, item_code) DO UPDATE SET name=EXCLUDED.name,
        item_group_id=EXCLUDED.item_group_id, stock_uom=EXCLUDED.stock_uom,
        is_stock_item=EXCLUDED.is_stock_item, valuation_method=EXCLUDED.valuation_method,
        allow_negative_stock=EXCLUDED.allow_negative_stock,
-       income_account=EXCLUDED.income_account, expense_account=EXCLUDED.expense_account
+       income_account=EXCLUDED.income_account, expense_account=EXCLUDED.expense_account,
+       has_batch_no=EXCLUDED.has_batch_no, has_serial_no=EXCLUDED.has_serial_no
      RETURNING id`,
     [tenantId, input.itemCode, input.name, groupId, input.stockUom ?? "Cái",
      input.isStockItem ?? true, input.valuationMethod ?? "MOVING_AVERAGE",
      input.allowNegativeStock ?? false,
-     input.incomeAccount ?? null, input.expenseAccount ?? null]);
+     input.incomeAccount ?? null, input.expenseAccount ?? null,
+     input.hasBatchNo ?? false, input.hasSerialNo ?? false]);
   return { id: r.rows[0]?.id ?? "", itemCode: input.itemCode, name: input.name,
     itemGroup: input.itemGroup ?? null, stockUom: input.stockUom ?? "Cái",
     isStockItem: input.isStockItem ?? true,
     valuationMethod: input.valuationMethod ?? "MOVING_AVERAGE",
     allowNegativeStock: input.allowNegativeStock ?? false,
+    hasBatchNo: input.hasBatchNo ?? false, hasSerialNo: input.hasSerialNo ?? false,
     incomeAccount: input.incomeAccount ?? null,
     expenseAccount: input.expenseAccount ?? null, disabled: false };
 }
@@ -117,7 +122,7 @@ export async function listItems(client: PoolClient, tenantId: string): Promise<I
   const r = await client.query<{
     id: string; item_code: string; name: string; group_name: string | null;
     stock_uom: string; is_stock_item: boolean; valuation_method: string;
-    allow_negative_stock: boolean;
+    allow_negative_stock: boolean; has_batch_no: boolean; has_serial_no: boolean;
     income_account: string | null; expense_account: string | null; disabled: boolean;
   }>(`SELECT i.*, g.name AS group_name FROM item i
       LEFT JOIN item_group g ON g.id = i.item_group_id
@@ -125,6 +130,7 @@ export async function listItems(client: PoolClient, tenantId: string): Promise<I
   return r.rows.map((x) => ({ id: x.id, itemCode: x.item_code, name: x.name,
     itemGroup: x.group_name, stockUom: x.stock_uom, isStockItem: x.is_stock_item,
     valuationMethod: x.valuation_method, allowNegativeStock: x.allow_negative_stock,
+    hasBatchNo: x.has_batch_no, hasSerialNo: x.has_serial_no,
     incomeAccount: x.income_account,
     expenseAccount: x.expense_account, disabled: x.disabled }));
 }

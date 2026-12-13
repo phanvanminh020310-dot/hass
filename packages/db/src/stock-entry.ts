@@ -5,16 +5,18 @@ import { listChildren, syncChildren, type ChildRow } from "./child.js";
 import { registerHooks, type DocumentRecord } from "./lifecycle.js";
 import { emitOutbox } from "./outbox.js";
 import { listStockLedger } from "./stock.js";
-import { postStockWithRepost, type StockRepostInput } from "./stock-repost.js";
+import {
+  parseSerialNos, postStockDetailed, restoreSerialsOnCancel,
+  type DetailedMovementInput, type StockPurpose,
+} from "./stock-batch.js";
+import { postStockWithRepost } from "./stock-repost.js";
 import { cancelStockRepostJobs } from "./stock-repost-jobs.js";
 import { getWarehouse, type WarehouseRecord } from "./warehouse.js";
 import "./period.js";
 
 /** Controller chứng từ kho (§4.7): SLE + GL cùng transaction (P4), hủy = đảo (P2). */
-export interface StockCompany {
-  id: string; name: string; stock: string | null; cogs: string | null;
-  srbnb: string | null; adjustment: string | null;
-}
+export interface StockCompany { id: string; name: string; stock: string | null;
+  cogs: string | null; srbnb: string | null; adjustment: string | null }
 export const stockStr = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 export function stockDecField(data: Record<string, unknown>, field: string): Decimal {
   const v = data[field];
@@ -38,8 +40,7 @@ export async function resolveStockCompany(
      WHERE tenant_id=$1 AND (name=$2 OR abbr=$2 OR id::text=$2) LIMIT 1`,
     [tenantId, ref]);
   const row = r.rows[0];
-  if (!row) throw new KernelError("VALIDATION",
-    `Công ty không tồn tại: ${ref}`, { company: "Không tồn tại" });
+  if (!row) throw new KernelError("VALIDATION", `Công ty không tồn tại: ${ref}`, { company: "Không tồn tại" });
   return { id: row.id, name: row.name, stock: row.stock_account_id,
     cogs: row.cogs_account_id, srbnb: row.srbnb_account_id,
     adjustment: row.stock_adjustment_account_id };
@@ -49,27 +50,23 @@ export async function resolveWarehouseRef(
   ref: unknown, label: string,
 ): Promise<WarehouseRecord> {
   const value = stockStr(ref);
-  if (!value) throw new KernelError("VALIDATION", `Thiếu ${label}`,
-    { warehouse: "Bắt buộc" });
+  if (!value) throw new KernelError("VALIDATION", `Thiếu ${label}`, { warehouse: "Bắt buộc" });
   const r = await client.query<{ id: string }>(
     `SELECT id FROM warehouse WHERE tenant_id=$1 AND company_id=$2
        AND (code=$3 OR name=$3 OR id::text=$3) LIMIT 1`,
     [tenantId, companyId, value]);
-  if (!r.rows[0]) throw new KernelError("VALIDATION",
-    `${label} không tồn tại: ${value}`, { warehouse: value });
+  if (!r.rows[0]) throw new KernelError("VALIDATION", `${label} không tồn tại: ${value}`, { warehouse: value });
   return getWarehouse(client, tenantId, r.rows[0].id);
 }
 export async function resolveItemRef(
   client: PoolClient, tenantId: string, ref: unknown,
 ): Promise<{ id: string; itemCode: string; name: string }> {
   const value = stockStr(ref);
-  if (!value) throw new KernelError("VALIDATION", "Thiếu mã hàng",
-    { item_code: "Bắt buộc" });
+  if (!value) throw new KernelError("VALIDATION", "Thiếu mã hàng", { item_code: "Bắt buộc" });
   const r = await client.query<{ id: string; item_code: string; name: string }>(
     `SELECT id, item_code, name FROM item WHERE tenant_id=$1
        AND (item_code=$2 OR id::text=$2) LIMIT 1`, [tenantId, value]);
-  if (!r.rows[0]) throw new KernelError("VALIDATION",
-    `Mặt hàng không tồn tại: ${value}`, { item_code: value });
+  if (!r.rows[0]) throw new KernelError("VALIDATION", `Mặt hàng không tồn tại: ${value}`, { item_code: value });
   return { id: r.rows[0].id, itemCode: r.rows[0].item_code, name: r.rows[0].name };
 }
 export async function accountOrDefault(
@@ -79,13 +76,11 @@ export async function accountOrDefault(
   const value = stockStr(ref);
   if (value) return (await findAccount(client, tenantId, companyId, value)).id;
   if (fallback) return fallback;
-  throw new KernelError("VALIDATION",
-    `Chưa cấu hình tài khoản mặc định: ${label}`, { account: label });
+  throw new KernelError("VALIDATION", `Chưa cấu hình tài khoản mặc định: ${label}`, { account: label });
 }
 export function postingDatetimeOf(doc: DocumentRecord): string {
   const date = stockStr(doc.data["posting_date"]);
-  if (!date) throw new KernelError("VALIDATION", "Thiếu ngày ghi sổ",
-    { posting_date: "Bắt buộc" });
+  if (!date) throw new KernelError("VALIDATION", "Thiếu ngày ghi sổ", { posting_date: "Bắt buộc" });
   const time = stockStr(doc.data["posting_time"]) ?? "12:00";
   return `${date}T${time.length === 5 ? `${time}:00` : time}+07:00`;
 }
@@ -124,24 +119,19 @@ export async function cancelStockVoucher(
       ...(entry.stockAccountId ? { stockAccountId: entry.stockAccountId } : {}),
       remarks: `Đảo chứng từ kho ${voucherId} khi hủy`,
     }, { syncLimit: Number.MAX_SAFE_INTEGER });
+    await restoreSerialsOnCancel(client, tenantId, entry);
   }
 }
 
-interface LineResult { row: ChildRow; amount: Decimal; valuationRate: string }
+type LineResult = { row: ChildRow; amount: Decimal; valuationRate: string };
 async function postLine(
   client: PoolClient, doc: DocumentRecord, company: StockCompany,
-  input: StockRepostInput, forceSync = false,
-): Promise<{ amount: Decimal; valuationRate: string; reposting: boolean }> {
+  input: DetailedMovementInput, forceSync = false,
+) {
   // Transfer/manufacture cần giá vốn chân xuất ngay để định giá chân nhập:
   // ghi đồng bộ kể cả khi >500 entry (giới hạn ghi ở STATE), receipt/issue xếp job.
-  const result = await postStockWithRepost(client, doc.tenantId, input,
-    forceSync ? { syncLimit: Number.MAX_SAFE_INTEGER } : undefined);
-  if (result.status === "reposting") {
-    return { amount: new Decimal(0), valuationRate: "0", reposting: true };
-  }
   void company;
-  return { amount: new Decimal(result.entry.stockValueDifference).abs(),
-    valuationRate: result.entry.valuationRate, reposting: false };
+  return postStockDetailed(client, doc.tenantId, { ...input, forceSync });
 }
 
 async function submitStockEntry(
@@ -151,8 +141,7 @@ async function submitStockEntry(
   const company = await resolveStockCompany(client, tenantId, doc.data["company"]);
   const type = stockStr(doc.data["stock_entry_type"]) ?? "";
   const lines = await listChildren(client, tenantId, doc.id, "items");
-  if (lines.length === 0) throw new KernelError("VALIDATION",
-    "Phiếu kho chưa có dòng hàng", { items: "Bắt buộc" });
+  if (lines.length === 0) throw new KernelError("VALIDATION", "Phiếu kho chưa có dòng hàng", { items: "Bắt buộc" });
   const stockAccount = await accountOrDefault(client, tenantId, company.id,
     undefined, company.stock, "Hàng tồn kho (Stock In Hand)");
   const datetime = postingDatetimeOf(doc);
@@ -164,15 +153,15 @@ async function submitStockEntry(
   const base = async (row: ChildRow) => {
     const item = await resolveItemRef(client, tenantId, row.data["item_code"]);
     const qty = stockDecField(row.data, "qty");
-    if (qty.lte(0)) throw new KernelError("VALIDATION",
-      "Số lượng dòng hàng phải lớn hơn 0", { qty: qty.toString() });
+    if (qty.lte(0)) throw new KernelError("VALIDATION", "Số lượng dòng hàng phải lớn hơn 0", { qty: qty.toString() });
     return { item, qty };
   };
   const counterOf = (row: ChildRow, fallback: string | null, label: string) =>
     accountOrDefault(client, tenantId, company.id,
       row.data["expense_account"], fallback, label);
   const movement = (row: ChildRow, itemId: string, warehouseId: string,
-    actualQty: Decimal, counter: string, rate?: string): StockRepostInput => ({
+    actualQty: Decimal, counter: string, rate?: string,
+    purpose?: StockPurpose): DetailedMovementInput => ({
       companyId: company.id, itemId, warehouseId,
       actualQty: actualQty.toString(),
       ...(rate !== undefined
@@ -180,7 +169,11 @@ async function submitStockEntry(
       postingDatetime: datetime, postingDate: date,
       voucherType: "Stock Entry", voucherId: doc.name, voucherLineId: row.id,
       ...(typeof row.data["batch_no"] === "string" && row.data["batch_no"]
-        ? { batchId: row.data["batch_no"] } : {}),
+        ? { batchNo: row.data["batch_no"] } : {}),
+      serialNos: parseSerialNos(row.data["serial_no"]),
+      ...(typeof row.data["expiry_date"] === "string" && row.data["expiry_date"]
+        ? { expiryDate: row.data["expiry_date"] } : {}),
+      ...(purpose ? { purpose } : {}),
       counterAccountId: counter, stockAccountId: stockAccount,
       remarks: `${type} ${doc.name}`,
     });
@@ -189,8 +182,7 @@ async function submitStockEntry(
     const consumed = lines.filter((r) => r.data["is_finished_item"] !== true);
     const finished = lines.filter((r) => r.data["is_finished_item"] === true);
     if (consumed.length === 0 || finished.length === 0) {
-      throw new KernelError("VALIDATION",
-        "Manufacture cần dòng nguyên liệu và dòng thành phẩm (is_finished_item)",
+      throw new KernelError("VALIDATION", "Manufacture cần dòng nguyên liệu và dòng thành phẩm (is_finished_item)",
         { items: "Thiếu nguyên liệu/thành phẩm" });
     }
     let consumedCost = new Decimal(0);
@@ -225,8 +217,7 @@ async function submitStockEntry(
       const { item, qty } = await base(row);
       if (type === "Material Receipt") {
         const rate = stockDecField(row.data, "basic_rate");
-        if (rate.lte(0)) throw new KernelError("VALIDATION",
-          "Nhập kho phải có đơn giá nhập lớn hơn 0", { basic_rate: "Bắt buộc" });
+        if (rate.lte(0)) throw new KernelError("VALIDATION", "Nhập kho phải có đơn giá nhập lớn hơn 0", { basic_rate: "Bắt buộc" });
         const wh = await resolveWarehouseRef(client, tenantId, company.id,
           row.data["target_warehouse"] ?? doc.data["to_warehouse"], "Kho nhập");
         const counter = await counterOf(row, company.adjustment, "Điều chỉnh kho");
@@ -249,21 +240,32 @@ async function submitStockEntry(
           row.data["source_warehouse"] ?? doc.data["from_warehouse"], "Kho xuất");
         const target = await resolveWarehouseRef(client, tenantId, company.id,
           row.data["target_warehouse"] ?? doc.data["to_warehouse"], "Kho nhập");
-        if (source.id === target.id) throw new KernelError("VALIDATION",
-          "Chuyển kho cần kho xuất và kho nhập khác nhau",
+        if (source.id === target.id) throw new KernelError("VALIDATION", "Chuyển kho cần kho xuất và kho nhập khác nhau",
           { target_warehouse: "Trùng kho xuất" });
         // Đối ứng = TK kho: GL ròng 0 trong cùng công ty, tổng giá trị giữ nguyên.
         const out = await postLine(client, doc, company,
-          movement(row, item.id, source.id, qty.negated(), stockAccount), true);
+          movement(row, item.id, source.id, qty.negated(), stockAccount,
+            undefined, "transfer-out"), true);
         const unit = qty.isZero() ? "0" : out.amount.div(qty).toString();
-        const into = await postLine(client, doc, company,
-          movement(row, item.id, target.id, qty, stockAccount, unit), true);
-        reposting = reposting || out.reposting || into.reposting;
+        let intoReposting = false;
+        // Chân nhập soi gương từng phân bổ lô/serial của chân xuất.
+        for (const outEntry of out.entries) {
+          const outQty = new Decimal(outEntry.actualQty).abs();
+          const legUnit = outQty.isZero() ? unit
+            : new Decimal(outEntry.stockValueDifference).abs().div(outQty).toString();
+          const into = await postLine(client, doc, company, {
+            ...movement(row, item.id, target.id, outQty, stockAccount,
+              legUnit, "transfer-in"),
+            ...(outEntry.batchId ? { batchNo: outEntry.batchId } : {}),
+            serialNos: outEntry.serialIds,
+          }, true);
+          intoReposting = intoReposting || into.reposting;
+        }
+        reposting = reposting || out.reposting || intoReposting;
         total = total.plus(out.amount);
         results.push({ row, amount: out.amount, valuationRate: unit });
       } else {
-        throw new KernelError("VALIDATION",
-          `Loại phiếu kho không hợp lệ: ${type}`, { stock_entry_type: type });
+        throw new KernelError("VALIDATION", `Loại phiếu kho không hợp lệ: ${type}`, { stock_entry_type: type });
       }
     }
   }
@@ -280,14 +282,12 @@ async function submitStockEntry(
   await emitOutbox(client, tenantId, "stock_entry.submitted", {
     name: doc.name, type, totalAmount: total.toString(), reposting });
 }
-
 /** Controller Stock Entry: receipt/issue/transfer/manufacture + GL (§4.7). */
 export function registerStockEntryHooks(): void {
   registerHooks("Stock Entry", {
     validate: async (doc, client) => {
       await resolveStockCompany(client, doc.tenantId, doc.data["company"]);
-      if (!stockStr(doc.data["posting_date"])) throw new KernelError("VALIDATION",
-        "Thiếu ngày ghi sổ", { posting_date: "Bắt buộc" });
+      if (!stockStr(doc.data["posting_date"])) throw new KernelError("VALIDATION", "Thiếu ngày ghi sổ", { posting_date: "Bắt buộc" });
     },
     onSubmit: submitStockEntry,
     onCancel: async (doc, client) => {

@@ -48,3 +48,4 @@ export * from "./stock-gl.js";
 export * from "./stock-repost-jobs.js";
 export * from "./stock-entry.js";
 export * from "./stock-receipt-delivery.js";
+export * from "./stock-batch.js";
