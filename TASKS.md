@@ -90,7 +90,7 @@ M5-X2 DONE | Payment Request + tạo Payment Entry từ yêu cầu | M5-T03 | §
 M5-X3 DONE | UI phân bổ autocomplete đối tác/tài khoản + property phân bổ 1000 mẫu | M5-T08 | §9 K2/K3 | E2E chọn đối tác từ gợi ý; property 1000 mẫu
 
 ## M6: Kho
-M6-T01 | Warehouse (ltree), Bin, SLE schema | M4-T03 | §4.7 | RLS + constraint
+M6-T01 DONE | Warehouse (ltree), Bin, SLE schema | M4-T03 | §4.7 | RLS + constraint
 M6-T02 | Valuation core: moving average + FIFO (hàm thuần) | M0 | §4.7 | T-STK-1, T-STK-2; property: Σ layer value = stock_value
 M6-T03 | postStock() + advisory lock + chặn tồn âm | T01,T02 | §4.7 | 2 luồng đồng thời xuất cùng item không làm tồn âm
 M6-T04 | Repost backdated (§4.7 bước 1-5) | T03 | §4.7 | T-STK-3; property: repost(random insert order) = tính tuần tự theo thời gian

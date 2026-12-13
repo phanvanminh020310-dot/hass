@@ -41,3 +41,4 @@ export * from "./payment-aging.js";
 export * from "./bank.js";
 export * from "./bank-statement.js";
 export * from "./payment-request.js";
+export * from "./warehouse.js";

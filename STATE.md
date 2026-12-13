@@ -479,3 +479,17 @@
 - Rủi ro/giới hạn: outstanding theo hóa đơn (chưa theo từng đợt payment schedule); phân bổ yêu cầu cùng tiền tệ hóa đơn/thanh toán; aging as-of dựa posting_date ledger (hóa đơn hủy sau as-of vẫn tính theo ledger tại ngày đó); gợi ý ngân hàng chỉ khớp số tiền chính xác; PE form party là Data (màn phân bổ đã autocomplete); chưa có UI ngân hàng/sao kê (API có).
 - Câu hỏi mở (P10, không chặn): các mục P2 trên có làm ở M9/M10 không; chính sách xóa nợ cần phê duyệt theo ngưỡng không.
 - Task tiếp theo: M6-T01 (phiên sau theo ADR-006, phiên này dừng đúng chỉ thị).
+
+## Kế hoạch M6-T01 (chặng 1 M6: T01–T03)
+- Migration 0029_stock.sql: warehouse (ltree, company, name/code unique theo tenant+company, is_group, disabled),
+  stock_ledger_entry §4.7 append-only (trigger chặn UPDATE/DELETE, creation_seq sequence, reverses_entry_id,
+  batch_id/serial_ids), bin unique (tenant,item,warehouse), stock_layer FIFO (receipt_ledger_id, seq thứ tự),
+  item.allow_negative_stock (valuation_method đã có từ 0020); RLS force + policy tenant mọi bảng mới.
+- Số lượng/giá/giá trị kho dùng numeric không giới hạn precision để không cắt Decimal (khác tiền 18,4).
+- db/warehouse.ts: createWarehouse/listWarehouses/getWarehouse theo mẫu accounts/items; items.ts thêm allowNegativeStock.
+- Test stock-schema.test.ts (Postgres thật): cây ltree, RLS chéo tenant, SLE không sửa/xóa, bin unique, CHECK.
+- M6-T01 DONE: migration 0029 (warehouse ltree ALL.KHO_CHINH, SLE append-only trigger + creation_seq,
+  bin unique tenant/item/warehouse, stock_layer FIFO seq+receipt unique, item.allow_negative_stock,
+  RLS force 4 bảng). Test stock-schema 4/4 (RLS chéo tenant 0 dòng + ghi chéo chặn, UPDATE/DELETE SLE chặn,
+  bin/layer/warehouse constraint). Verify exit 0, 28/28 tasks, db 100 tests. Checklist §8: ĐẠT
+  (UI/docstatus/đồng thời không thuộc task schema; đồng thời ở T03, property ở T02).
