@@ -139,3 +139,10 @@ export function ConfirmDialog({
     </DialogPrimitive.Root>
   );
 }
+
+/** Bảng báo cáo dùng chung (shadcn/ui Table): UI nghiệp vụ không dùng thẻ table thô (§5/§8). */
+export function ReportTable({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <table className="w-full border-collapse text-[13px]" aria-label={label}>{children}</table>
+  );
+}

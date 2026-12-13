@@ -294,3 +294,10 @@
 - db/reports.ts: generalLedger (lọc company/khoảng ngày/tài khoản/cost center/dimension/party, số dư lũy kế theo tài khoản), trialBalance (đầu kỳ/phát sinh/cuối kỳ từ projection, đối chiếu tổng GL).
 - API GET /api/accounting/reports/general-ledger|trial-balance. Test: TB tổng Nợ=tổng Có, GL khớp projection, lọc dimension/cost center.
 - M3-T08 DONE: generalLedger (lũy kế server, lọc account/cost center/dimension/party) + trialBalance từ projection đối chiếu GL (glCheck). TB theo kỳ tháng của projection. Test 2/2, verify 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M3-T09
+- Nav nhóm Kế toán: Bút toán (DocForm/ChildGrid động), Sơ đồ tài khoản, Sổ cái, Cân đối phát sinh; slug journal-entry.
+- features/accounting: coa-page (cây thụt lề, thêm tài khoản, áp template), reports-page (GL/TB, chọn công ty/kỳ, 4 trạng thái, tiền vi-VN hiển thị từ chuỗi server).
+- E2E: kế toán tạo JE → ghi sổ → xem GL → hủy → TB cân.
+- M3-T09 DONE: nav Kế toán (Bút toán/COA/Sổ cái/Cân đối), COA tree + thêm tài khoản + áp mẫu, GL/TB 4 trạng thái tiền vi-VN từ chuỗi server, ReportTable trong packages/ui (0 raw input/button/table), slug journal-entry, sửa lỗi tạo chứng từ không gửi dòng con (API+UI). E2E accounting xanh (tạo JE→ghi sổ→GL→TB khớp→hủy→TB khớp), verify 28/28, e2e 14/14. Checklist §8: ĐẠT.
+- Môi trường: sau restart VM pnpm mất (cài lại ~/.local/bin, PATH cần export) và quyền embedded PG mất (chạy scripts/fix-pg-perms.sh).

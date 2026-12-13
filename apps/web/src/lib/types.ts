@@ -16,4 +16,9 @@ export interface MetaResponse {
 }
 export const SLUG_TO_DOCTYPE: Record<string, string> = {
   task: "Task", customer: "Customer", item: "Item", asset: "Asset",
+  "journal-entry": "Journal Entry",
 };
+export function slugForDoctype(doctype: string): string {
+  const entry = Object.entries(SLUG_TO_DOCTYPE).find(([, v]) => v === doctype);
+  return entry ? entry[0] : doctype.toLowerCase().replaceAll(" ", "-");
+}

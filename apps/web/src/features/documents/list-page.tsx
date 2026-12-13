@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
 import { useMemo, useState } from "react";
 import { apiFetch, ApiClientError } from "../../lib/api";
-import type { DocRecord, MetaResponse } from "../../lib/types";
+import { slugForDoctype, type DocRecord, type MetaResponse } from "../../lib/types";
 
 export function ListPage({ doctype }: { doctype: string }) {
   const router = useRouter();
@@ -99,7 +99,7 @@ export function ListPage({ doctype }: { doctype: string }) {
               ))}
             </div>
             {canCreate?.can_create && (
-              <Button size="sm" onClick={() => router.push(`/app/${doctype.toLowerCase()}/new`)}>
+              <Button size="sm" onClick={() => router.push(`/app/${slugForDoctype(doctype)}/new`)}>
                 <Plus className="size-3.5" /> Tạo mới
               </Button>
             )}
@@ -224,7 +224,7 @@ export function ListPage({ doctype }: { doctype: string }) {
               </h2>
               <div className="space-y-2">
                 {rows.filter((r) => r.data["status"] === status).map((row) => (
-                  <button key={row.id} type="button" onClick={() => router.push(`/app/${doctype.toLowerCase()}/${row.id}`)}
+                  <button key={row.id} type="button" onClick={() => router.push(`/app/${slugForDoctype(doctype)}/${row.id}`)}
                     className="block w-full rounded-lg border border-border bg-background p-3 text-left transition-colors duration-100 hover:bg-accent-soft/50">
                     <span className="block font-medium">{String(row.data["title"] ?? row.name)}</span>
                     <span className="font-mono text-[11px] text-muted-foreground">{row.name}</span>
@@ -237,7 +237,7 @@ export function ListPage({ doctype }: { doctype: string }) {
       ) : view === "calendar" ? (
         <div className="space-y-1 px-4 py-3" aria-label="Lịch theo hạn">
           {[...rows].sort((a, b) => String(a.data["due_date"] ?? "9999").localeCompare(String(b.data["due_date"] ?? "9999"))).map((row) => (
-            <button key={row.id} type="button" onClick={() => router.push(`/app/${doctype.toLowerCase()}/${row.id}`)}
+            <button key={row.id} type="button" onClick={() => router.push(`/app/${slugForDoctype(doctype)}/${row.id}`)}
               className="flex h-9 w-full items-center gap-3 rounded-md px-3 text-left transition-colors duration-100 hover:bg-surface-subtle">
               <span className="w-28 font-mono text-[12px] text-muted-foreground">{String(row.data["due_date"] ?? "Chưa có hạn")}</span>
               <span className="font-medium">{String(row.data["title"] ?? row.name)}</span>
@@ -256,11 +256,11 @@ export function ListPage({ doctype }: { doctype: string }) {
         {...(list.isError ? { error: (list.error as ApiClientError).message, onRetry: () => void list.refetch() } : {})}
         selected={selected}
         onSelectedChange={setSelected}
-        onOpen={(row) => router.push(`/app/${doctype.toLowerCase()}/${row.id}`)}
+        onOpen={(row) => router.push(`/app/${slugForDoctype(doctype)}/${row.id}`)}
         onPeek={(row) => setPeek(row)}
         emptyAction={
           canCreate?.can_create ? (
-            <Button size="sm" onClick={() => router.push(`/app/${doctype.toLowerCase()}/new`)}>Tạo mới</Button>
+            <Button size="sm" onClick={() => router.push(`/app/${slugForDoctype(doctype)}/new`)}>Tạo mới</Button>
           ) : undefined
         }
       />
@@ -271,7 +271,7 @@ export function ListPage({ doctype }: { doctype: string }) {
         onClose={() => setPeek(null)}
         footer={
           peek ? (
-            <Button size="sm" onClick={() => router.push(`/app/${doctype.toLowerCase()}/${peek.id}`)}>
+            <Button size="sm" onClick={() => router.push(`/app/${slugForDoctype(doctype)}/${peek.id}`)}>
               Mở đầy đủ
             </Button>
           ) : undefined

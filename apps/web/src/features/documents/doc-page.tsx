@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { apiFetch, ApiClientError } from "../../lib/api";
-import type { DocRecord, MetaResponse } from "../../lib/types";
+import { slugForDoctype, type DocRecord, type MetaResponse } from "../../lib/types";
 import { ActionBar } from "./action-bar";
 import { ChildGridSection } from "./child-grid-section";
 import { LinkField } from "./link-field";
@@ -15,7 +15,7 @@ export function DocPage({ doctype, id }: { doctype: string; id: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const isNew = id === "new";
-  const slug = doctype.toLowerCase();
+  const slug = slugForDoctype(doctype);
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [children, setChildren] = useState<Record<string, Record<string, unknown>[]>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -64,7 +64,7 @@ export function DocPage({ doctype, id }: { doctype: string; id: string }) {
       if (isNew) {
         return apiFetch<DocRecord>(`/api/${encodeURIComponent(doctype)}`, {
           method: "POST",
-          body: JSON.stringify({ data: values }),
+          body: JSON.stringify({ data: values, children }),
         });
       }
       return apiFetch<DocRecord>(`/api/${encodeURIComponent(doctype)}/${id}`, {

@@ -58,7 +58,10 @@ function rethrowKernel(error: unknown): never {
   throw error;
 }
 
-const dataBody = z.object({ data: z.record(z.string(), z.unknown()) });
+const dataBody = z.object({
+  data: z.record(z.string(), z.unknown()),
+  children: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))).optional(),
+});
 const saveBody = z.object({
   data: z.record(z.string(), z.unknown()),
   version: z.number().int(),
@@ -66,6 +69,25 @@ const saveBody = z.object({
 });
 
 /** API chứng từ động theo metadata (M2): list/CRUD/lifecycle/collab, quyền ở server (§4.4). */
+/** Đồng bộ dòng con, server tính thành tiền amount = qty × rate (P1/P3). */
+async function syncChildrenWithTotals(
+  client: Parameters<typeof syncChildren>[0], tenantId: string, docId: string,
+  children: Record<string, Record<string, unknown>[]>,
+): Promise<void> {
+  for (const [fieldname, rows] of Object.entries(children)) {
+    const computed: Record<string, unknown>[] = rows.map((r) => {
+      const qty = typeof r["qty"] === "string" ? r["qty"] : "";
+      const rate = typeof r["rate"] === "string" ? r["rate"] : "";
+      const amount = /^-?\d+(\.\d+)?$/.test(qty) && /^-?\d+(\.\d+)?$/.test(rate)
+        ? new Decimal(qty).times(rate).toString()
+        : String(r["amount"] ?? "");
+      return { ...r, amount };
+    });
+    await syncChildren(client, tenantId, docId, fieldname,
+      computed.map((r) => ({ ...(typeof r["id"] === "string" ? { id: r["id"] } : {}), data: r })));
+  }
+}
+
 export function registerDocumentRoutes(app: FastifyInstance, deps: Deps): void {
   const pre = { preHandler: deps.requireAuth };
 
@@ -138,8 +160,11 @@ export function registerDocumentRoutes(app: FastifyInstance, deps: Deps): void {
     guard(auth, def, null, "create");
     const body = dataBody.parse(request.body);
     try {
-      const doc = await withTenant(poolOf(deps), auth.tenantId, (client) =>
-        createDocument(client, auth.tenantId, def, body.data, auth.userId));
+      const doc = await withTenant(poolOf(deps), auth.tenantId, async (client) => {
+        const created = await createDocument(client, auth.tenantId, def, body.data, auth.userId);
+        await syncChildrenWithTotals(client, auth.tenantId, created.id, body.children ?? {});
+        return created;
+      });
       return reply.status(201).send({ ok: true, data: present(auth, def, doc), meta: {} });
     } catch (error) {
       rethrowKernel(error);
