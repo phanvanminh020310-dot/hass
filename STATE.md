@@ -200,3 +200,7 @@
 - API chứng từ động (meta/list/CRUD/lifecycle/collab/link) + login/workspace; DocType kernel Task; seed mẫu dev.
 - packages/ui DataList + primitives; web ListPage chip filter/Display/nhóm/keyset, nuqs giữ URL; harness E2E Postgres+API thật.
 - M2-T03 DONE: DataList nhóm/chip/Display/compact/keyset, 4 trạng thái; API động + login; e2e dữ liệu thật 5/5. Checklist §8: ĐẠT.
+
+## Kế hoạch M2-T04
+- packages/ui PeekPanel trượt 220ms, Esc, focus trap; ListPage Space mở peek dữ liệu thật, Enter mở trang.
+- M2-T04 DONE: PeekPanel 220ms/Esc/focus trap; e2e Space/Esc/Enter 6/6. Checklist §8: ĐẠT.

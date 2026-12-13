@@ -1,5 +1,5 @@
 "use client";
-import { Button, DataList, ErrorState, Input, PageHeader, Select, type ListRow } from "@hass/ui";
+import { Button, DataList, ErrorState, Input, PageHeader, PeekPanel, Select, StatusDot, type ListRow } from "@hass/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Plus, SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 import { apiFetch, ApiClientError } from "../../lib/api";
 import type { DocRecord, MetaResponse } from "../../lib/types";
 
-export function ListPage({ doctype, onPeek }: { doctype: string; onPeek?: (row: ListRow) => void }) {
+export function ListPage({ doctype }: { doctype: string }) {
   const router = useRouter();
   const [search, setSearch] = useQueryState("q", parseAsString.withDefault(""));
   const [groupBy, setGroupBy] = useQueryState("group", parseAsString.withDefault("status"));
@@ -17,6 +17,7 @@ export function ListPage({ doctype, onPeek }: { doctype: string; onPeek?: (row: 
   const [statusFilter, setStatusFilter] = useQueryState("status", parseAsString.withDefault(""));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [showDisplay, setShowDisplay] = useState(false);
+  const [peek, setPeek] = useState<ListRow | null>(null);
 
   const meta = useQuery({
     queryKey: ["meta", doctype],
@@ -146,13 +147,39 @@ export function ListPage({ doctype, onPeek }: { doctype: string; onPeek?: (row: 
         selected={selected}
         onSelectedChange={setSelected}
         onOpen={(row) => router.push(`/app/${doctype.toLowerCase()}/${row.id}`)}
-        onPeek={(row) => onPeek?.(row)}
+        onPeek={(row) => setPeek(row)}
         emptyAction={
           canCreate?.can_create ? (
             <Button size="sm" onClick={() => router.push(`/app/${doctype.toLowerCase()}/new`)}>Tạo mới</Button>
           ) : undefined
         }
       />
+      <PeekPanel
+        open={!!peek}
+        title={peek ? String(peek.data["title"] ?? peek.name) : ""}
+        onClose={() => setPeek(null)}
+        footer={
+          peek ? (
+            <Button size="sm" onClick={() => router.push(`/app/${doctype.toLowerCase()}/${peek.id}`)}>
+              Mở đầy đủ
+            </Button>
+          ) : undefined
+        }
+      >
+        {peek && (
+          <dl className="space-y-3">
+            <div className="flex justify-between"><dt className="text-muted-foreground">Mã</dt><dd className="font-mono">{peek.name}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted-foreground">Vòng đời</dt>
+              <dd><StatusDot status={peek.docstatus === 1 ? "submitted" : peek.docstatus === 2 ? "cancelled" : "draft"} /></dd></div>
+            {(meta.data?.columns ?? []).map((c) => (
+              <div key={c.fieldname} className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">{c.label}</dt>
+                <dd className="text-right">{String(peek.data[c.fieldname] ?? "—")}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </PeekPanel>
       {list.hasNextPage && (
         <div className="flex justify-center py-3">
           <Button variant="outline" size="sm" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
