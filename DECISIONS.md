@@ -24,3 +24,6 @@ hỗ trợ HS256 cho auth stub M0; M10-T01 sẽ nâng cấp auth đầy đủ).
 ## ADR-004 (M0-T05): phụ thuộc chuẩn của shadcn/ui
 shadcn/ui (§2) yêu cầu: class-variance-authority, clsx, tailwind-merge, @radix-ui/react-slot,
 tailwindcss-animate, postcss, autoprefixer, @types/react, @types/react-dom. Chấp nhận như một phần của shadcn/ui.
+
+## ADR-005 (M0-X1): `zod-to-json-schema`
+§2 yêu cầu OpenAPI sinh từ Zod; dùng zod-to-json-schema để chuyển Zod schema thành JSON Schema trong tài liệu OpenAPI.

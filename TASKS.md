@@ -125,3 +125,7 @@ M10-T05 | Quan sát: OpenTelemetry, audit đăng nhập, healthcheck, backup/res
 M10-T06 | Localization VN: mẫu COA cấu hình, định dạng, hóa đơn điện tử hook [CẦN KẾ TOÁN XÁC NHẬN] | M3,M4 | |
 M10-T07 | Tải & hiệu năng: kịch bản k6 1M GL entry, 100 user | all | | p95 list < 300ms, post voucher < 200ms
 M10-T08 | Bảo mật: rà RLS, quyền, OWASP checklist, test fuzz API | all | |
+
+## Task bổ sung từ kiểm toán M0 (§9)
+M0-X1 DONE | OpenAPI sinh từ Zod cho API khung (GET /openapi.json) | M0-T04 | §2 | test: /openapi.json chứa /health và /me, schema envelope
+M0-X2 DONE | README + .env.example hướng dẫn chạy dev/verify/ci | M0 | §2 | file tồn tại, lệnh khớp package.json

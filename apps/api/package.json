@@ -23,7 +23,8 @@
     "fastify": "^5.2.0",
     "zod": "^3.24.1",
     "jose": "^5.9.6",
-    "@hass/db": "workspace:*"
+    "@hass/db": "workspace:*",
+    "zod-to-json-schema": "^3.24.1"
   },
   "devDependencies": {
     "tsx": "^4.19.2"

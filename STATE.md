@@ -54,3 +54,19 @@
 - packages/db/seed/dev.ts: seedDev(pool) tạo 1 tenant, 2 company, 3 site, user theo vai trò (System Manager/Accountant/Sales User/Stock User), idempotent theo khóa tự nhiên.
 - cli-seed.ts cho `pnpm db:seed:dev` (DATABASE_URL). Test: chạy seed 2 lần, đếm không đổi.
 - M0-T07 DONE: seedDev 1 tenant/2 company/3 site/4 user theo vai trò, idempotent (test chạy 2 lần đếm không đổi), CLI db:seed:dev. CI xanh. Checklist §8: ĐẠT.
+
+## Báo cáo kiểm toán milestone M0 (§9) — 13/12/2026
+- Đã làm: M0-T01..T07 DONE + M0-X1 (OpenAPI từ Zod) + M0-X2 (README/.env.example) từ kiểm toán.
+  Monorepo pnpm+Turbo; testkit Postgres thật (embedded/Testcontainers/DATABASE_URL);
+  Drizzle+migration+RLS force với test cô lập tenant; API Fastify envelope/error/JWT;
+  Next.js 15+shadcn/ui token Linear; ci.sh; seed dev idempotent.
+- K1 parity nền tảng: CÓ monorepo/RLS/envelope/auth stub/seed/CI/e2e smoke.
+  THIẾU (đúng lộ trình, sang M1+): metadata DocType, lifecycle, naming, phân quyền sâu, audit, workflow.
+- K2 giao diện: mới có trang trống đúng token; chưa có AppShell/DataList/DocForm (M2). Điểm sơ sài: trang chủ chỉ là màn xác nhận nền tảng.
+- K3 thuật toán: M0 chưa có invariant nghiệp vụ; RLS đã có test cô lập + ghi chéo bị chặn.
+- Chưa làm/rủi ro: máy vòng lặp không Docker (đã có ADR-001, CI có Docker dùng Testcontainers);
+  `pnpm add` lỗi EPERM trên FS này nên phải khai báo dep + reinstall (đã ghi ở trên);
+  auth mới là stub JWT HS256 (M10-T01 nâng cấp); OpenAPI mới phủ /health,/me.
+- Quyết định cần người: duyệt M0 để sang M1 (Kernel).
+- Kết quả cuối: `bash scripts/ci.sh` xanh (pnpm verify 28/28 tasks + Playwright e2e 1/1).
+- DỪNG chờ người duyệt milestone theo §7.

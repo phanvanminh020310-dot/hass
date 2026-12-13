@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { jwtVerify } from "jose";
 import { z } from "zod";
 import { ApiError } from "./errors.js";
+import { openApiDocument } from "./openapi.js";
 
 export interface AuthContext {
   userId: string;
@@ -75,6 +76,8 @@ export function buildApp(options: AppOptions): FastifyInstance {
       throw new ApiError("UNAUTHORIZED", "Token không hợp lệ hoặc đã hết hạn");
     }
   }
+
+  app.get("/openapi.json", async () => openApiDocument());
 
   app.get("/health", async () => ({ ok: true, data: { status: "ok" }, meta: {} }));
 

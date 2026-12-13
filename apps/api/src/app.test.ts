@@ -54,3 +54,15 @@ describe("API khung", () => {
     await app.close();
   });
 });
+
+describe("OpenAPI", () => {
+  it("GET /openapi.json chứa /health và /me", async () => {
+    const app = buildApp({ jwtSecret: "test-secret" });
+    const res = await app.inject({ method: "GET", url: "/openapi.json" });
+    expect(res.statusCode).toBe(200);
+    const doc = res.json();
+    expect(doc.openapi).toBe("3.1.0");
+    expect(Object.keys(doc.paths)).toEqual(expect.arrayContaining(["/health", "/me"]));
+    await app.close();
+  });
+});
