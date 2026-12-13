@@ -214,3 +214,8 @@
 - ChildGrid sửa tại chỗ/Tab/Enter/dán TSV/ảo hóa >100 dòng; server tính amount dòng + tổng cột (decimal.js, P1/P3).
 - E2E dán 200 dòng, điều hướng bàn phím, tổng cột từ server.
 - M2-T06 DONE: ChildGrid dán TSV 200 dòng/ảo hóa/Enter thêm dòng; tổng cột server 400000 khớp; e2e xanh. Checklist §8: ĐẠT.
+
+## Kế hoạch M2-T07
+- LinkField autocomplete có quyền (API /api/link), ConfirmDialog, ActionBar theo permissions+docstatus từ API.
+- E2E: chọn Công ty từ gợi ý; Stock User không thấy Tạo mới/Ghi sổ.
+- M2-T07 DONE: Link autocomplete có quyền, ConfirmDialog, ActionBar theo permissions; e2e vai trò Stock User xanh. Checklist §8: ĐẠT.
