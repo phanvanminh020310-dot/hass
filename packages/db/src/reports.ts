@@ -11,6 +11,7 @@ export interface GLReportRow {
 export interface GLFilter {
   companyId: string; fromDate?: string; toDate?: string; accountId?: string;
   costCenterId?: string; partyId?: string; dimension?: { name: string; value: string };
+  financeBook?: string;
   limit?: number;
 }
 /** Sổ cái chi tiết: số dư lũy kế theo tài khoản tính ở server (P1), tiền chuỗi decimal (P3). */
@@ -33,12 +34,13 @@ export async function generalLedger(client: PoolClient, tenantId: string, filter
        AND ($6::uuid IS NULL OR g.cost_center_id = $6)
        AND ($7::text IS NULL OR g.party_id = $7)
        AND ($8::text IS NULL OR g.dimensions->>$8 = $9)
+       AND ($10::text IS NULL OR g.finance_book = $10)
      ORDER BY a.path, g.posting_date, g.created_at, g.id
-     LIMIT $10`,
+     LIMIT $11`,
     [tenantId, filter.companyId, filter.fromDate ?? null, filter.toDate ?? null,
      filter.accountId ?? null, filter.costCenterId ?? null, filter.partyId ?? null,
      filter.dimension?.name ?? null, filter.dimension?.value ?? null,
-     Math.min(filter.limit ?? 500, 2000)]);
+     filter.financeBook ?? null, Math.min(filter.limit ?? 500, 2000)]);
   const balances = new Map<string, Decimal>();
   // Số dư đầu kỳ cho tài khoản được lọc để lũy kế đúng khi xem từ giữa kỳ.
   if (filter.fromDate) {

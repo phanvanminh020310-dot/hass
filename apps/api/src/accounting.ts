@@ -184,6 +184,7 @@ export function registerAccountingRoutes(app: FastifyInstance, deps: AccountingD
       ...(q["accountId"] ? { accountId: q["accountId"] } : {}),
       ...(q["costCenterId"] ? { costCenterId: q["costCenterId"] } : {}),
       ...(q["partyId"] ? { partyId: q["partyId"] } : {}),
+      ...(q["financeBook"] ? { financeBook: q["financeBook"] } : {}),
       ...(q["dimensionName"] && q["dimensionValue"]
         ? { dimension: { name: q["dimensionName"], value: q["dimensionValue"] } } : {}),
     })));

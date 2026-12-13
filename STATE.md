@@ -301,3 +301,13 @@
 - E2E: kế toán tạo JE → ghi sổ → xem GL → hủy → TB cân.
 - M3-T09 DONE: nav Kế toán (Bút toán/COA/Sổ cái/Cân đối), COA tree + thêm tài khoản + áp mẫu, GL/TB 4 trạng thái tiền vi-VN từ chuỗi server, ReportTable trong packages/ui (0 raw input/button/table), slug journal-entry, sửa lỗi tạo chứng từ không gửi dòng con (API+UI). E2E accounting xanh (tạo JE→ghi sổ→GL→TB khớp→hủy→TB khớp), verify 28/28, e2e 14/14. Checklist §8: ĐẠT.
 - Môi trường: sau restart VM pnpm mất (cài lại ~/.local/bin, PATH cần export) và quyền embedded PG mất (chạy scripts/fix-pg-perms.sh).
+
+## Kiểm toán M3 (§9) — parity ERPNext
+- Opening entry: CÓ MỘT PHẦN (voucher_type + is_opening + TK 4990), chưa test đầu-cuối → M3-X1 (P1).
+- Multi-currency JE: CÓ MỘT PHẦN (quy đổi + lưu nguyên tệ; chênh lệch tỷ giá thuộc M5-T05), chưa test → M3-X1.
+- Finance book: CÓ MỘT PHẦN (cột + trường JE; báo cáo chưa lọc) → M3-X2 (P1).
+- Budget: THIẾU → M3-X3 (P2, làm theo ADR-006).
+- Period closing voucher: THIẾU → M3-X4 (P1).
+- K2 màn hình chính: JE dùng lưới mã tài khoản gõ tay (sơ sài) → M3-X5; COA chưa sửa/di chuyển trên UI (API có move) ghi nhận giới hạn; GL chưa lọc tài khoản trên UI (API có); TB theo kỳ tháng.
+- K3 property: GL invariant 1000 voucher seed 42 đã có (gl.test.ts), projection=reconcile, TB=GL.
+- M3-X1/X2 DONE: Opening Entry is_opening + 4990, JE đa tiền tệ 100 USD×26.000=2.600.000 lưu nguyên tệ (GLEntryRecord bổ sung account currency/finance book), GL lọc finance_book + API. Test parity 3/3, verify 28/28.

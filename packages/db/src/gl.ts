@@ -19,21 +19,29 @@ export interface GLEntryRecord {
   cancelled: boolean; reversesEntryId: string | null; isOpening: boolean;
   partyType: string | null; partyId: string | null; costCenterId: string | null;
   dimensions: Record<string, string>; remarks: string | null; against: string | null;
+  debitInAccountCurrency: string; creditInAccountCurrency: string;
+  accountCurrency: string | null; financeBook: string | null;
 }
 interface Row { id: string; company_id: string; posting_date: string; account_id: string;
   debit: string; credit: string; voucher_type: string; voucher_id: string;
   cancelled: boolean; reverses_entry_id: string | null; is_opening: boolean;
   party_type: string | null; party_id: string | null; cost_center_id: string | null;
-  dimensions: Record<string, string>; remarks: string | null; against: string | null }
+  dimensions: Record<string, string>; remarks: string | null; against: string | null;
+  debit_in_account_currency: string; credit_in_account_currency: string;
+  account_currency: string | null; finance_book: string | null }
 const COLS = `id, company_id, posting_date::text, account_id, debit::text, credit::text,
   voucher_type, voucher_id, cancelled, reverses_entry_id, is_opening, party_type, party_id,
-  cost_center_id, dimensions, remarks, against`;
+  cost_center_id, dimensions, remarks, against,
+  debit_in_account_currency::text, credit_in_account_currency::text, account_currency, finance_book`;
 function toRecord(r: Row): GLEntryRecord {
   return { id: r.id, companyId: r.company_id, postingDate: r.posting_date, accountId: r.account_id,
     debit: r.debit, credit: r.credit, voucherType: r.voucher_type, voucherId: r.voucher_id,
     cancelled: r.cancelled, reversesEntryId: r.reverses_entry_id, isOpening: r.is_opening,
     partyType: r.party_type, partyId: r.party_id, costCenterId: r.cost_center_id,
-    dimensions: r.dimensions ?? {}, remarks: r.remarks, against: r.against };
+    dimensions: r.dimensions ?? {}, remarks: r.remarks, against: r.against,
+    debitInAccountCurrency: r.debit_in_account_currency,
+    creditInAccountCurrency: r.credit_in_account_currency,
+    accountCurrency: r.account_currency, financeBook: r.finance_book };
 }
 
 /** Điểm mở rộng M3-T05: kiểm tra kỳ khóa + cập nhật projection trong cùng transaction. */

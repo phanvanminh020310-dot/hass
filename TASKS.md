@@ -51,6 +51,11 @@ M3-T06 DONE | Journal Entry DocType (submittable) + controller | T04,M1-T04 | | 
 M3-T07 DONE | Cost Center, Accounting Dimension (cấu hình dimension động) | T02 | | GL lưu dimension; báo cáo lọc theo dimension
 M3-T08 DONE | Báo cáo: General Ledger, Trial Balance (đọc projection, so sánh GL) | T05 | | TB tổng Nợ = tổng Có; GL khớp projection
 M3-T09 DONE | UI: Journal Entry + COA tree + GL/TB report | M2,T06,T08 | §5 | E2E: tạo JE, ghi sổ, xem GL, hủy
+M3-X1 DONE | Kiểm chứng Opening Entry + JE đa tiền tệ (parity §9) | T06 | §4.5 | is_opening, quy đổi tỷ giá, lưu số tiền nguyên tệ
+M3-X2 DONE | Finance Book lọc ở Sổ cái (parity §9) | T08 | §4.5 | GL lọc finance_book, TB ghi rõ giới hạn projection
+M3-X3 | Budget + báo cáo chênh lệch ngân sách (P2 §9) | T07 | §4.5 | ngân sách theo tài khoản/cost center/năm, variance từ GL
+M3-X4 | Period Closing Voucher (parity §9) | T05,T06 | §4.5 | kết chuyển Income/Expense về Retained Earnings + khóa kỳ, idempotent
+M3-X5 | Link autocomplete trong lưới JE (tài khoản/center) | T09 | §5 | ChildGrid renderCell, chọn từ gợi ý server
 Parity checklist M3: opening entry, multi-currency JE, finance book, budget (P2), period closing voucher.
 
 ## M4: Thuế, hóa đơn bán/mua
