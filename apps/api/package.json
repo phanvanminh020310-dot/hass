@@ -26,9 +26,11 @@
     "@hass/db": "workspace:*",
     "zod-to-json-schema": "^3.24.1",
     "@hass/core": "workspace:*",
-    "@hass/meta": "workspace:*"
+    "@hass/meta": "workspace:*",
+    "pg": "^8.13.1"
   },
   "devDependencies": {
-    "tsx": "^4.19.2"
+    "tsx": "^4.19.2",
+    "@types/pg": "^8.11.10"
   }
 }

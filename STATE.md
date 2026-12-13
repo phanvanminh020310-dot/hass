@@ -96,3 +96,9 @@
 - core/errors.ts KernelError mã §3-A10; db/lifecycle.ts engine save/submit/cancel/amend + hook registry, ledger hook cùng transaction.
 - Test: thứ tự hook, amend -1/-2 bỏ noCopy, sửa docstatus=1 bị chặn trừ allowOnSubmit.
 - M1-T04 DONE: thứ tự hook §4.2, amend -1/-2 bỏ noCopy, allowOnSubmit; db test tuần tự, pool error handler testkit. Checklist §8: ĐẠT.
+
+## Kế hoạch M1-T05
+- Optimistic lock đã có ở saveDocument (version); bổ sung test 2 PATCH đồng thời.
+- migration 0004 idempotency_key (tenant, key, response JSONB, hết hạn 24h) + db/idempotency.ts claim/complete.
+- apps/api idempotency helper: POST lặp cùng Idempotency-Key trả cùng kết quả, không chạy lại handler.
+- M1-T05 DONE: 2 PATCH đồng thời 1 CONFLICT; POST lặp key trả kết quả cũ; sửa exports @hass/db dist/src. Checklist §8: ĐẠT.

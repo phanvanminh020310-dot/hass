@@ -4,3 +4,4 @@ export { allocateName } from "./naming.js";
 export * from "./lifecycle.js";
 export * as schema from "./schema/core.js";
 export const packageName = "@hass/db";
+export * from "./idempotency.js";
