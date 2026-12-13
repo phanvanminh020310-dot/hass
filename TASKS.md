@@ -42,7 +42,7 @@ M2-T10 DONE | Design audit: 3 màn mẫu đạt checklist §8-Giao diện | T01-
 Parity checklist M2: saved views, bulk actions, kanban/calendar view (P1), print preview, dark mode (P2).
 
 ## M3: Kế toán nền
-M3-T01 | Company, Fiscal Year, Currency, Exchange Rate | M1 | | CRUD + test kỳ không chồng lấp (exclusion constraint)
+M3-T01 DONE | Company, Fiscal Year, Currency, Exchange Rate | M1 | | CRUD + test kỳ không chồng lấp (exclusion constraint)
 M3-T02 | Chart of Accounts (ltree), loại tài khoản, tài khoản mặc định company, mẫu COA cấu hình | T01 | | thêm/di chuyển nhánh giữ đúng cây; không xóa tài khoản đã có GL
 M3-T03 | gl_entry + trigger bất biến + partition + invariant ΣDr=ΣCr tại cuối transaction | T02 | §4.5 | property test 1000 voucher ngẫu nhiên cân; vi phạm → UNBALANCED; UPDATE/DELETE bị chặn
 M3-T04 | Hàm `postGL(voucher, entries)` + hủy bằng bút toán đảo + round-off | T03 | §4.5 | test hủy cho tổng bằng 0; chênh 0.01 vào Round Off; 0.02 → UNBALANCED

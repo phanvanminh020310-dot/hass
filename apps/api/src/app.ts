@@ -3,6 +3,7 @@ import { withTenant } from "@hass/db";
 import { kernelDoctypes, type DocTypeDef } from "@hass/meta";
 import { scryptSync, timingSafeEqual } from "node:crypto";
 import { registerDocumentRoutes } from "./documents.js";
+import { registerAccountingRoutes } from "./accounting.js";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { jwtVerify, SignJWT } from "jose";
@@ -164,6 +165,11 @@ export function buildApp(options: AppOptions): FastifyInstance {
       return { tenantName: tenant.rows[0]?.name ?? "", companies: companies.rows, sites: sites.rows };
     });
     return { ok: true, data, meta: {} };
+  });
+
+  registerAccountingRoutes(app, {
+    ...(options.pool ? { pool: options.pool } : {}),
+    requireAuth,
   });
 
   registerDocumentRoutes(app, {

@@ -18,3 +18,5 @@ export * from "./document-ops.js";
 export * from "./collab.js";
 export * from "./import.js";
 export { seedDev } from "../seed/dev.js";
+export * from "./accounting-master.js";
+export * as accountingSchema from "./schema/accounting.js";

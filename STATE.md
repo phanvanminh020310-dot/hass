@@ -244,3 +244,13 @@
 - Tự soi sơ sài còn lại: cột Công ty/Chi nhánh trong list vẫn cắt chữ khi hẹp; toast đăng nhập che góc phải dưới trong ảnh; nút chọn file native tiếng Anh; chưa có avatar/inbox thật (Hộp thư việc chờ workflow UI sâu hơn).
 - Rủi ro: verify turbo race đã giảm (typecheck dependsOn build) nhưng vẫn nên theo dõi; e2e phụ thuộc embedded PG + /tmp sạch.
 - M2 HOÀN THÀNH. Phiên sau tự chạy M3 (Kế toán) theo ADR-006.
+
+## Phiên M3 Kế toán nền — 13/12/2026
+- Baseline pnpm verify xanh 28/28 tại 5e829e5. ADR-008: bảng chuyên biệt kế toán (A2), JE là document JSONB + child lines, hook ghi GL cùng transaction.
+- Kế hoạch: M3-T01..T09, kiểm toán parity §9 (opening/multi-currency/finance book/budget/period closing).
+
+## Kế hoạch M3-T01
+- migration 0013: currency, fiscal_year (exclusion constraint daterange theo tenant+company), exchange_rate, company.default_currency; RLS mọi bảng.
+- db/accounting-master.ts CRUD + getExchangeRate (gần nhất ≤ ngày, nghịch đảo); schema Drizzle accounting.ts; API /api/accounting/{currencies,fiscal-years,exchange-rates,companies}.
+- Test: CRUD, kỳ chồng lấp bị DB chặn, tỷ giá gần nhất/nghịch đảo, RLS chéo tenant.
+- M3-T01 DONE: currency/fiscal_year(exclusion)/exchange_rate + company.default_currency, CRUD API kế toán, tỷ giá gần nhất/nghịch đảo Decimal. Test 4/4, verify 28/28. Checklist §8: ĐẠT (RLS chéo tenant, envelope, quyền ghi Accountant/System Manager).

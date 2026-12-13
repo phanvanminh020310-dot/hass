@@ -4,3 +4,4 @@ export * from "./errors.js";
 export const packageName = "@hass/core";
 export * from "./permission.js";
 export * from "./workflow.js";
+export * from "./money.js";

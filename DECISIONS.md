@@ -37,3 +37,11 @@ Câu hỏi nghiệp vụ không có trong đặc tả vẫn ghi STATE.md theo P1
 ## ADR-007 (M2): Radix primitives + @hookform/resolvers
 shadcn/ui (§2) cần Radix dialog/popover/checkbox/select/dropdown/separator/tooltip;
 react-hook-form (§2) cần @hookform/resolvers để nối Zod. Chấp nhận như phụ thuộc chuẩn của stack khóa.
+
+## ADR-008 (M3): Bảng chuyên biệt kế toán + Journal Entry trên document kernel
+Account/GL/balance/dimension là bảng chuyên biệt (A2, invariant ở DB); Journal Entry là
+document JSONB + document_child, controller hook (packages/db) ghi GL cùng transaction (P4).
+Metadata JE đối chiếu cột gl_entry bằng test. Tiền dùng Decimal từ @hass/core (decimal.js §2/P3),
+API trả chuỗi decimal. gl_entry partition theo năm posting_date; cân bằng ΣDr=ΣCr ép bằng
+deferred constraint trigger trên từng partition (Postgres không cho constraint trigger trên
+bảng partition cha) + kiểm tra trong postGL.
