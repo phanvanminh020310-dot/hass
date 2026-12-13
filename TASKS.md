@@ -12,7 +12,7 @@ M0-T06 DONE | CI giả lập: script `scripts/ci.sh` chạy verify + e2e smoke |
 M0-T07 DONE | Seed dev: 1 tenant, 2 company, 3 site, user theo vai trò | T03 | P6 | `pnpm db:seed:dev` idempotent
 
 ## M1: Kernel (metadata, lifecycle, naming, quyền, audit)
-M1-T01 | Kiểu meta DocTypeDef/DocField + sinh Zod từ metadata | M0 | §4.1 | snapshot 3 DocType mẫu; fast-check: dữ liệu sinh theo Zod luôn qua validate
+M1-T01 [DONE] | Kiểu meta DocTypeDef/DocField + sinh Zod từ metadata | M0 | §4.1 | snapshot 3 DocType mẫu; fast-check: dữ liệu sinh theo Zod luôn qua validate
 M1-T02 | Bảng tra chuyển docstatus + hàm `canTransition` | T01 | §4.2 | test từng ô ma trận (action × docstatus)
 M1-T03 | Naming counter + parser pattern + cấp số transactional | M0-T03 | §4.3 | T-NAME: 2 luồng × 50 → 100 tên liên tục, không trùng/hổng; rollback trả số
 M1-T04 | Lifecycle engine (save/submit/cancel/amend) với hook registry | T02,T03 | §4.2 | test thứ tự hook; amend đặt tên `-1`,`-2`; sửa field khi docstatus=1 bị chặn trừ allowOnSubmit

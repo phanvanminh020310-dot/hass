@@ -27,3 +27,9 @@ tailwindcss-animate, postcss, autoprefixer, @types/react, @types/react-dom. Ch�
 
 ## ADR-005 (M0-X1): `zod-to-json-schema`
 §2 yêu cầu OpenAPI sinh từ Zod; dùng zod-to-json-schema để chuyển Zod schema thành JSON Schema trong tài liệu OpenAPI.
+
+## ADR-006 (13/12/2026): Tự động liên milestone theo ủy quyền chủ dự án
+Chủ dự án duyệt M0 và ủy quyền: agent tự duyệt repo, tự qua task/milestone tiếp theo,
+không dừng chờ duyệt ở cổng milestone (thay điểm dừng §7). Kiểm toán §9 vẫn bắt buộc;
+task P0 phát sinh làm luôn; P1/P2 trong phạm vi đặc tả cũng tự làm và ghi rõ báo cáo.
+Câu hỏi nghiệp vụ không có trong đặc tả vẫn ghi STATE.md theo P10, chọn phương án an toàn, đi tiếp.

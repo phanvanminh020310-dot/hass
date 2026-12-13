@@ -1,0 +1,162 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`M1-T01 metadata DocType > snapshot cấu hình sinh từ 3 DocType mẫu > Customer 1`] = `
+{
+  "columns": [
+    {
+      "fieldname": "customer_name",
+      "fieldtype": "Data",
+      "label": "Tên khách hàng",
+    },
+  ],
+  "filters": [],
+  "form": {
+    "fields": [
+      {
+        "fieldname": "customer_name",
+        "fieldtype": "Data",
+        "label": "Tên khách hàng",
+        "permlevel": 0,
+        "readOnly": false,
+        "reqd": true,
+      },
+      {
+        "fieldname": "credit_limit",
+        "fieldtype": "Currency",
+        "label": "Hạn mức tín dụng",
+        "permlevel": 0,
+        "readOnly": false,
+        "reqd": false,
+      },
+      {
+        "fieldname": "disabled",
+        "fieldtype": "Check",
+        "label": "Ngừng sử dụng",
+        "permlevel": 0,
+        "readOnly": false,
+        "reqd": false,
+      },
+    ],
+    "tables": [],
+  },
+}
+`;
+
+exports[`M1-T01 metadata DocType > snapshot cấu hình sinh từ 3 DocType mẫu > Sales Invoice 1`] = `
+{
+  "columns": [
+    {
+      "fieldname": "customer",
+      "fieldtype": "Link",
+      "label": "Khách hàng",
+    },
+    {
+      "fieldname": "posting_date",
+      "fieldtype": "Date",
+      "label": "Ngày ghi sổ",
+    },
+    {
+      "fieldname": "grand_total",
+      "fieldtype": "Currency",
+      "label": "Tổng tiền",
+    },
+  ],
+  "filters": [
+    {
+      "fieldname": "customer",
+      "fieldtype": "Link",
+      "label": "Khách hàng",
+    },
+    {
+      "fieldname": "status",
+      "fieldtype": "Select",
+      "label": "Trạng thái",
+      "options": [
+        "Nháp",
+        "Đã ghi sổ",
+        "Đã hủy",
+      ],
+    },
+  ],
+  "form": {
+    "fields": [
+      {
+        "fieldname": "customer",
+        "fieldtype": "Link",
+        "label": "Khách hàng",
+        "permlevel": 0,
+        "readOnly": false,
+        "reqd": true,
+      },
+      {
+        "fieldname": "posting_date",
+        "fieldtype": "Date",
+        "label": "Ngày ghi sổ",
+        "permlevel": 0,
+        "readOnly": false,
+        "reqd": true,
+      },
+      {
+        "fieldname": "grand_total",
+        "fieldtype": "Currency",
+        "label": "Tổng tiền",
+        "permlevel": 0,
+        "readOnly": true,
+        "reqd": false,
+      },
+      {
+        "fieldname": "status",
+        "fieldtype": "Select",
+        "label": "Trạng thái",
+        "permlevel": 0,
+        "readOnly": false,
+        "reqd": false,
+      },
+    ],
+    "tables": [
+      {
+        "fieldname": "items",
+        "fieldtype": "Table",
+        "label": "Dòng hàng",
+        "permlevel": 0,
+        "readOnly": false,
+        "reqd": false,
+      },
+    ],
+  },
+}
+`;
+
+exports[`M1-T01 metadata DocType > snapshot cấu hình sinh từ 3 DocType mẫu > Warehouse 1`] = `
+{
+  "columns": [
+    {
+      "fieldname": "warehouse_name",
+      "fieldtype": "Data",
+      "label": "Tên kho",
+    },
+  ],
+  "filters": [],
+  "form": {
+    "fields": [
+      {
+        "fieldname": "warehouse_name",
+        "fieldtype": "Data",
+        "label": "Tên kho",
+        "permlevel": 0,
+        "readOnly": false,
+        "reqd": true,
+      },
+      {
+        "fieldname": "is_group",
+        "fieldtype": "Check",
+        "label": "Là nhóm",
+        "permlevel": 0,
+        "readOnly": false,
+        "reqd": false,
+      },
+    ],
+    "tables": [],
+  },
+}
+`;

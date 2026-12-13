@@ -70,3 +70,12 @@
 - Quyết định cần người: duyệt M0 để sang M1 (Kernel).
 - Kết quả cuối: `bash scripts/ci.sh` xanh (pnpm verify 28/28 tasks + Playwright e2e 1/1).
 - DỪNG chờ người duyệt milestone theo §7.
+
+## Phiên M1 Kernel — 13/12/2026
+- Chủ dự án duyệt M0, ủy quyền tự động liên milestone (ADR-006). Baseline `pnpm verify` xanh 28/28 trước khi làm M1.
+- Kế hoạch phiên: M1-T01..T14 theo thứ tự phụ thuộc, mỗi task test-trước → verify → tự phản biện §8 → commit/push.
+
+## Kế hoạch M1-T01
+- packages/meta: types.ts (DocTypeDef/DocField §4.1), generate.ts (sinh Zod, cột list, layout form, filter chuẩn), index.ts export.
+- Test: snapshot 3 DocType mẫu + fast-check dữ liệu hợp lệ luôn qua Zod, dữ liệu sai bị chặn.
+- M1-T01 DONE: snapshot 3 DocType, fast-check 500 mẫu, tiền dạng chuỗi decimal (P3). Checklist §8: ĐẠT.
