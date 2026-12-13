@@ -8,7 +8,7 @@ M0-T02 DONE | docker-compose Postgres16 + Testcontainers helper trong packages/t
 M0-T03 DONE | Drizzle + migration runner + RLS helper (`withTenant(tx,tenantId)`) | T02 | §3-A3 | test: truy vấn tenant A không thấy dữ liệu tenant B
 M0-T04 DONE | API Fastify khung: envelope, error mapper, health, auth stub bằng JWT + tenant context | T03 | §3-A10 | test envelope OK/ERR đúng mã
 M0-T05 DONE | apps/web Next.js 15 + Tailwind + shadcn init + token Linear + fonts | T01 | §5 | build xanh, trang trống đúng token
-M0-T06 | CI giả lập: script `scripts/ci.sh` chạy verify + e2e smoke | T05 | §2 | script chạy thành công
+M0-T06 DONE | CI giả lập: script `scripts/ci.sh` chạy verify + e2e smoke | T05 | §2 | script chạy thành công
 M0-T07 | Seed dev: 1 tenant, 2 company, 3 site, user theo vai trò | T03 | P6 | `pnpm db:seed:dev` idempotent
 
 ## M1: Kernel (metadata, lifecycle, naming, quyền, audit)

@@ -44,3 +44,8 @@
 - apps/web: Next.js 15 App Router, React 19, Tailwind, globals.css token Linear §5 (light+dark vars), Inter, trang trống đúng token, components.json shadcn.
 - Acceptance: build xanh, trang trống đúng token.
 - M0-T05 DONE: Next.js 15 + React 19 + Tailwind + shadcn/ui (Button trong packages/ui), token Linear §5 light/dark, Inter+Geist Mono, trang trống đúng token, build xanh. Sửa testkit cổng ngẫu nhiên tránh xung đột song song. verify 28/28. Checklist §8 giao diện: ĐẠT mức M0 (chưa có màn nghiệp vụ).
+
+## Kế hoạch M0-T06
+- scripts/ci.sh: fix quyền binary Postgres (máy root) + pnpm verify + pnpm test:e2e.
+- Playwright trong apps/web: smoke test trang chủ (tiêu đề Hass ERP, nút Bắt đầu), webServer next start.
+- M0-T06 DONE: scripts/ci.sh (fix-pg-perms + verify + e2e) chạy thành công; Playwright smoke 1/1 xanh. Checklist §8: ĐẠT.
