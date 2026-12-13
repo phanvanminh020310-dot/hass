@@ -1,6 +1,7 @@
 import { KernelError } from "@hass/core";
 import {
-  checkReorderLevels, getProjectedQty, withTenant,
+  checkReorderLevels, getProjectedQty, listBinView, listStockRepostJobs,
+  stockAgeingReport, stockBalanceReport, stockLedgerReport, withTenant,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
@@ -53,6 +54,65 @@ export function registerStockRoutes(app: FastifyInstance, deps: StockDeps): void
     try {
       return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
         getProjectedQty(c, auth.tenantId, q.itemId, q.warehouseId)));
+    } catch (error) { rethrowKernel(error); }
+  });
+
+  const reportQuery = z.object({
+    companyId: z.string().min(1), asOfDate: z.string().min(10).optional(),
+    itemId: z.string().optional(), warehouseId: z.string().optional(),
+    fromDate: z.string().optional(), toDate: z.string().optional(),
+  });
+  app.get("/api/stock/reports/balance", pre, async (request) => {
+    const auth = authOf(request);
+    const q = reportQuery.parse(request.query);
+    try {
+      return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+        stockBalanceReport(c, auth.tenantId, {
+          companyId: q.companyId,
+          ...(q.asOfDate ? { asOfDate: q.asOfDate } : {}),
+          ...(q.warehouseId ? { warehouseId: q.warehouseId } : {}),
+        })));
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.get("/api/stock/reports/ledger", pre, async (request) => {
+    const auth = authOf(request);
+    const q = reportQuery.parse(request.query);
+    try {
+      return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+        stockLedgerReport(c, auth.tenantId, {
+          companyId: q.companyId,
+          ...(q.itemId ? { itemId: q.itemId } : {}),
+          ...(q.warehouseId ? { warehouseId: q.warehouseId } : {}),
+          ...(q.fromDate ? { fromDate: q.fromDate } : {}),
+          ...(q.toDate ? { toDate: q.toDate } : {}),
+        })));
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.get("/api/stock/reports/ageing", pre, async (request) => {
+    const auth = authOf(request);
+    const q = reportQuery.extend({ asOfDate: z.string().min(10) })
+      .parse(request.query);
+    try {
+      return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+        stockAgeingReport(c, auth.tenantId,
+          { companyId: q.companyId, asOfDate: q.asOfDate })));
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.get("/api/stock/bins", pre, async (request) => {
+    const auth = authOf(request);
+    const q = z.object({ companyId: z.string().min(1) }).parse(request.query);
+    try {
+      return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+        listBinView(c, auth.tenantId, q.companyId)));
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.get("/api/stock/repost-jobs", pre, async (request) => {
+    const auth = authOf(request);
+    const q = z.object({ status: z.string().optional() }).parse(request.query);
+    try {
+      return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+        listStockRepostJobs(c, auth.tenantId,
+          q.status ? { status: q.status } : {})));
     } catch (error) { rethrowKernel(error); }
   });
 }

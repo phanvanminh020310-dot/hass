@@ -564,3 +564,9 @@
 - meta Material Request (MR) dùng chung dòng hàng; db/stock-reorder.ts: projected qty = tồn thực + MR đang mở, checkReorderLevels tạo MR nháp gom theo kho/loại khi projected < mức, idempotent (MR đang mở đã phủ thì không tạo trùng), API POST /api/stock/reorder-check + GET projected.
 - Đăng ký hooks/API + export. Test tạo MR, chạy lại không trùng, projected khớp.
 - M6-T09 DONE: reorder mức 10 tồn 5 → MR tự động 20, projected 5+20=25, chạy lại không tạo trùng, hủy MR projected về 5 và job tạo lại; API reorder-check/projected. Reserved=0 tới M7 (chưa SO). Verify exit 0, 28/28, db 124 tests. Checklist §8: ĐẠT.
+
+## Kế hoạch M6-T10
+- db/stock-reports.ts: Stock Balance (tồn/giá trị/rate theo item+kho tại ngày, từ SLE hiệu lực), Stock Ledger (dòng SLE hiệu lực + giá vốn), Stock Ageing (bucket 0-30/31-60/61-90/90+ từ layer FIFO/suy luận MA), tổng khớp SLE/bin.
+- API GET /api/stock/reports/balance|ledger|ageing + /api/stock/bins + /api/stock/repost-jobs (banner).
+- Test số cụ thể + đối soát tổng balance = Σ SLE diff = Σ bin.
+- M6-T10 DONE: Stock Balance MA 15/1650 rate110 + FIFO 5/600, tổng 20/2250 khớp Σ SLE diff và bin, as-of 2026-03-01 MA 20/2200; Ledger cost xuất 550; Ageing bucket 0-30 qty15/value1800, 90+ qty5/value500 (MA suy luận FIFO, giá trị ageing theo layer). API reports/bins/repost-jobs. Verify exit 0, 28/28, db 127 tests. Checklist §8: ĐẠT.
