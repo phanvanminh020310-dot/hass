@@ -72,3 +72,11 @@ format thành PDF bằng Chromium headless phía server. Không thêm engine PDF
 Acceptance M9-T04 yêu cầu COPY batch 50k dòng <60s. Dùng `pg-copy-streams`
 (+ @types) với driver pg hiện có để COPY FROM STDIN trong cùng transaction.
 Parser XLSX tự viết tối thiểu (zip/XML) để không thêm thư viện bảng tính nặng.
+
+## ADR-013 (M10-T05): Quan sát không thư viện OTel nặng + backup fallback
+§2 không liệt kê OpenTelemetry SDK; thay vì thêm bộ thư viện nặng, API tự phát
+span tương thích OTLP/HTTP JSON (traceparent W3C, exporter console/OTLP, tắt mặc
+định qua OTEL_ENABLED) + metrics Prometheus text trong tiến trình. Giới hạn: chưa
+có auto-instrumentation DB/HTTP client, chưa sampling/batch processor chuẩn SDK.
+Backup: ưu tiên pg_dump -Fc/pg_restore; máy không có binary (embedded PG dev/test)
+dùng fallback logical JSON qua node+pg (cần quyền owner/superuser khi restore).

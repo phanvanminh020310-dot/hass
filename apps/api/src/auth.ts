@@ -6,7 +6,7 @@ import {
   createWebhookEndpoint, deleteWebhookEndpoint, deliverWebhooks, emitOutbox,
   findUserByEmail, findUserById, listApiKeys, listWebhookDeliveries,
   listWebhookEndpoints, revokeApiKey, revokeRefreshToken, rotateRefreshToken,
-  setTotpSecret, withTenant, type AuthUser,
+  setTotpSecret, withTenant, writeAuthAudit, writeAuthAuditTx, type AuthUser,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { SignJWT } from "jose";
@@ -66,6 +66,8 @@ export function registerAuthRoutes(app: FastifyInstance, deps: Deps): void {
     }
     const user = await findUserByEmail(poolOf(deps), body.email);
     if (!user || user.disabled || !verifyPassword(body.password, user.passwordHash)) {
+      if (user) await writeAuthAudit(poolOf(deps), { tenantId: user.tenantId,
+        userId: user.id, email: user.email, action: "login_failed", ip: request.ip });
       throw new ApiError("UNAUTHORIZED", "Email hoặc mật khẩu không đúng");
     }
     if (user.totpEnabled) {
@@ -74,11 +76,17 @@ export function registerAuthRoutes(app: FastifyInstance, deps: Deps): void {
           { totpCode: "Nhập mã 6 số từ ứng dụng xác thực" });
       }
       if (!user.totpSecret || !verifyTotp(user.totpSecret, body.totpCode, Date.now())) {
+        await writeAuthAudit(poolOf(deps), { tenantId: user.tenantId, userId: user.id,
+          email: user.email, action: "login_2fa_failed", ip: request.ip });
         throw new ApiError("UNAUTHORIZED", "Mã xác thực hai lớp không đúng",
           { totpCode: "Mã 2FA không đúng hoặc đã hết hạn" });
       }
     }
-    return { ok: true, data: await issueTokens(deps, user), meta: {} };
+    const data = await issueTokens(deps, user);
+    await writeAuthAudit(poolOf(deps), { tenantId: user.tenantId, userId: user.id,
+      email: user.email, action: "login_success", ip: request.ip,
+      ...(user.totpEnabled ? { detail: "2fa" } : {}) });
+    return { ok: true, data, meta: {} };
   });
 
   app.post("/auth/refresh", async (request) => {
@@ -114,6 +122,8 @@ export function registerAuthRoutes(app: FastifyInstance, deps: Deps): void {
         await emitOutbox(client, user.tenantId, "auth.password_reset", {
           userId: user.id, email: user.email, resetToken,
         });
+        await writeAuthAuditTx(client, { tenantId: user.tenantId, userId: user.id,
+          action: "password_reset_requested" });
       });
     }
     return { ok: true, data: { queued: true }, meta: {} };

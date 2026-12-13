@@ -1157,3 +1157,32 @@
   gợi ý câu hỏi khi chưa hiểu, đủ 4 trạng thái, ErrorState khi API lỗi,
   chỉ packages/ui, 0 mock. Verify exit 0, 28/28 (chạy cùng T04). §8 giao diện: ĐẠT.
 - Task kế tiếp: M10-T05 (quan sát/backup) theo ADR-006, phiên này dừng đúng chỉ thị T01-T04.
+
+## Phiên M10-T05..T08 + kiểm toán cuối (13/12/2026)
+- Baseline main 712c2e4 (M10-T01..T04+X1..X3 DONE). ADR-006 tự động, P10 tự quyết an toàn.
+- Chống treo: fix-pg-perms + dọn /tmp/hass-pg-* trước verify, timeout ≤600, test đơn lẻ trước verify.
+- ADR-013 (P8/P10): không thêm thư viện OTel nặng; tracer/metrics tối thiểu tương thích
+  OTLP/HTTP JSON + console, tắt mặc định (OTEL_ENABLED=1 mới export). Ghi DECISIONS.md ở T05.
+
+## Kế hoạch M10-T05 (+X4 đính kèm object storage tách theo §6)
+- apps/api/src/observability.ts: span theo request (traceparent/x-trace-id), metrics
+  Prometheus text (requests/duration/errors), exporter console/OTLP/memory, /health sâu
+  (DB SELECT 1 + migration version từ _migrations, DB lỗi → 503), /metrics (token tùy chọn).
+- db/audit.ts writeAuthAudit; audit login success/fail/2FA fail/reset request+confirm/
+  API key create+revoke vào audit_log (doctype=Auth). Email không tồn tại: không có
+  tenant nên chỉ đếm metric, không ghi audit (giới hạn ghi rõ).
+- scripts/backup-restore.sh: wrapper pg_dump -Fc/pg_restore khi có binary; máy không có
+  pg_dump (embedded PG) dùng scripts/backup-restore.mjs logical JSON qua pg thật.
+- Test observability.test.ts: health/metrics/trace/audit/backup→xóa→restore đếm khớp +
+  fake pg_dump chứng minh wrapper. app.ts/auth.ts nối dây.
+- M10-T05 DONE: observability.ts span traceparent/x-trace-id + metrics Prometheus
+  (requests/duration p95/uptime), exporter console/OTLP/memory tắt mặc định
+  (ADR-013); /health sâu DB+migrationVersion (DB lỗi/chưa migrate → 503),
+  /metrics token tùy chọn; audit Auth login_success/failed/2fa_failed/reset
+  requested+completed/api_key_created+revoked vào audit_log; backup-restore.sh
+  wrapper pg_dump -Fc/pg_restore + fallback logical JSON (loại partition con,
+  cột mảng text[]), test backup→xóa user+FK→restore đếm khớp trên embedded PG,
+  fake pg_dump chứng minh wrapper. Test đơn lẻ 9/9 xanh. Checklist §8: ĐẠT.
+  Giới hạn: email không tồn tại không ghi audit (không có tenant); metrics bộ nhớ
+  tiến trình; OTel chưa auto-instrumentation/sampling chuẩn SDK.
+- Verify T05 exit 0, 28/28 (2m59).

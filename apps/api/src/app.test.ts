@@ -17,7 +17,9 @@ describe("API khung", () => {
     const app = buildApp({ jwtSecret: "test-secret" });
     const res = await app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ok: true, data: { status: "ok" }, meta: {} });
+    // M10-T05 health sâu: không pool → degraded + db not_configured.
+    expect(res.json()).toEqual({ ok: true, meta: {}, data: {
+      status: "degraded", db: "not_configured", migrationVersion: null, migrationsApplied: 0 } });
     await app.close();
   });
 

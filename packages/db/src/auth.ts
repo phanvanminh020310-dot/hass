@@ -2,6 +2,7 @@ import { generateApiKey, generateToken, hashPassword, hashToken, signWebhookWith
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { withTenant } from "./tenant.js";
+import { writeAuthAuditTx } from "./audit.js";
 
 /** Auth đầy đủ M10-T01: refresh rotation, reset, API key, webhook, 2FA. */
 export interface AuthUser {
@@ -44,11 +45,7 @@ export type RotateResult =
   | { ok: true; tenantId: string; userId: string; token: string }
   | { ok: false; reason: "invalid" | "expired" | "reuse" };
 
-/**
- * Xoay refresh token: token cũ bị thu hồi, cấp token mới cùng family.
- * Trình token đã thu hồi = dấu hiệu bị đánh cắp → thu hồi toàn family.
- * Tra cứu bằng pool (chưa biết tenant), ghi trong transaction tenant (RLS).
- */
+/** Xoay refresh token; trình token đã thu hồi → thu hồi cả family (dấu hiệu bị đánh cắp). */
 export async function rotateRefreshToken(pool: Pool, presented: string): Promise<RotateResult> {
   const found = await pool.query<{
     tenant_id: string; user_id: string; family_id: string;
@@ -84,8 +81,7 @@ export async function revokeRefreshToken(pool: Pool, presented: string): Promise
 }
 
 export async function revokeAllRefreshTokens(
-  client: PoolClient, tenantId: string, userId: string,
-): Promise<void> {
+  client: PoolClient, tenantId: string, userId: string): Promise<void> {
   await client.query(
     `UPDATE auth_refresh_token SET revoked_at = now()
      WHERE tenant_id = $1 AND user_id = $2 AND revoked_at IS NULL`, [tenantId, userId]);
@@ -121,6 +117,8 @@ export async function consumePasswordReset(
       "UPDATE app_user SET password_hash = $1 WHERE tenant_id = $2 AND id = $3",
       [hashPassword(newPassword), row.tenant_id, row.user_id]);
     await revokeAllRefreshTokens(client, row.tenant_id, row.user_id);
+    await writeAuthAuditTx(client, { tenantId: row.tenant_id, userId: row.user_id,
+      action: "password_reset_completed" });
     return true;
   });
 }
@@ -151,7 +149,10 @@ export async function createApiKey(
      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
     [tenantId, userId, input.name, key.prefix, hashToken(key.plaintext),
      input.scopes, input.expiresAt ?? null]);
-  return { id: r.rows[0]?.id ?? "", plaintext: key.plaintext, prefix: key.prefix };
+  const id = r.rows[0]?.id ?? "";
+  await writeAuthAuditTx(client, { tenantId, userId, action: "api_key_created",
+    detail: `${input.name} scopes=${input.scopes.join(",")}` });
+  return { id, plaintext: key.plaintext, prefix: key.prefix };
 }
 
 export async function listApiKeys(
@@ -163,13 +164,11 @@ export async function listApiKeys(
   }>(`SELECT id, name, key_prefix, scopes, expires_at, revoked_at, last_used_at, created_at
       FROM api_key WHERE tenant_id = $1 AND user_id = $2 ORDER BY created_at DESC`,
     [tenantId, userId]);
-  return r.rows.map((row) => ({
-    id: row.id, name: row.name, prefix: row.key_prefix, scopes: row.scopes,
-    expiresAt: row.expires_at?.toISOString() ?? null,
+  return r.rows.map((row) => ({ id: row.id, name: row.name, prefix: row.key_prefix,
+    scopes: row.scopes, expiresAt: row.expires_at?.toISOString() ?? null,
     revokedAt: row.revoked_at?.toISOString() ?? null,
     lastUsedAt: row.last_used_at?.toISOString() ?? null,
-    createdAt: row.created_at.toISOString(),
-  }));
+    createdAt: row.created_at.toISOString() }));
 }
 
 export async function revokeApiKey(
@@ -179,6 +178,9 @@ export async function revokeApiKey(
     `UPDATE api_key SET revoked_at = now()
      WHERE tenant_id = $1 AND user_id = $2 AND id = $3 AND revoked_at IS NULL`,
     [tenantId, userId, keyId]);
+  if ((r.rowCount ?? 0) > 0) {
+    await writeAuthAuditTx(client, { tenantId, userId, action: "api_key_revoked", detail: keyId });
+  }
   return (r.rowCount ?? 0) > 0;
 }
 

@@ -21,6 +21,7 @@ import { jwtVerify } from "jose";
 import { z } from "zod";
 import { ApiError } from "./errors.js";
 import { openApiDocument } from "./openapi.js";
+import { observabilityFromEnv, registerObservability, type ObservabilityOptions } from "./observability.js";
 
 export interface AuthContext {
   userId: string;
@@ -60,6 +61,7 @@ export interface AppOptions {
   doctypes?: DocTypeDef[];
   /** Giới hạn tần suất (M10-T01); mặc định đăng nhập 30/15ph, API 1200/ph theo IP. */
   rateLimit?: { loginLimit?: number; apiLimit?: number; windowMs?: number };
+  observability?: ObservabilityOptions;
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
@@ -81,6 +83,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   registerAssetDisposalHooks();
   registerAssetHandoverHooks();
   const app = Fastify({ logger: false });
+  registerObservability(app, options.observability ?? observabilityFromEnv(), options.pool);
   const secret = new TextEncoder().encode(options.jwtSecret);
 
   app.decorateRequest("auth", null);
@@ -97,7 +100,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   const loginLimiter = new RateLimiter(options.rateLimit?.loginLimit ?? 30, 15 * 60_000);
   const apiLimiter = new RateLimiter(options.rateLimit?.apiLimit ?? 1200, windowMs);
   app.addHook("onRequest", async (request, reply) => {
-    if (request.url.startsWith("/health") || request.url.startsWith("/openapi.json")) return;
+    if (request.url.startsWith("/health") || request.url.startsWith("/openapi.json") || request.url.startsWith("/metrics")) return;
     const limit = apiLimiter.check(`ip:${request.ip}`);
     if (!limit.allowed) {
       return reply.status(429).header("retry-after", String(Math.ceil(limit.retryAfterMs / 1000)))
@@ -180,8 +183,6 @@ export function buildApp(options: AppOptions): FastifyInstance {
   }
 
   app.get("/openapi.json", async () => openApiDocument());
-
-  app.get("/health", async () => ({ ok: true, data: { status: "ok" }, meta: {} }));
 
   app.get("/me", { preHandler: requireAuth }, async (request) => {
     if (!request.auth) throw new ApiError("UNAUTHORIZED", "Thiếu token xác thực");

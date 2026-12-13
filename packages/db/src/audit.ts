@@ -1,4 +1,5 @@
-import type { PoolClient } from "pg";
+import type { Pool, PoolClient } from "pg";
+import { withTenant } from "./tenant.js";
 
 export type AuditDiff = Record<string, { from: unknown; to: unknown }>;
 
@@ -63,4 +64,36 @@ export async function listAudit(
     id: row.id, action: row.action, actorId: row.actor_id,
     diff: row.diff, createdAt: row.created_at.toISOString(),
   }));
+}
+
+export type AuthAuditAction =
+  | "login_success" | "login_failed" | "login_2fa_failed"
+  | "password_reset_requested" | "password_reset_completed"
+  | "api_key_created" | "api_key_revoked";
+
+/** Audit sự kiện đăng nhập/xác thực vào audit_log (doctype=Auth, M10-T05).
+ *  Chỉ ghi khi biết tenant+user; email không tồn tại không có tenant để ghi. */
+export async function writeAuthAudit(
+  pool: Pool,
+  entry: { tenantId: string; userId: string; email: string;
+    action: AuthAuditAction; ip?: string; detail?: string },
+): Promise<void> {
+  await withTenant(pool, entry.tenantId, (client) => writeAudit(client, {
+    tenantId: entry.tenantId, doctype: "Auth", documentId: entry.userId,
+    documentName: entry.email, action: entry.action, actorId: entry.userId,
+    ...(entry.ip ? { ip: entry.ip } : {}),
+    diff: entry.detail ? { detail: { from: null, to: entry.detail } } : {},
+  }));
+}
+
+/** Ghi audit auth trong transaction sẵn có của caller (API key/reset). */
+export async function writeAuthAuditTx(
+  client: PoolClient,
+  entry: { tenantId: string; userId: string; action: AuthAuditAction; detail?: string },
+): Promise<void> {
+  await writeAudit(client, {
+    tenantId: entry.tenantId, doctype: "Auth", documentId: entry.userId,
+    documentName: entry.userId, action: entry.action, actorId: entry.userId,
+    diff: entry.detail ? { detail: { from: null, to: entry.detail } } : {},
+  });
 }
