@@ -16,7 +16,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi" className={`${inter.variable} ${geistMono.variable}`}>
-      <body className="font-sans antialiased"><Providers><Shell>{children}</Shell></Providers></body>
+      <body className="font-sans antialiased">
+        <script dangerouslySetInnerHTML={{ __html: "if(localStorage.getItem('hass:theme')==='dark')document.documentElement.classList.add('dark')" }} /><Providers><Shell>{children}</Shell></Providers></body>
     </html>
   );
 }

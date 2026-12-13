@@ -56,7 +56,7 @@ export function TimelinePanel({ doctype, id, canWrite }: { doctype: string; id: 
           <ul className="space-y-2">
             {timeline.data.audit.map((entry) => (
               <li key={entry.id} className="border-l-2 border-border pl-3">
-                <p className="font-medium">{entry.action}</p>
+                <p className="font-medium">{{ create: "Tạo mới", save: "Lưu", submit: "Ghi sổ", cancel: "Hủy", amend: "Sửa đổi", delete: "Xóa" }[entry.action] ?? entry.action}</p>
                 <p className="text-[12px] text-muted-foreground">
                   {new Date(entry.createdAt).toLocaleString("vi-VN")} · {Object.keys(entry.diff).join(", ") || "—"}
                 </p>

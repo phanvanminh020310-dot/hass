@@ -38,7 +38,7 @@ M2-T06 DONE | ChildGrid: sửa tại chỗ, Tab/Enter, dán từ Excel, ảo hó
 M2-T07 DONE | Link field (autocomplete có quyền), ConfirmDialog, ActionBar theo permissions | T05 | §4.4 | E2E: nút ẩn đúng theo cờ API
 M2-T08 DONE | Timeline/Comment/Attachment panel | M1-T09 | §4.11 | E2E: bình luận, đính kèm, hiện diff audit
 M2-T09 DONE | Auth UI + chọn workspace/company/site | M0-T04 | §4.4 | E2E đăng nhập, đổi site, dữ liệu đổi theo
-M2-T10 | Design audit: 3 màn mẫu đạt checklist §8-Giao diện | T01-T09 | §5 | báo cáo kiểm toán; ảnh chụp Playwright lưu vào docs/screens/
+M2-T10 DONE | Design audit: 3 màn mẫu đạt checklist §8-Giao diện | T01-T09 | §5 | báo cáo kiểm toán; ảnh chụp Playwright lưu vào docs/screens/
 Parity checklist M2: saved views, bulk actions, kanban/calendar view (P1), print preview, dark mode (P2).
 
 ## M3: Kế toán nền

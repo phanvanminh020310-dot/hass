@@ -229,3 +229,18 @@
 - Shell: workspace tenant thật, chọn Công ty/Chi nhánh (localStorage + URL), đăng xuất; danh sách lọc theo công ty đã chọn.
 - E2E đăng nhập, đổi site/công ty, dữ liệu đổi theo.
 - M2-T09 DONE: Auth UI + workspace/company/site switcher, lọc dữ liệu theo lựa chọn; e2e xanh. Checklist §8: ĐẠT.
+
+## Kế hoạch M2-T10 + kiểm toán §9
+- Design audit 3 màn (danh sách/chứng từ/bảng lệnh) ảnh Playwright docs/screens/, soi §5/§8.
+- Parity: saved views, bulk actions, kanban/calendar (P1), print preview, dark mode (P2) — làm hết trong phạm vi.
+- M2-T10 DONE: saved views (localStorage), bulk ghi sổ + xuất CSV, kanban/calendar, print preview, dark mode; ảnh docs/screens/ 3 màn.
+- Sửa sau audit ảnh: active nav Trang chủ sai khi ở /app/task; tiền hiển thị 1.500.000 vi-VN; nhãn audit tiếng Việt; cột tiêu đề rộng hơn.
+- Sửa hạ tầng test: turbo test:e2e dependsOn build (trước chạy bản build cũ gây fail giả), workers=1 ổn định.
+- Verify 28/28, e2e 13/13 (dữ liệu thật Postgres+API, không mock).
+
+## Kiểm toán §9 M2 (parity CÓ/THIẾU)
+- CÓ: AppShell/Sidebar thu gọn+ghim/Topbar; ⌘K + phím tắt §5; DataList nhóm/chip/Display/compact/keyset/chọn nhiều; PeekPanel; DocForm metadata + dependsOn + khóa docstatus; ChildGrid dán Excel/ảo hóa/tổng server; Link autocomplete có quyền; ActionBar theo permissions; Timeline/bình luận/đính kèm metadata; Auth + workspace/company/site; saved views; bulk actions; kanban; calendar (danh sách theo hạn); print preview; dark mode.
+- THIẾU/giới hạn (không chặn M3): saved views lưu localStorage chưa đồng bộ server (M9-T02 report builder); bulk ghi sổ tuần tự phía client, chưa có API bulk; calendar chưa lưới tháng; print preview cơ bản chưa mẫu in (M9); đính kèm mới metadata, object storage ở M10; DocType ngoài Task (Khách hàng/Mặt hàng/Tài sản/Kế toán) hiện ErrorState chờ module M3+.
+- Tự soi sơ sài còn lại: cột Công ty/Chi nhánh trong list vẫn cắt chữ khi hẹp; toast đăng nhập che góc phải dưới trong ảnh; nút chọn file native tiếng Anh; chưa có avatar/inbox thật (Hộp thư việc chờ workflow UI sâu hơn).
+- Rủi ro: verify turbo race đã giảm (typecheck dependsOn build) nhưng vẫn nên theo dõi; e2e phụ thuộc embedded PG + /tmp sạch.
+- M2 HOÀN THÀNH. Phiên sau tự chạy M3 (Kế toán) theo ADR-006.

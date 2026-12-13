@@ -1,7 +1,8 @@
 "use client";
 import { Button, DataList, ErrorState, Input, PageHeader, PeekPanel, Select, StatusDot, type ListRow } from "@hass/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Plus, SlidersHorizontal, X } from "lucide-react";
+import { CalendarDays, Columns3, List, Plus, SlidersHorizontal, X } from "lucide-react";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
 import { useMemo, useState } from "react";
@@ -19,6 +20,11 @@ export function ListPage({ doctype }: { doctype: string }) {
   const [siteFilter] = useQueryState("site", parseAsString.withDefault(""));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [showDisplay, setShowDisplay] = useState(false);
+  const [view, setView] = useQueryState("view", parseAsString.withDefault("list"));
+  const [savedViews, setSavedViews] = useState<{ name: string; query: string }[]>(() => {
+    try { return JSON.parse(localStorage.getItem(`hass:views:${doctype}`) ?? "[]") as { name: string; query: string }[]; }
+    catch { return []; }
+  });
   const [peek, setPeek] = useState<ListRow | null>(null);
 
   const meta = useQuery({
@@ -74,6 +80,24 @@ export function ListPage({ doctype }: { doctype: string }) {
             <Button variant="outline" size="sm" onClick={() => setShowDisplay((v) => !v)}>
               <SlidersHorizontal className="size-3.5" /> Hiển thị
             </Button>
+            <div className="flex items-center rounded-md border border-border" role="group" aria-label="Kiểu xem">
+              {([
+                ["list", List, "Danh sách"],
+                ["kanban", Columns3, "Kanban"],
+                ["calendar", CalendarDays, "Lịch"],
+              ] as const).map(([mode, Icon, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-label={label}
+                  aria-pressed={view === mode}
+                  onClick={() => void setView(mode)}
+                  className={`flex h-7 w-8 items-center justify-center transition-colors duration-100 ${view === mode ? "bg-accent-soft text-accent" : "text-muted-foreground hover:bg-surface-subtle"}`}
+                >
+                  <Icon className="size-3.5" />
+                </button>
+              ))}
+            </div>
             {canCreate?.can_create && (
               <Button size="sm" onClick={() => router.push(`/app/${doctype.toLowerCase()}/new`)}>
                 <Plus className="size-3.5" /> Tạo mới
@@ -143,6 +167,86 @@ export function ListPage({ doctype }: { doctype: string }) {
           </div>
         )}
       </div>
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-1.5">
+        <span className="text-[12px] text-muted-foreground">Khung xem đã lưu:</span>
+        {savedViews.map((v) => (
+          <button key={v.name} type="button" className="rounded-full border border-border px-2.5 py-0.5 text-[12px] hover:bg-surface-subtle"
+            onClick={() => router.push(`${window.location.pathname}?${v.query}`)}>
+            {v.name}
+          </button>
+        ))}
+        <Button variant="ghost" size="sm" onClick={() => {
+          const name = window.prompt("Tên khung xem");
+          if (!name) return;
+          const next = [...savedViews.filter((v) => v.name !== name), { name, query: window.location.search.slice(1) }];
+          setSavedViews(next);
+          localStorage.setItem(`hass:views:${doctype}`, JSON.stringify(next));
+          toast.success("Đã lưu khung xem");
+        }}>
+          Lưu khung xem hiện tại
+        </Button>
+        {selected.size > 0 && (
+          <span className="ml-auto flex items-center gap-2">
+            <span>Đã chọn {selected.size}</span>
+            <Button size="sm" variant="outline" onClick={async () => {
+              let ok = 0;
+              for (const docId of selected) {
+                try {
+                  await apiFetch(`/api/${encodeURIComponent(doctype)}/${docId}/submit`, { method: "POST", body: "{}" });
+                  ok += 1;
+                } catch { /* báo tổng ở toast */ }
+              }
+              toast.success(`Đã ghi sổ ${ok}/${selected.size} bản ghi`);
+              setSelected(new Set());
+              void list.refetch();
+            }}>
+              Ghi sổ hàng loạt
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => {
+              const chosen = rows.filter((r) => selected.has(r.id));
+              const csv = ["name,title,status", ...chosen.map((r) => [r.name, String(r.data["title"] ?? ""), String(r.data["status"] ?? "")].join(","))].join("\n");
+              const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+              const a = document.createElement("a");
+              a.href = url; a.download = `${doctype}.csv`; a.click();
+              URL.revokeObjectURL(url);
+            }}>
+              Xuất CSV
+            </Button>
+          </span>
+        )}
+      </div>
+      {view === "kanban" ? (
+        <div className="grid grid-cols-1 gap-3 px-4 py-3 md:grid-cols-3" aria-label="Kanban theo trạng thái">
+          {["Mở", "Đang làm", "Hoàn thành"].map((status) => (
+            <section key={status} className="rounded-lg bg-surface-subtle p-2">
+              <h2 className="px-1 pb-2 text-[12px] font-medium">
+                {status} <span className="text-muted-foreground">{rows.filter((r) => r.data["status"] === status).length}</span>
+              </h2>
+              <div className="space-y-2">
+                {rows.filter((r) => r.data["status"] === status).map((row) => (
+                  <button key={row.id} type="button" onClick={() => router.push(`/app/${doctype.toLowerCase()}/${row.id}`)}
+                    className="block w-full rounded-lg border border-border bg-background p-3 text-left transition-colors duration-100 hover:bg-accent-soft/50">
+                    <span className="block font-medium">{String(row.data["title"] ?? row.name)}</span>
+                    <span className="font-mono text-[11px] text-muted-foreground">{row.name}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : view === "calendar" ? (
+        <div className="space-y-1 px-4 py-3" aria-label="Lịch theo hạn">
+          {[...rows].sort((a, b) => String(a.data["due_date"] ?? "9999").localeCompare(String(b.data["due_date"] ?? "9999"))).map((row) => (
+            <button key={row.id} type="button" onClick={() => router.push(`/app/${doctype.toLowerCase()}/${row.id}`)}
+              className="flex h-9 w-full items-center gap-3 rounded-md px-3 text-left transition-colors duration-100 hover:bg-surface-subtle">
+              <span className="w-28 font-mono text-[12px] text-muted-foreground">{String(row.data["due_date"] ?? "Chưa có hạn")}</span>
+              <span className="font-medium">{String(row.data["title"] ?? row.name)}</span>
+              <span className="ml-auto text-muted-foreground">{String(row.data["status"] ?? "")}</span>
+            </button>
+          ))}
+          {rows.length === 0 && <p className="py-8 text-center text-muted-foreground">Chưa có bản ghi nào.</p>}
+        </div>
+      ) : (
       <DataList
         columns={meta.data?.columns ?? []}
         rows={rows}
@@ -160,6 +264,7 @@ export function ListPage({ doctype }: { doctype: string }) {
           ) : undefined
         }
       />
+      )}
       <PeekPanel
         open={!!peek}
         title={peek ? String(peek.data["title"] ?? peek.name) : ""}

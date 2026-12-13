@@ -114,7 +114,7 @@ export function AppShell({ workspaceName, groups, activeHref, onNavigate, onOpen
 
   const renderItem = (item: NavItem) => {
     const Icon = item.icon;
-    const active = activeHref === item.href || activeHref.startsWith(`${item.href}/`);
+    const active = activeHref === item.href || (item.href !== "/app" && activeHref.startsWith(`${item.href}/`));
     return (
       <div key={item.href} className="group relative flex items-center">
         <a

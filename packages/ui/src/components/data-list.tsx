@@ -35,6 +35,11 @@ export interface DataListProps {
 function cellText(row: ListRow, column: ListColumnDef): string {
   const value = row.data[column.fieldname];
   if (value === null || value === undefined || value === "") return "—";
+  if (column.fieldtype === "Currency" && typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value)) {
+    const [int, frac] = value.split(".");
+    const grouped = (int ?? "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return frac ? `${grouped},${frac}` : grouped;
+  }
   return String(value);
 }
 function statusOf(docstatus: number): "draft" | "submitted" | "cancelled" {
@@ -90,7 +95,7 @@ export function DataList(props: DataListProps) {
     >
       <div
         className="grid items-center gap-3 border-b border-border px-4 text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
-        style={{ gridTemplateColumns: `28px minmax(180px,2fr) repeat(${Math.max(columns.length - 1, 0)}, minmax(90px,1fr)) 110px`, height: 32 }}
+        style={{ gridTemplateColumns: `28px minmax(240px,2.4fr) repeat(${Math.max(columns.length - 1, 0)}, minmax(84px,1fr)) 110px`, height: 32 }}
       >
         <span />
         {columns.map((c) => (
@@ -123,7 +128,7 @@ export function DataList(props: DataListProps) {
                   compact ? "h-7" : "h-9",
                   index === focusIndex && "bg-accent-soft/60",
                 )}
-                style={{ gridTemplateColumns: `28px minmax(180px,2fr) repeat(${Math.max(columns.length - 1, 0)}, minmax(90px,1fr)) 110px` }}
+                style={{ gridTemplateColumns: `28px minmax(240px,2.4fr) repeat(${Math.max(columns.length - 1, 0)}, minmax(84px,1fr)) 110px` }}
               >
                 <span className={cn(!isSelected && "opacity-0 group-hover:opacity-100")} onClick={(e) => e.stopPropagation()}>
                   <Checkbox checked={isSelected} onCheckedChange={() => toggle(row.id)} label={`Chọn ${row.name}`} />

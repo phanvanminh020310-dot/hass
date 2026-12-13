@@ -1,5 +1,6 @@
 "use client";
 import { Button, Select } from "@hass/ui";
+import { Moon, Sun } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -64,7 +65,7 @@ export function WorkspaceSwitcher() {
       <span className="hidden text-muted-foreground lg:inline">{workspace.data?.tenantName ?? ""}</span>
       <div className="w-44">
         <Select
-          ariaLabel="Công ty"
+          ariaLabel="Lọc theo công ty"
           value={company || "all"}
           onValueChange={(v) => {
             const next = v === "all" ? "" : v;
@@ -80,7 +81,7 @@ export function WorkspaceSwitcher() {
       </div>
       <div className="w-44">
         <Select
-          ariaLabel="Chi nhánh"
+          ariaLabel="Lọc theo chi nhánh"
           value={site || "all"}
           onValueChange={(v) => {
             const next = v === "all" ? "" : v;
@@ -93,6 +94,19 @@ export function WorkspaceSwitcher() {
           ]}
         />
       </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-8"
+        aria-label="Chuyển chế độ sáng/tối"
+        onClick={() => {
+          const dark = document.documentElement.classList.toggle("dark");
+          localStorage.setItem("hass:theme", dark ? "dark" : "light");
+        }}
+      >
+        <Moon className="size-4 dark:hidden" />
+        <Sun className="hidden size-4 dark:block" />
+      </Button>
       <Button
         variant="ghost"
         size="sm"
