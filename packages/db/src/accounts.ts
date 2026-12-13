@@ -109,7 +109,8 @@ export const DEFAULT_CHART_TEMPLATE: ChartTemplateNode[] = [
   { number: "3000", name: "Nợ phải trả", rootType: "Liability", isGroup: true, children: [
     { number: "3310", name: "Phải trả người bán", rootType: "Liability", accountType: "Payable" },
     { number: "3311", name: "Hàng nhận chưa có hóa đơn", rootType: "Liability", accountType: "Stock Received But Not Billed" },
-    { number: "3330", name: "Thuế và các khoản phải nộp", rootType: "Liability", accountType: "Tax" } ] },
+    { number: "3330", name: "Thuế và các khoản phải nộp", rootType: "Liability", accountType: "Tax" },
+      { number: "3380", name: "Doanh thu chưa thực hiện", rootType: "Liability", accountType: "Deferred Revenue" } ] },
   { number: "4000", name: "Vốn chủ sở hữu", rootType: "Equity", isGroup: true, children: [
     { number: "4110", name: "Vốn góp", rootType: "Equity" },
     { number: "4210", name: "Lợi nhuận chưa phân phối", rootType: "Equity", accountType: "Retained Earnings" },

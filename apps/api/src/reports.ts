@@ -1,6 +1,6 @@
 import { KernelError } from "@hass/core";
 import {
-  dashboard, deleteReportView, exportReportCsv, getPrintData, getReportView, importBatch, listReportViews,
+  createDeferredRevenue, dashboard, deleteReportView, listDeferredRevenue, recognizeDeferredRevenue, exportReportCsv, getPrintData, getReportView, importBatch, listReportViews,
   parseCsv, parseXlsx, renderPrintHtml,
   runReport, saveReportView, withTenant, type ReportConfig,
 } from "@hass/db";
@@ -198,5 +198,39 @@ export function registerReportRoutes(app: FastifyInstance, deps: Deps): void {
         companyId: q["companyId"] as string, roles: auth.roles,
         ...(q["asOfDate"] ? { asOfDate: q["asOfDate"] } : {}),
       })));
+  });
+
+  // M9-X1: doanh thu chưa thực hiện (chỉ tài chính)
+  const guardFinance = (auth: AuthContext) => {
+    if (!auth.roles.some((r) => r === "System Manager" || r === "Accountant")) {
+      throw new ApiError("FORBIDDEN", "Chỉ Kế toán hoặc Quản trị hệ thống mới thực hiện được");
+    }
+  };
+  app.post("/api/deferred-revenue", pre, async (request, reply) => {
+    const auth = authOf(request); guardFinance(auth);
+    const body = z.object({
+      companyId: z.string().uuid(), invoiceName: z.string().min(1),
+      amount: z.string(), startDate: z.string(), months: z.number().int().positive(),
+    }).parse(request.body);
+    try {
+      const data = await withTenant(poolOf(), auth.tenantId, (c) =>
+        createDeferredRevenue(c, auth.tenantId, body));
+      return reply.status(201).send(ok(data));
+    } catch (error) { rethrow(error); }
+  });
+  app.post("/api/deferred-revenue/recognize", pre, async (request) => {
+    const auth = authOf(request); guardFinance(auth);
+    const body = z.object({ companyId: z.string().uuid(), upToDate: z.string() }).parse(request.body);
+    try {
+      return ok(await withTenant(poolOf(), auth.tenantId, (c) =>
+        recognizeDeferredRevenue(c, auth.tenantId, body)));
+    } catch (error) { rethrow(error); }
+  });
+  app.get("/api/deferred-revenue", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    if (!q["companyId"]) throw new ApiError("VALIDATION", "Thiếu companyId", { companyId: "Bắt buộc" });
+    return ok(await withTenant(poolOf(), auth.tenantId, (c) =>
+      listDeferredRevenue(c, auth.tenantId, q["companyId"] as string)));
   });
 }

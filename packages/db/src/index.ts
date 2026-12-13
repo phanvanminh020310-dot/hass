@@ -73,3 +73,4 @@ export * from "./print-format.js";
 export * from "./import-file.js";
 export * from "./import-batch.js";
 export * from "./dashboard.js";
+export * from "./deferred-revenue.js";

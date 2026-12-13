@@ -159,6 +159,6 @@ M1-X2 [DONE] | Comment/assign/share/tag/attachment | M1-T09 | §4.11,§9 | CRUD 
 M1-X3 [DONE] | Import dry-run + versioning metadata | M1-T01 | §9 | dry-run báo lỗi từng dòng không ghi; hash metadata đổi khi def đổi
 M8-X1 DONE | Khấu hao theo cost center + báo cáo bảo trì đến hạn (parity §9) | M8-T03 | §9 | JE khấu hao có cost_center; API maintenance due
 M8-X2 DONE | Test RLS chéo tenant tài sản + lịch (parity §9) | M8-T01 | §9 | tenant B không thấy asset_record/schedule của A
-M9-X1 | Deferred revenue: lịch phân bổ + ghi nhận doanh thu theo kỳ (M4-X4) | M9-T01 | §9 | setup Dr5110/Cr3380, ghi nhận Dr3380/Cr5110 idempotent
-M9-X2 | Dunning: nhắc nợ quá hạn theo cấp, idempotent (M4-X5) | M5-T06 | §9 | quá hạn sinh nhắc nợ cấp 1/2/3 không trùng
+M9-X1 DONE | Deferred revenue: lịch phân bổ + ghi nhận doanh thu theo kỳ (M4-X4) | M9-T01 | §9 | setup Dr5110/Cr3380, ghi nhận Dr3380/Cr5110 idempotent
+M9-X2 DOING | Dunning: nhắc nợ quá hạn theo cấp, idempotent (M4-X5) | M5-T06 | §9 | quá hạn sinh nhắc nợ cấp 1/2/3 không trùng
 M9-X3 | Báo cáo so sánh kỳ trước P&L/BS | M9-T01 | §9 | cột kỳ trước + chênh lệch server tính

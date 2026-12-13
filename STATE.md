@@ -1013,3 +1013,10 @@
 - K2 giao diện: nav Kế toán đủ báo cáo tài chính/tùy biến/import; trang chủ dashboard.
   Sơ sài: builder cột nhập tay, biểu đồ cột đơn giản, print preview chưa letterhead đầy đủ.
 - K3 thuật toán: đối soát BS/CF/P&L với GL/TB; import 50k 2.842ms; sẽ chạy e2e M9.
+- Kế hoạch M9-X1: migration 0039 deferred_revenue+entry RLS, TK 3380 vào COA mẫu;
+  createDeferredRevenue Dr5110/Cr3380; recognizeDue Dr3380/Cr5110 idempotent theo kỳ.
+- M9-X1 DONE: deferred revenue migration 0039 + TK3380 COA mẫu; setup/ghi nhận
+  idempotent, test 2/2 (12tr/12th, 3th=3tr, 3380 còn 9tr, completed, trùng chặn).
+  API tài chính. Verify exit 0, 28/28. Checklist §8: ĐẠT.
+- Kế hoạch M9-X2: dunning từ payment ledger quá hạn, cấp 1 (>0 ngày), 2 (>30),
+  3 (>60), unique (invoice,level) idempotent; API generate/list.
