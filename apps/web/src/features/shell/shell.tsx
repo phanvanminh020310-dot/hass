@@ -2,6 +2,7 @@
 import { AppShell, Button, type NavGroup } from "@hass/ui";
 import { Building2, CheckSquare, Home, Package, Settings, Users, Wallet } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
+import { Palette } from "./palette";
 import type { ReactNode } from "react";
 
 export const NAV_GROUPS: NavGroup[] = [
@@ -42,6 +43,7 @@ export function Shell({ children }: { children: ReactNode }) {
       }
     >
       {children}
+      <Palette />
     </AppShell>
   );
 }

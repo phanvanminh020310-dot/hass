@@ -190,3 +190,8 @@
 - packages/ui shell.tsx: AppShell, Sidebar thu gọn/ghim, Topbar, PageHeader, StatusDot, Empty/Error/Skeleton.
 - apps/web layout dùng AppShell; trang chủ tổng quan; e2e điều hướng/thu gọn/reduced-motion.
 - M2-T01 DONE: AppShell/Sidebar 232→56px, ghim nav, Topbar 48px, PageHeader/StatusDot/Empty/Error/Skeleton; e2e điều hướng/thu gọn/reduced-motion 3/3. Checklist §8 giao diện: ĐẠT (token §5, motion 160/200ms).
+
+## Kế hoạch M2-T02
+- packages/ui command.tsx: CommandPalette (cmdk+Radix Dialog), ShortcutHelp.
+- apps/web palette.tsx: lệnh điều hướng/tạo mới theo NAV_GROUPS, phím ⌘K, /, ?, C, G+A, G+T; e2e.
+- M2-T02 DONE: CommandPalette ⌘K (cmdk), ShortcutHelp, phím /, ?, C, G+A/G+T; e2e xanh. Checklist §8: ĐẠT.
