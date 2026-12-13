@@ -154,3 +154,11 @@
 - db/custom-field.ts: defineCustomField tạo index biểu thức trên custom JSONB khi searchable; setCustomValues; queryByCustomField.
 - Test: thêm field tùy biến, lọc theo nó, EXPLAIN cho thấy dùng index.
 - M1-T14 DONE: lọc custom field đúng; EXPLAIN dùng index. Checklist §8: ĐẠT.
+
+## Kiểm toán milestone M1 (§9) — parity checklist
+- K1: copy/duplicate THIẾU → M1-X1 (P0); rename/merge THIẾU → M1-X1 rename + merge cơ bản (P0);
+  comment/assign/share/tag THIẾU → M1-X2 (P0); attachment THIẾU → M1-X2 (P0, metadata file, lưu trữ object ở M10);
+  import dry-run THIẾU → M1-X3 (P0); versioning metadata THIẾU → M1-X3 (P0, hash + registry).
+- K2 giao diện: M1 chưa có màn hình (M2); API list đã trả permissions đúng §4.4.
+- K3: property permission 1500 mẫu; naming đồng thời 100 tên; list 100k <100ms.
+- M1-X1 DONE: copy bỏ noCopy; rename chặn trùng; merge chuyển link. Checklist §8: ĐẠT.
