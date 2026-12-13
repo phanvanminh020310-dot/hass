@@ -540,3 +540,9 @@
 - db/stock-entry.ts controller: resolve company/kho/item/TK, submit ghi SLE+GL qua postStockWithRepost cùng transaction, transfer giữ tổng giá trị (GL ròng 0), manufacture tiêu hao → thành phẩm theo tổng giá vốn, cancel đảo SLE+GL, job reposting → status banner.
 - Đăng ký hooks/doctypes API + export db. Test receipt/issue/transfer/manufacture/cancel/GL cân.
 - M6-T05 DONE: Stock Entry receipt/issue/transfer/manufacture + GL (nhập 10@100+10@120, xuất 5 cost 550; transfer 5 giữ tổng 1650 GL ròng 0; manufacture 10 NVL@50 → 2 TP@250; cancel đảo SLE+GL). COA 3311/6422 + mặc định kho. Giới hạn: transfer/manufacture ghi đồng bộ kể cả >500 entry vì chân nhập cần giá vốn chân xuất ngay; receipt/issue xếp job reposting. Verify exit 0, 28/28, db 115 tests. Checklist §8: ĐẠT.
+
+## Kế hoạch M6-T06
+- meta thêm Purchase Receipt (PREC) + Delivery Note (DN) dùng chung dòng hàng kho; party supplier/customer, kho mặc định, status/total.
+- db/stock-receipt-delivery.ts: PR nhập Dr Stock/Cr SRBNB theo giá nhập; DN xuất Dr COGS/Cr Stock theo giá vốn thực từ ledger; cancel đảo SLE+GL; kiểm tra đối tác tồn tại.
+- Đăng ký hooks API + export. Test PR/DN/cancel/GL số cụ thể.
+- M6-T06 DONE: Purchase Receipt Dr Stock/Cr SRBNB (1000+1200), Delivery Note Dr COGS/Cr Stock 550 giá vốn thực, cancel DN đảo SLE+GL khôi phục tồn 20/2200, đối tác/giá thiếu bị chặn. Verify exit 0, 28/28, db 117 tests. Checklist §8: ĐẠT.

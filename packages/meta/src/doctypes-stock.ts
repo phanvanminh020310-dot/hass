@@ -60,4 +60,38 @@ export const stockEntryDef: DocTypeDef = {
   permissions: stockPerms,
 };
 
-export const stockDoctypes: DocTypeDef[] = [stockEntryDef, stockEntryDetailDef];
+
+
+const receiptDeliveryFields = (partyField: string, partyLabel: string, partyOptions: string) => [
+  { fieldname: "company", label: "Công ty", fieldtype: "Link" as const, options: "Company", reqd: true, inListView: true, inStandardFilter: true },
+  { fieldname: partyField, label: partyLabel, fieldtype: "Link" as const, options: partyOptions, reqd: true, inListView: true, inStandardFilter: true },
+  { fieldname: "posting_date", label: "Ngày ghi sổ", fieldtype: "Date" as const, reqd: true, inListView: true, inStandardFilter: true },
+  { fieldname: "posting_time", label: "Giờ ghi sổ", fieldtype: "Data" as const, default: "12:00" },
+  { fieldname: "warehouse", label: "Kho", fieldtype: "Link" as const, options: "Warehouse", inListView: true },
+  { fieldname: "status", label: "Trạng thái", fieldtype: "Data" as const, readOnly: true, allowOnSubmit: true, inListView: true },
+  { fieldname: "total_amount", label: "Tổng giá trị", fieldtype: "Currency" as const, readOnly: true, allowOnSubmit: true, inListView: true },
+  { fieldname: "remarks", label: "Diễn giải", fieldtype: "Text" as const, allowOnSubmit: true },
+  { fieldname: "items", label: "Dòng hàng", fieldtype: "Table" as const, options: "Stock Entry Detail" },
+];
+
+export const purchaseReceiptDef: DocTypeDef = {
+  name: "Purchase Receipt", module: "Stock", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "PREC-{YYYY}-{#####}" },
+  titleField: "name", sortField: "modified",
+  searchFields: ["name", "supplier", "company"], controller: "stock",
+  fields: receiptDeliveryFields("supplier", "Nhà cung cấp", "Supplier"),
+  permissions: stockPerms,
+};
+
+export const deliveryNoteDef: DocTypeDef = {
+  name: "Delivery Note", module: "Stock", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "DN-{YYYY}-{#####}" },
+  titleField: "name", sortField: "modified",
+  searchFields: ["name", "customer", "company"], controller: "stock",
+  fields: receiptDeliveryFields("customer", "Khách hàng", "Customer"),
+  permissions: stockPerms,
+};
+
+export const stockDoctypes: DocTypeDef[] = [
+  stockEntryDef, stockEntryDetailDef, purchaseReceiptDef, deliveryNoteDef,
+];

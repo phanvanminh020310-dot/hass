@@ -47,3 +47,4 @@ export * from "./stock-repost.js";
 export * from "./stock-gl.js";
 export * from "./stock-repost-jobs.js";
 export * from "./stock-entry.js";
+export * from "./stock-receipt-delivery.js";
