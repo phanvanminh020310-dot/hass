@@ -15,6 +15,8 @@ export function ListPage({ doctype }: { doctype: string }) {
   const [sort, setSort] = useQueryState("sort", parseAsString.withDefault(""));
   const [compact, setCompact] = useQueryState("compact", parseAsString.withDefault(""));
   const [statusFilter, setStatusFilter] = useQueryState("status", parseAsString.withDefault(""));
+  const [companyFilter] = useQueryState("company", parseAsString.withDefault(""));
+  const [siteFilter] = useQueryState("site", parseAsString.withDefault(""));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [showDisplay, setShowDisplay] = useState(false);
   const [peek, setPeek] = useState<ListRow | null>(null);
@@ -25,12 +27,16 @@ export function ListPage({ doctype }: { doctype: string }) {
   });
 
   const filters = useMemo(
-    () => (statusFilter ? [{ field: "status", op: "eq", value: statusFilter }] : []),
-    [statusFilter],
+    () => [
+      ...(statusFilter ? [{ field: "status", op: "eq", value: statusFilter }] : []),
+      ...(companyFilter ? [{ field: "company", op: "eq", value: companyFilter }] : []),
+      ...(siteFilter ? [{ field: "site", op: "eq", value: siteFilter }] : []),
+    ],
+    [statusFilter, companyFilter, siteFilter],
   );
 
   const list = useInfiniteQuery({
-    queryKey: ["list", doctype, search, sort, statusFilter],
+    queryKey: ["list", doctype, search, sort, statusFilter, companyFilter, siteFilter],
     initialPageParam: "",
     queryFn: async ({ pageParam }) => {
       const params = new URLSearchParams({ limit: "50" });

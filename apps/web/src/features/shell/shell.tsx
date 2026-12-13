@@ -1,8 +1,9 @@
 "use client";
-import { AppShell, Button, type NavGroup } from "@hass/ui";
+import { AppShell, type NavGroup } from "@hass/ui";
 import { Building2, CheckSquare, Home, Package, Settings, Users, Wallet } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { Palette } from "./palette";
+import { WorkspaceSwitcher, useWorkspaceName } from "./workspace-switcher";
 import type { ReactNode } from "react";
 
 export const NAV_GROUPS: NavGroup[] = [
@@ -27,20 +28,17 @@ export const NAV_GROUPS: NavGroup[] = [
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const workspaceName = useWorkspaceName();
   const router = useRouter();
   if (pathname === "/login") return <>{children}</>;
   return (
     <AppShell
-      workspaceName="Hass ERP"
+      workspaceName={workspaceName}
       groups={NAV_GROUPS}
       activeHref={pathname}
       onNavigate={(href) => router.push(href)}
       onOpenPalette={() => window.dispatchEvent(new CustomEvent("hass:open-palette"))}
-      topbarRight={
-        <Button variant="ghost" size="sm" onClick={() => router.push("/login")}>
-          Đăng nhập
-        </Button>
-      }
+topbarRight={<WorkspaceSwitcher />}
     >
       {children}
       <Palette />

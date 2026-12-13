@@ -224,3 +224,8 @@
 - TimelinePanel: audit diff, bình luận, đính kèm metadata; API timeline truy vấn tuần tự một client.
 - E2E bình luận + đính kèm + hiện diff audit.
 - M2-T08 DONE: Timeline audit/bình luận/đính kèm; e2e xanh; bỏ .next/types khỏi tsconfig hết race verify. Checklist §8: ĐẠT.
+
+## Kế hoạch M2-T09
+- Shell: workspace tenant thật, chọn Công ty/Chi nhánh (localStorage + URL), đăng xuất; danh sách lọc theo công ty đã chọn.
+- E2E đăng nhập, đổi site/công ty, dữ liệu đổi theo.
+- M2-T09 DONE: Auth UI + workspace/company/site switcher, lọc dữ liệu theo lựa chọn; e2e xanh. Checklist §8: ĐẠT.
