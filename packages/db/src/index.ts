@@ -37,3 +37,4 @@ export * from "./payment-terms.js";
 export * from "./payment-ledger.js";
 export * from "./payment.js";
 export * from "./payment-reconcile.js";
+export * from "./payment-aging.js";

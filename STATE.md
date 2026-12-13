@@ -429,3 +429,9 @@
 - Thanh toán phân bổ: chênh (tỷ giá thanh toán − tỷ giá ghi sổ) × số phân bổ vào Exchange Gain/Loss; reconcile tạm ứng cũng điều chỉnh, unreconcile đảo.
 - Test số cụ thể: USD 100@26.000; thu @26.500 lãi 50.000, thu @25.500 lỗ 50.000; chi @26.500 lỗ, @25.500 lãi; tạm ứng reconcile/unreconcile.
 - M5-T05 DONE: hóa đơn ngoại tệ quy đổi GL theo tỷ giá ghi sổ (tự lấy bảng tỷ giá), ledger nguyên tệ + quy đổi, 5150 Exchange Gain/Loss vào COA + mặc định company. Kiểm chứng USD100@26.000=2.600.000; thu @26.500 lãi 50.000, @25.500 lỗ 50.000; chi ngược dấu; tạm ứng reconcile/unreconcile đảo lãi. Verify exit 0 28/28. Checklist §8: ĐẠT. Tách invoice-entries.ts giữ file ≤300.
+
+## Kế hoạch M5-T06
+- db/payment-aging.ts: AR/AP aging từ payment ledger tại ngày as-of (entry posting_date ≤ as-of), bucket 0-30/31-60/61-90/90+ theo ngày quá hạn từ due_date.
+- Tổng hợp theo đối tác + tiền tệ, tổng bucket khớp Σ outstanding; API GET /api/payments/aging.
+- Test 4 bucket + phía AP + thanh toán một phần, tổng khớp outstanding ledger.
+- M5-T06 DONE: AR/AP aging từ ledger tại as-of, bucket 0-30/31-60/61-90/90+, tổng khớp outstanding (khách 60/200/300/400=960, NCC 500), API /api/payments/aging. Verify exit 0 28/28. Checklist §8: ĐẠT.
