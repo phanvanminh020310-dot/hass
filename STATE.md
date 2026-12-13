@@ -609,3 +609,43 @@
 - PR/DN submit chặn khi item yêu cầu kiểm tra mà QI thiếu/chưa ghi sổ/Rejected/khác mặt hàng.
 - Test: PR bị chặn không QI, bị chặn QI Rejected, qua khi QI Accepted.
 - M6-X4 DONE: Quality Inspection chặn PR/DN khi item yêu cầu kiểm tra mà QI thiếu/chưa ghi sổ/Rejected/khác mặt hàng; slug UI LCV/QI. Test PR thiếu QI + QI Rejected bị chặn không ghi tồn, QI Accepted nhập 10/1000. Verify exit 0, 28/28.
+
+## Báo cáo kết thúc M6 Kho (2026-12-13, kiểm toán §9 K6)
+### Đã làm
+- M6-T04 repost backdated append-only (correction, GL chênh, job >500 + banner);
+  T-STK-3: nhập lùi 10@120 sau xuất 5 → cost 500→550, GL COGS +50, tồn 15/1650 rate 110.
+- M6-T05 Stock Entry receipt/issue/transfer/manufacture + GL; transfer giữ tổng giá trị.
+- M6-T06 Purchase Receipt Dr Stock/Cr SRBNB, Delivery Note Dr COGS/Cr Stock giá vốn thực.
+- M6-T07 Serial & Batch FEFO, serial không xuất hai lần, hủy khôi phục serial.
+- M6-T08 Stock Reconciliation về số đếm; T09 reorder + Material Request idempotent
+  + projected qty; T10 báo cáo Balance/Ledger/Ageing khớp SLE hiệu lực.
+- M6-T11 UI kho (nav, Bin view, báo cáo, banner reposting), e2e giá vốn 550,
+  bin SP-001 15/1.650/110, ảnh docs/screens/06-kho.png.
+- Parity §9: landed cost voucher CÓ (X1, phân bổ Amount/Qty + revalue),
+  pick list CÓ (X2 FEFO/serial + shortfall), putaway CÓ (X2 rule item>group),
+  reservation CÓ (X3, projected trừ reserved), in-transit CÓ (X3 hai bước),
+  quality inspection CÓ (X4, chặn PR/DN khi QI chưa Accepted).
+- K3 property valuation 1000 mẫu: bắt lỗi precision, Decimal precision 40,
+  bất biến Σdiff sai số <1e-6; property repost DB 12 mẫu (transaction thật).
+- Verify cuối: pnpm verify exit 0, 28/28 tasks; pnpm test:e2e exit 0, 17/17.
+### Chưa làm / giới hạn trung thực
+- Transfer/manufacture và batch/serial ghi đồng bộ kể cả khi repost >500 entry
+  (cần giá vốn chân xuất/trạng thái serial ngay); receipt/issue thường xếp job.
+- Hủy Landed Cost Voucher bị chặn: dùng LCV điều chỉnh thay thế.
+- Pick list là gợi ý đọc-only, chưa phải chứng từ Pick List có vòng đời riêng;
+  putaway chưa tự áp vào dòng PR khi nhập.
+- Ageing Moving Average suy luận layer FIFO: tổng layer có thể lệch bin value.
+- UI: form kho dùng DocForm động chung, báo cáo chưa lọc item/kho trên UI
+  (API có), chưa màn danh mục kho/lô/serial riêng; nav chưa có LCV/QI
+  (đã có slug truy cập trực tiếp).
+- Material Request chưa nối chuỗi PO/PR fulfillment (M7); reservation chưa
+  tự gắn từ Sales Order (M7) và chưa chặn xuất vượt khả dụng ở DN.
+### Rủi ro
+- Repost chuỗi dài đồng bộ có thể chậm; job >500 cần worker chạy nền thật
+  ở tầng vận hành (hiện processStockRepostJobs gọi thủ công/API chưa có cron).
+- Giá trị SLE numeric không giới hạn precision: hiển thị/GL làm tròn 4dp,
+  chênh dưới ngưỡng bị bỏ qua để tránh dòng GL 0.
+### Quyết định cần người
+- Ưu tiên M7: chuỗi bán/mua nối DN/PR + reservation tự động từ SO hay
+  hoàn thiện UI kho (màn kho/lô/serial, lọc báo cáo) trước.
+- Có cần cron worker repost + thông báo khi job failed ở M7/M10 không.

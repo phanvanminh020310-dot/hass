@@ -101,7 +101,7 @@ M6-T08 DONE | Stock Reconciliation | T03 | | điều chỉnh về số đếm, g
 M6-T09 DONE | Reorder + Material Request tự động + projected qty | T03 | | job tạo MR khi dưới mức đặt hàng; idempotent
 M6-T10 DONE | Báo cáo: Stock Balance, Stock Ledger, Ageing | T03 | | khớp tổng SLE
 M6-T11 DONE | UI kho: Stock Entry, Bin view, báo cáo | M2,T05,T10 | §5 | E2E nhập 2 lô giá khác nhau, xuất, xem giá vốn
-Parity checklist M6: landed cost voucher, pick list, putaway, in-transit, reservation, quality inspection.
+Parity checklist M6: landed cost voucher CÓ (X1), pick list CÓ (X2), putaway CÓ (X2), in-transit CÓ (X3), reservation CÓ (X3), quality inspection CÓ (X4).
 M6-X1 DONE | Landed Cost Voucher phân bổ chi phí vào giá nhập + revalue/repost | T06 | §9 parity P1 | phân bổ theo giá trị, COGS/tồn điều chỉnh đúng
 M6-X2 DONE | Pick list FEFO/serial + putaway rule gợi ý kho | T07 | §9 parity P1 | gợi ý đúng lô/kho
 M6-X3 DONE | Stock reservation + in-transit transfer hai bước | T05,T09 | §9 parity P1 | projected trừ reserved, tồn transit tách kho đích
