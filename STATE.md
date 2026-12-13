@@ -649,3 +649,41 @@
 - Ưu tiên M7: chuỗi bán/mua nối DN/PR + reservation tự động từ SO hay
   hoàn thiện UI kho (màn kho/lô/serial, lọc báo cáo) trước.
 - Có cần cron worker repost + thông báo khi job failed ở M7/M10 không.
+
+## Phiên M7 Mua/Bán + mapping — 13/12/2026
+- Baseline verify xanh 28/28 (cache) trước M7. ADR-006: tự chạy hết, không báo lắt nhắt.
+- Quyết định kiến trúc phiên (P10): tiến độ mapping cập nhật tập trung trong lifecycle
+  transition (links.ts) để không ghi đè hook controller DN/SI/PR/PI đã đăng ký;
+  dòng đích giữ source_* + root sales/purchase_order_line_id để SO→DN→SI cập nhật
+  cả per_delivered lẫn per_billed của SO. Allowance cấu hình theo tenant (bảng
+  trading_setting, mặc định 0%). POS/CRM/dropship từ chỉ thị phiên đưa vào kiểm toán
+  parity M7-Xn (TASKS.md là acceptance gốc T01-T08).
+
+## Kế hoạch M7-T01
+- core/mapping.ts thuần Decimal: percentProcessed, remainingQty, assertWithinAllowance
+  + property fast-check 1000 mẫu (đơn điệu, chặn vượt, còn lại không âm khi allowance 0).
+- migration 0036 trading_setting (allowance giao/bill/nhận + credit_limit_action) + RLS.
+- db/links.ts: PROGRESS_RULES, processedQty theo dòng nguồn/root, refreshDocumentLinks,
+  updateSourceProgress (per_* + status + delivered/billed/received_qty từng dòng),
+  assertMappingAllowance khi submit; lifecycle gọi trong transition cùng transaction.
+- Test DB mapping.test.ts: SO giả lập bằng document SQL thật, DN 40% → per_delivered 40,
+  SI qua DN cập nhật per_billed SO, vượt allowance chặn, cancel cập nhật ngược.
+- M7-T01 DONE: core mapping thuần (percent/remaining/allowance, property 1000 mẫu),
+  migration 0036 trading_setting+RLS+index source_line, links.ts PROGRESS_RULES/
+  processedQty/refreshDocumentLinks/updateSourceProgress/assertMappingAllowance,
+  lifecycle transition gọi allowance trước ghi sổ + sync progress sau submit/cancel
+  cùng transaction. Test: DN 40/100 per_delivered 40, SI qua DN per_billed SO 40 +
+  DN 100, vượt allowance chặn/10% qua tới 110, cancel cập nhật ngược. Tự sửa:
+  refresh link chỉ xóa link mapping (from_line_id) giữ link thủ công M1-T10.
+  Verify exit 0, 28/28. Checklist §8: ĐẠT (Decimal, transaction, RLS setting,
+  property; UI ở T07).
+
+## Kế hoạch M7-T02
+- meta/doctypes-trading.ts: Trading Item + Quotation/Sales Order (+RFQ/SQ/PO khai
+  báo sẵn cho T04), source fields trên Stock Entry Detail + Sales Invoice Item.
+- db/mapping.ts: mapDocument(source→target) theo bảng ánh xạ, qty còn lại,
+  root order line, tạo nháp + children + link; db/trading.ts hooks Quotation/SO
+  (tổng server, status, reservation tự động khi SO submit nếu có kho, release khi hủy).
+- API POST /api/map/:sourceId/:targetDoctype + đăng ký hooks/doctypes app.
+- Test: Quotation 100 → SO map qty còn lại sau SO1 60 → còn 40, per_ordered,
+  SO submit reserve tồn, hủy release.

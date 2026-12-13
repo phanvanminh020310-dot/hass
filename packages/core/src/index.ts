@@ -9,3 +9,4 @@ export * from "./tax.js";
 export * from "./pricing.js";
 export * from "./allocation.js";
 export * from "./valuation.js";
+export * from "./mapping.js";

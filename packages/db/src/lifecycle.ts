@@ -2,7 +2,9 @@ import { canTransition, KernelError, type DocStatus } from "@hass/core";
 import { buildZodSchema, type DocTypeDef } from "@hass/meta";
 import type { PoolClient } from "pg";
 import { diffData, writeAudit } from "./audit.js";
-import { findSubmittedReferences } from "./links.js";
+import {
+  assertMappingAllowance, findSubmittedReferences, syncMappingAfterTransition,
+} from "./links.js";
 import { allocateName } from "./naming.js";
 import { emitOutbox } from "./outbox.js";
 
@@ -205,6 +207,7 @@ async function transition(
     validateData(def, current.data);
     await hooks.validate?.(current, client);
     await hooks.beforeSubmit?.(current, client);
+    await assertMappingAllowance(client, tenantId, current);
   } else {
     await hooks.beforeCancel?.(current, client);
     const refs = await findSubmittedReferences(client, tenantId, def.name, id);
@@ -235,6 +238,8 @@ async function transition(
   });
   if (action === "submit") await hooks.onSubmit?.(doc, client);
   else await hooks.onCancel?.(doc, client);
+  // §4.10: cập nhật per_*/status nguồn + document_link cùng transaction.
+  await syncMappingAfterTransition(client, tenantId, doc);
   return doc;
 }
 
