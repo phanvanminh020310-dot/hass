@@ -869,3 +869,7 @@
 - M8-T02 DONE: core/depreciation thuần Decimal, T-DEP-1 300000x36,
   T-DEP-2 333.33/333.33/333.34, T-DEP-3 2000/1600/1280, prorata ngày,
   property 1000 mẫu Σ=cost-salvage NBV≥salvage. Checklist §8: ĐẠT.
+- M8-T03 DONE: submit sinh lịch khấu hao, postDueDepreciation idempotent
+  (SKIP LOCKED + status pending→posted cùng transaction JE Dr6350/Cr2140),
+  API POST /api/assets/depreciation/run + register/detail. Test: lịch 36 kỳ
+  300000, post 2 kỳ chạy lại 0, NBV 11400000. Checklist §8: ĐẠT.

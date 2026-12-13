@@ -182,6 +182,8 @@ async function submitAsset(doc: DocumentRecord, client: PoolClient): Promise<voi
      available, assetStr(doc.data["location"]) ?? null,
      assetStr(doc.data["custodian"]) ?? null, supplier ?? null, piName ?? null,
      accounts.fixed.id, accounts.accumulated.id, accounts.expense.id]);
+  const { generateDepreciationSchedule } = await import("./asset-depreciation.js");
+  await generateDepreciationSchedule(client, tenantId, doc, category);
   await writeAssetEvent(client, tenantId, {
     assetName: doc.name, eventType: "Ghi nhận tài sản", eventDate: purchaseDate,
     voucherType: "Asset", voucherId: doc.name, amount: cost.toString(),
@@ -229,3 +231,5 @@ async function cancelAsset(doc: DocumentRecord, client: PoolClient): Promise<voi
 export function registerAssetHooks(): void {
   registerHooks("Asset", { onSubmit: submitAsset, onCancel: cancelAsset });
 }
+
+export * from "./asset-depreciation.js";

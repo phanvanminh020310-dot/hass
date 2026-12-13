@@ -10,6 +10,7 @@ import { registerPaymentRoutes } from "./payments.js";
 import { registerBankRoutes } from "./bank.js";
 import { registerStockRoutes } from "./stock.js";
 import { registerTradingRoutes } from "./trading.js";
+import { registerAssetRoutes } from "./assets.js";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { jwtVerify, SignJWT } from "jose";
@@ -218,6 +219,11 @@ export function buildApp(options: AppOptions): FastifyInstance {
   });
 
   registerTradingRoutes(app, {
+    ...(options.pool ? { pool: options.pool } : {}),
+    requireAuth,
+  });
+
+  registerAssetRoutes(app, {
     ...(options.pool ? { pool: options.pool } : {}),
     requireAuth,
   });

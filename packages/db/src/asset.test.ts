@@ -2,7 +2,7 @@ import { assetCategoryDef, assetDef, purchaseInvoiceDef } from "@hass/meta";
 import { startTestDatabase, type TestDatabase } from "@hass/testkit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyChartTemplate, listAccounts } from "./accounts.js";
-import { getAssetRecord, registerAssetHooks } from "./asset.js";
+import { getAssetRecord, listDepreciationSchedule, postDueDepreciation, registerAssetHooks } from "./asset.js";
 import { syncChildren } from "./child.js";
 import { listGLEntries } from "./gl.js";
 import { registerInvoiceHooks } from "./invoice.js";
@@ -105,5 +105,33 @@ describe("M8 Tài sản", () => {
     const by = new Map(gl.map((e) => [accountNumbers.get(e.accountId), e]));
     expect(Number(by.get("2110")?.debit)).toBe(12000000);
     expect(Number(by.get("3311")?.credit)).toBe(12000000);
+  });
+
+  it("T03 lịch 36 kỳ, post đến hạn idempotent, JE Dr6350/Cr2140", async () => {
+    const doc = await makeAsset({ asset_name: "Máy tiện 02" });
+    const schedule = await withTenant(db.pool, tenantId, (c) =>
+      listDepreciationSchedule(c, tenantId, doc.name));
+    expect(schedule).toHaveLength(36);
+    expect(schedule[0]?.amount).toBe("300000.0000");
+    expect(schedule[0]?.scheduleDate).toBe("2026-01-31");
+    const first = await withTenant(db.pool, tenantId, (c) =>
+      postDueDepreciation(c, tenantId, "2026-02-28"));
+    const mine = first.filter((r) => r.assetName === doc.name);
+    expect(mine).toHaveLength(2);
+    const second = await withTenant(db.pool, tenantId, (c) =>
+      postDueDepreciation(c, tenantId, "2026-02-28"));
+    expect(second.filter((r) => r.assetName === doc.name)).toHaveLength(0);
+    const rec = await withTenant(db.pool, tenantId, (c) =>
+      getAssetRecord(c, tenantId, doc.name));
+    expect(rec?.accumulatedDepreciation).toBe("600000.0000");
+    expect(rec?.netBookValue).toBe("11400000.0000");
+    const gl = await withTenant(db.pool, tenantId, (c) =>
+      listGLEntries(c, tenantId, {
+        voucherType: "Depreciation Schedule",
+        voucherId: `${doc.name}-1`,
+      }));
+    const by = new Map(gl.map((e) => [accountNumbers.get(e.accountId), e]));
+    expect(Number(by.get("6350")?.debit)).toBe(300000);
+    expect(Number(by.get("2140")?.credit)).toBe(300000);
   });
 });
