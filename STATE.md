@@ -1332,3 +1332,35 @@
 - Kết quả cuối: timeout 600 pnpm verify exit 0, 28/28 (4m50);
   timeout 600 pnpm test:e2e exit 0, Playwright 20/20 (58.9s).
   M10-T05..T08 + X4/X5/X6 DONE, đóng gói + kiểm toán toàn dự án xong.
+
+## Chạy app thật + ảnh final (14/12/2026)
+- Cách chạy: tái sử dụng harness e2e `scripts/e2e-api.mjs` (embedded PostgreSQL
+  thật + migrate + seed dev SEED_DEV=1 + API build sẵn) cổng API 4100, web
+  `pnpm start -p 3100` (build sẵn, HASS_API_URL=http://127.0.0.1:4100).
+  Trước khi chạy: `bash scripts/fix-pg-perms.sh` + dọn `/tmp/hass-pg-*`.
+- Kiểm chứng HTTP thật: GET /health 200 (db ok, migration
+  0046_gl_report_index.sql, 45 migrations); POST /auth/login
+  admin@mau.local/hass-dev 200 trả token; web /login 200; dữ liệu seed trả về
+  qua API (3 Task, 2 khách, 2 mặt hàng, 1 tài sản).
+- Dữ liệu demo: seed quá ít nên thêm `scripts/demo-data.mjs` tạo QUA API THẬT
+  (ghi chú [demo], tự bỏ qua nếu đã có): 3 khách, 3 mặt hàng SP-003..005,
+  3 phiếu nhập kho STE-2026-00001..3, 5 hóa đơn bán ghi sổ SINV-2026-00001..5
+  (tổng 8,25tr/10,516tr/6,215tr/9,68tr/4,84tr), 3 phiếu thu PAY-2026-00001..3
+  phân bổ hết, 3 tài sản AST-2026-00002..4, bút toán vốn 500tr/chi phí thuê
+  18tr/hàng nhận chưa có hóa đơn 32,18tr (Dr 6422/Cr 3311 để lợi nhuận đúng
+  nghĩa), 3 công việc. Dashboard Công ty Thương mại Mẫu: doanh thu 35,91tr,
+  lợi nhuận 17,91tr, tiền 501,465tr, phải thu 20,036tr, tồn kho 32,18tr.
+- Ảnh final Playwright đăng nhập thật, viewport 1440x900, chờ dữ liệu load:
+  docs/screens/final-dashboard.png, final-danh-sach-chung-tu.png (/app/task),
+  final-hoa-don.png (chi tiết SINV-2026-00004), final-kho.png (/app/stock/bins),
+  final-thanh-toan.png (/app/payment-entry),
+  final-bao-cao-tai-chinh.png (P&L khớp dashboard), final-tai-san.png,
+  final-command-palette.png (Ctrl+K tìm "Minh Phát" ra bản ghi thật).
+  Đã tự mở xem cả 8 ảnh: không trắng/skeleton/lỗi, số thật. Điểm chưa đẹp còn
+  thấy (không sửa trong phiên này): tiêu đề danh sách "Payment Entry"/"Asset"
+  còn tiếng Anh, cột phải bị cắt ở danh sách rộng, tiền hiện 2 số lẻ ",00",
+  biểu đồ dashboard thưa (2 tháng dữ liệu), ô chọn công ty ở topbar xuống dòng.
+- README: bổ sung đường Docker Compose từng bước cho Windows (PowerShell,
+  cổng 3000/4000/5432, SEED_DEV, tài khoản mẫu), lệnh tạo dữ liệu demo,
+  cổng dev. Docker image vẫn chưa build thật trên máy này (không có Docker) —
+  giới hạn cũ giữ nguyên; đường đã kiểm chứng thật là embedded PG + API + web.

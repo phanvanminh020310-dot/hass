@@ -11,8 +11,27 @@ docker compose up -d postgres        # hoặc đặt DATABASE_URL tới Postgres
 cp .env.example .env                 # điền JWT_SECRET, DATABASE_URL
 pnpm db:migrate
 pnpm db:seed:dev
-pnpm dev                             # web + api
+pnpm dev                             # web http://localhost:3000 + api http://localhost:4000
+# kiểm tra: mở http://localhost:4000/health (200) rồi đăng nhập ở web
 ```
+
+## Dữ liệu demo dev (tùy chọn, chỉ dev/demo)
+
+Seed dev chỉ có danh mục mẫu + 3 công việc + 1 tài sản. Muốn màn hình có số
+thật để xem thử, khi API đang chạy:
+
+```bash
+node scripts/demo-data.mjs                                  # API mặc định http://127.0.0.1:4100
+HASS_API_URL=http://127.0.0.1:4000 node scripts/demo-data.mjs   # khi chạy Docker/dev cổng 4000
+```
+
+Script đăng nhập `admin@mau.local`/`hass-dev` và tạo **qua API thật** (không
+ghi thẳng DB, không mock UI): 3 khách hàng, 3 mặt hàng, 3 phiếu nhập kho, 5 hóa
+đơn bán đã ghi sổ (VAT 10%), 3 phiếu thu đã phân bổ, 3 tài sản, bút toán vốn/
+chi phí/hàng nhận chưa có hóa đơn, 3 công việc — mọi chứng từ ghi chú `[demo]`.
+Chạy lại sẽ tự bỏ qua nếu đã có dữ liệu demo. Ảnh màn hình final chụp từ dữ
+liệu này: `docs/screens/final-*.png` (dashboard, danh sách chứng từ, hóa đơn,
+kho, thanh toán, báo cáo tài chính, tài sản, command palette ⌘K).
 
 ## Kiểm chứng
 
@@ -33,15 +52,29 @@ Sau `pnpm db:seed:dev`, mật khẩu chung `hass-dev`:
 Đăng nhập trả access token (1 giờ) + refresh token xoay vòng (30 ngày);
 2FA TOTP, API key theo scope và webhook HMAC quản lý qua `/auth/*` (M10-T01).
 
-## Vận hành bằng Docker Compose
+## Vận hành bằng Docker Compose (kể cả Windows)
 
-```bash
-cp .env.example .env   # đổi JWT_SECRET, POSTGRES_PASSWORD; SEED_DEV=1 nếu muốn dữ liệu mẫu lần đầu
+Cần Docker Desktop (Windows/macOS) hoặc Docker Engine (Linux), đang chạy.
+Trong thư mục repo:
+
+```powershell
+# Windows PowerShell (Linux/macOS thay Copy-Item bằng cp)
+Copy-Item .env.example .env
+# Mở .env: đổi JWT_SECRET và POSTGRES_PASSWORD thành chuỗi bí mật của riêng bạn;
+# lần đầu muốn có tài khoản/dữ liệu mẫu thì đặt SEED_DEV=1 (chỉ demo, tắt khi dùng thật)
 docker compose up -d --build
-# Web http://localhost:3000, API http://localhost:4000/health
-docker compose logs -f api
-docker compose down    # giữ volume dữ liệu; thêm -v là xóa sạch
+docker compose ps
+# Mở trình duyệt: Web http://localhost:3000  (API: http://localhost:4000/health)
+# Đăng nhập mẫu (nếu SEED_DEV=1): admin@mau.local / hass-dev
+# Muốn thêm dữ liệu demo có số thật (cần Node.js trên máy):
+$env:HASS_API_URL="http://127.0.0.1:4000"; node scripts/demo-data.mjs
+docker compose logs -f api   # xem log API (Ctrl+C để thoát xem)
+docker compose down          # tắt, giữ volume dữ liệu; thêm -v là xóa sạch dữ liệu
 ```
+
+Cổng mặc định: web 3000, API 4000, Postgres 5432 (đổi bằng `WEB_PORT`,
+`API_PORT`, `POSTGRES_PORT` trong `.env`; đổi cổng API thì sửa cả
+`HASS_API_URL` và `CORS_ORIGINS` tương ứng).
 
 API tự chạy migration khi khởi động. `HASS_API_URL` là URL trình duyệt gọi
 tới API (mặc định `http://localhost:4000`), `CORS_ORIGINS` phải chứa origin
