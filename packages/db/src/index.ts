@@ -77,3 +77,4 @@ export * from "./deferred-revenue.js";
 export * from "./dunning.js";
 export * from "./auth.js";
 export * from "./notification.js";
+export * from "./search.js";

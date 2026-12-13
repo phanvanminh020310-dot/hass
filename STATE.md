@@ -1108,3 +1108,21 @@
   trang /app/inbox danh sách notification, đánh dấu đã đọc/tất cả, bấm mở chứng từ,
   đủ 4 trạng thái loading/error/empty/data, chỉ packages/ui, 0 mock.
   Verify exit 0, 28/28; build có route /app/inbox. Checklist §8 giao diện: ĐẠT.
+
+## Kế hoạch M10-T03 (+X2 ⌘K)
+- migration 0042: unaccent + document.search_text/search_vector (trigger cập nhật
+  khi name/doctype/data đổi, backfill), GIN tsvector + gin_trgm search_text.
+- db/search.ts globalSearch: UNION theo DocType user có quyền read; ifOwner →
+  owner=user; User Permission → điều kiện SQL; tenant+RLS; xếp hạng ts_rank+similarity;
+  tìm không dấu khớp có dấu (unaccent cả hai phía).
+- API GET /api/search?q= ; M10-X2: ⌘K gõ ≥2 ký tự gọi API thật, nhóm Bản ghi.
+- Test chứng minh không lộ: DocType không quyền, ifOwner người khác, site ngoài
+  User Permission, tenant khác — đều không xuất hiện.
+- M10-T03 DONE: migration 0042 unaccent + search_text/search_vector trigger +
+  backfill + GIN tsvector (bỏ gin_trgm toàn văn: phình WAL khi nhập 100k, /tmp đầy;
+  similarity/ILIKE trong phạm vi tenant+doctype, trigram name từ 0008 còn đó).
+  db/search globalSearch lọc quyền trong SQL (role read/ifOwner/User Permission/
+  tenant), API GET /api/search. Test 4/4 chứng minh không lộ: DocType bí mật,
+  ifOwner người khác, site ngoài quyền, tenant khác; tìm không dấu khớp có dấu;
+  trigger cập nhật khi sửa chứng từ. Verify exit 0, 28/28. Checklist §8: ĐẠT.
+  Giới hạn: search_text cắt 1000 ký tự đầu; similarity không index trigram toàn văn.
