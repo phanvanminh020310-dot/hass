@@ -5,9 +5,12 @@ import {
   registerHooks, type DocumentHooks, type DocumentRecord,
 } from "./lifecycle.js";
 import { emitOutbox } from "./outbox.js";
+import { getTradingSetting } from "./trading-setting.js";
+import { getBin } from "./stock.js";
+import { reservedQty } from "./stock-reservation.js";
 import { getCustomer, getSupplier } from "./parties.js";
 import {
-  resolveItemRef, resolveStockCompany, setDocProjection,
+  resolveItemRef, resolveStockCompany, resolveWarehouseRef, setDocProjection,
 } from "./stock-entry.js";
 import {
   releaseSalesOrderReservations, reserveForSalesOrder,
@@ -85,6 +88,79 @@ async function computeTotals(
     [tenantId, doc.id, JSON.stringify(doc.data)]);
 }
 
+/**
+ * M7-T05: hạn mức tín dụng + tồn khả dụng khi tạo SO.
+ * Exposure = dư nợ hóa đơn (payment ledger) + SO đã ghi sổ chưa xuất hóa
+ * đơn (phần chưa bill) + đơn này. Block chặn, Warn ghi cảnh báo, Ignore bỏ.
+ * Thiếu tồn khả dụng chỉ cảnh báo (đơn vẫn ghi sổ, reservation giữ phần có).
+ */
+async function checkSalesOrderLimits(
+  doc: DocumentRecord, client: PoolClient,
+): Promise<void> {
+  const tenantId = doc.tenantId;
+  const customerName = str(doc.data["customer"]) ?? "";
+  const customer = await getCustomer(client, tenantId, customerName);
+  const limit = new Decimal(customer?.creditLimit ?? "0");
+  const setting = await getTradingSetting(client, tenantId);
+  if (limit.gt(0) && setting.creditLimitAction !== "Ignore") {
+    const invoiced = await client.query<{ total: string }>(
+      `SELECT COALESCE(SUM(p.amount_in_company_currency),0)::text AS total
+       FROM payment_ledger_entry p
+       JOIN document d ON d.tenant_id=p.tenant_id
+         AND d.doctype=p.against_voucher_type AND d.name=p.against_voucher_id
+       WHERE p.tenant_id=$1 AND d.doctype='Sales Invoice' AND d.docstatus=1
+         AND d.data->>'customer'=$2`,
+      [tenantId, customerName]);
+    const openOrders = await client.query<{ data: Record<string, unknown> }>(
+      `SELECT data FROM document
+       WHERE tenant_id=$1 AND doctype='Sales Order' AND docstatus=1
+         AND data->>'customer'=$2 AND id<>$3`,
+      [tenantId, customerName, doc.id]);
+    let exposure = new Decimal(invoiced.rows[0]?.total ?? "0");
+    for (const row of openOrders.rows) {
+      const grand = new Decimal(decStr(row.data["grand_total"]));
+      const perBilled = new Decimal(decStr(row.data["per_billed"]));
+      exposure = exposure.plus(
+        grand.times(new Decimal(1).minus(perBilled.div(100))));
+    }
+    exposure = exposure.plus(decStr(doc.data["grand_total"]));
+    if (exposure.gt(limit)) {
+      const message = `Vượt hạn mức tín dụng: tổng phơi nhiễm ${exposure.toString()} > hạn mức ${limit.toString()}`;
+      if (setting.creditLimitAction === "Block") {
+        throw new KernelError("VALIDATION", message,
+          { customer: "Vượt hạn mức tín dụng" });
+      }
+      doc.data["credit_warning"] = message;
+    }
+  }
+  // Tồn khả dụng theo dòng (kho dòng hoặc kho mặc định), bỏ dropship.
+  const company = await resolveStockCompany(client, tenantId, doc.data["company"]);
+  const lines = await listChildren(client, tenantId, doc.id, "items");
+  const warnings: string[] = [];
+  for (const line of lines) {
+    if (line.data["delivered_by_supplier"] === true) continue;
+    const warehouseRef = str(line.data["warehouse"]) ?? str(doc.data["warehouse"]);
+    if (!warehouseRef) continue;
+    const item = await resolveItemRef(client, tenantId, line.data["item_code"]);
+    const warehouse = await resolveWarehouseRef(
+      client, tenantId, company.id, warehouseRef, "Kho giao hàng");
+    const bin = await getBin(client, tenantId, item.id, warehouse.id);
+    const available = new Decimal(bin?.actualQty ?? "0")
+      .minus(await reservedQty(client, tenantId, item.id, warehouse.id));
+    const qty = new Decimal(decStr(line.data["qty"]));
+    if (available.lt(qty)) {
+      warnings.push(
+        `${item.itemCode}: khả dụng ${available.toString()} < đặt ${qty.toString()}`);
+    }
+  }
+  if (warnings.length > 0) {
+    doc.data["stock_warning"] = `Thiếu tồn khả dụng: ${warnings.join("; ")}`;
+  }
+  await client.query(
+    "UPDATE document SET data = $3 WHERE tenant_id = $1 AND id = $2",
+    [tenantId, doc.id, JSON.stringify(doc.data)]);
+}
+
 function hooksFor(doctype: string): DocumentHooks {
   return {
     validate: async (doc, client) => {
@@ -106,6 +182,7 @@ function hooksFor(doctype: string): DocumentHooks {
     },
     beforeSubmit: async (doc, client) => {
       if (doctype !== "Request for Quotation") await computeTotals(doc, client);
+      if (doctype === "Sales Order") await checkSalesOrderLimits(doc, client);
       else {
         const lines = await listChildren(client, doc.tenantId, doc.id, "items");
         if (lines.length === 0) {

@@ -730,3 +730,16 @@
   khả dụng, projected) + field cảnh báo trên SO khi khả dụng < qty (không chặn).
 - Test: limit 100000, SO 66000 qua, SO2 66000 Block chặn; Warn qua + warning;
   availability khớp bin/reserved.
+- M7-T05 DONE: SO credit limit theo credit_limit_action (exposure = dư nợ SI +
+  SO chưa bill + đơn này; Block/Warn/Ignore), stock_warning khi khả dụng < qty,
+  API /api/stock/availability. Test limit100000: SO66000 qua + cảnh báo tồn 50<60,
+  availability 50/50/0, SO2 Block chặn, Warn qua với cảnh báo 132000>100000.
+  Verify exit 0, 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M7-T06
+- Workflow phê duyệt PO (core WorkflowDef + applyWorkflowTransition/inbox M1-T13):
+  Nháp → Chờ duyệt → Đã duyệt/Từ chối; ngưỡng po_approval_threshold trong
+  trading_setting; PO > ngưỡng chưa duyệt bị chặn submit; tự duyệt bị chặn;
+  API request-approval/approve/reject theo role.
+- Test: ngưỡng 50000, PO 66000 submit chặn, tự duyệt chặn, người khác duyệt →
+  submit qua; PO nhỏ không cần duyệt.

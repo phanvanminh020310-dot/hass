@@ -1,7 +1,7 @@
 import { KernelError } from "@hass/core";
 import {
   getDocument, getTradingSetting, mapDocument, mapTargetsFor,
-  setTradingSetting, withTenant,
+  setTradingSetting, stockAvailability, withTenant,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
@@ -87,6 +87,24 @@ export function registerTradingRoutes(app: FastifyInstance, deps: Deps): void {
       setTradingSetting(client, auth.tenantId,
         Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined))));
     return { ok: true, data, meta: {} };
+  });
+
+  app.get("/api/stock/availability", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    if (!q["item"] || !q["warehouse"] || !q["company"]) {
+      throw new ApiError("VALIDATION",
+        "Thiếu tham số item/warehouse/company",
+        { item: "Bắt buộc", warehouse: "Bắt buộc", company: "Bắt buộc" });
+    }
+    try {
+      const data = await withTenant(poolOf(deps), auth.tenantId, (client) =>
+        stockAvailability(client, auth.tenantId,
+          q["item"] as string, q["warehouse"] as string, q["company"] as string));
+      return { ok: true, data, meta: {} };
+    } catch (error) {
+      rethrow(error);
+    }
   });
 
   // Sơ đồ liên kết: chứng từ nguồn/đích quanh một chứng từ (document_link).

@@ -142,3 +142,28 @@ export async function restoreSalesOrderReservation(
     }
   }
 }
+
+export interface StockAvailability {
+  itemCode: string; warehouseCode: string;
+  actualQty: string; reservedQty: string; availableQty: string;
+}
+
+/** Tồn khả dụng = tồn thực − reserved Active (M7-T05, server tính P1). */
+export async function stockAvailability(
+  client: PoolClient, tenantId: string,
+  itemCode: string, warehouseCode: string, companyRef: string,
+): Promise<StockAvailability> {
+  const company = await resolveStockCompany(client, tenantId, companyRef);
+  const item = await resolveItemRef(client, tenantId, itemCode);
+  const warehouse = await resolveWarehouseRef(
+    client, tenantId, company.id, warehouseCode, "Kho");
+  const bin = await getBin(client, tenantId, item.id, warehouse.id);
+  const actual = new Decimal(bin?.actualQty ?? "0");
+  const reserved = new Decimal(
+    await reservedQty(client, tenantId, item.id, warehouse.id));
+  return {
+    itemCode: item.itemCode, warehouseCode: warehouse.code,
+    actualQty: actual.toString(), reservedQty: reserved.toString(),
+    availableQty: actual.minus(reserved).toString(),
+  };
+}

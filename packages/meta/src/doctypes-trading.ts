@@ -92,6 +92,7 @@ export const salesOrderDef: DocTypeDef = {
     per("per_delivered", "% đã giao"),
     per("per_billed", "% đã xuất hóa đơn"),
     { fieldname: "credit_warning", label: "Cảnh báo hạn mức tín dụng", fieldtype: "Data", readOnly: true, allowOnSubmit: true },
+    { fieldname: "stock_warning", label: "Cảnh báo tồn khả dụng", fieldtype: "Data", readOnly: true, allowOnSubmit: true },
   ]),
   permissions: salesPerms,
 };
