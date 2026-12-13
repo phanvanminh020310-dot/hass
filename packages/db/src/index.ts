@@ -64,3 +64,4 @@ export * from "./pos.js";
 export * from "./crm.js";
 export * from "./asset.js";
 export * from "./asset-ops.js";
+export * from "./asset-disposal.js";

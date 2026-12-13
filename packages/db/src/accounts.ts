@@ -117,14 +117,16 @@ export const DEFAULT_CHART_TEMPLATE: ChartTemplateNode[] = [
   { number: "5000", name: "Doanh thu", rootType: "Income", isGroup: true, children: [
     { number: "5110", name: "Doanh thu bán hàng", rootType: "Income" },
     { number: "5150", name: "Chênh lệch tỷ giá", rootType: "Income", accountType: "Exchange Gain/Loss" },
-    { number: "5210", name: "Chênh lệch làm tròn", rootType: "Income", accountType: "Round Off" } ] },
+    { number: "5210", name: "Chênh lệch làm tròn", rootType: "Income", accountType: "Round Off" },
+    { number: "7110", name: "Thu nhập khác (lãi thanh lý TSCĐ)", rootType: "Income", accountType: "Gain on Disposal" } ] },
   { number: "6000", name: "Chi phí", rootType: "Expense", isGroup: true, children: [
     { number: "6320", name: "Giá vốn hàng bán", rootType: "Expense", accountType: "Cost of Goods Sold" },
     { number: "6410", name: "Chi phí bán hàng", rootType: "Expense" },
     { number: "6420", name: "Chi phí quản lý", rootType: "Expense" },
     { number: "6421", name: "Chi phí xóa nợ khó đòi", rootType: "Expense", accountType: "Write Off" },
     { number: "6422", name: "Chênh lệch điều chỉnh kho", rootType: "Expense", accountType: "Stock Adjustment" },
-    { number: "6350", name: "Chi phí khấu hao", rootType: "Expense", accountType: "Depreciation Expense" } ] },
+    { number: "6350", name: "Chi phí khấu hao", rootType: "Expense", accountType: "Depreciation Expense" },
+    { number: "8110", name: "Chi phí khác (lỗ thanh lý TSCĐ)", rootType: "Expense", accountType: "Loss on Disposal" } ] },
 ];
 
 export async function applyChartTemplate(client: PoolClient, tenantId: string, companyId: string,

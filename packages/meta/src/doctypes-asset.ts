@@ -144,7 +144,29 @@ export const assetValueAdjustmentDef: DocTypeDef = {
   permissions: assetPerms,
 };
 
+
+export const assetDisposalDef: DocTypeDef = {
+  name: "Asset Disposal", module: "Assets", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "ADSP-{YYYY}-{#####}" },
+  titleField: "asset", sortField: "modified",
+  searchFields: ["name", "asset", "buyer"], controller: "asset",
+  fields: [
+    assetLink, companyLink,
+    { fieldname: "disposal_date", label: "Ngày thanh lý", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "disposal_type", label: "Hình thức", fieldtype: "Select",
+      options: "Bán thanh lý\nHủy bỏ\nMất/hỏng", default: "Bán thanh lý", inListView: true },
+    { fieldname: "proceeds", label: "Số tiền thu về", fieldtype: "Currency", default: "0", inListView: true },
+    { fieldname: "proceeds_account", label: "TK thu tiền/phải thu", fieldtype: "Link", options: "Account", default: "1110" },
+    { fieldname: "buyer", label: "Người mua", fieldtype: "Data", inListView: true },
+    { fieldname: "prorata_depreciation", label: "Khấu hao prorata đến ngày thanh lý", fieldtype: "Currency", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "net_book_value_at_disposal", label: "Giá trị còn lại khi thanh lý", fieldtype: "Currency", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "gain_loss", label: "Lãi/(lỗ) thanh lý", fieldtype: "Currency", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "reason", label: "Lý do", fieldtype: "Text" },
+  ],
+  permissions: assetPerms,
+};
+
 export const assetDoctypes: DocTypeDef[] = [
   assetCategoryDef, assetDef, assetMovementDef,
-  assetMaintenanceDef, assetRepairDef, assetValueAdjustmentDef,
+  assetMaintenanceDef, assetRepairDef, assetValueAdjustmentDef, assetDisposalDef,
 ];

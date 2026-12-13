@@ -881,3 +881,7 @@
   Dr6420/Cr1110 hoặc vốn hóa Dr2110 tăng nguyên giá + sinh lại lịch pending
   (35 kỳ tổng 14.100.000 sau vốn hóa 3.600.000), Asset Value Adjustment
   Dr2110/Cr4210 + sinh lại lịch; hủy đảo GL + nguyên giá. Checklist §8: ĐẠT.
+- M8-T06 DONE: Asset Disposal prorata ngày (15/31 → 145161.29), NBV
+  11254838.71, lỗ 254838.71 vào 8110 / lãi 800000 vào 7110 (thêm COA mẫu),
+  GL một voucher cân 12.000.000, hủy đảo + khôi phục lịch pending.
+  Checklist §8: ĐẠT.

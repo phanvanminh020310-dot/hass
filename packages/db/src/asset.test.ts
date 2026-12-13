@@ -1,8 +1,9 @@
-import { assetCategoryDef, assetDef, assetMaintenanceDef, assetMovementDef, assetRepairDef, assetValueAdjustmentDef, purchaseInvoiceDef } from "@hass/meta";
+import { assetCategoryDef, assetDef, assetDisposalDef, assetMaintenanceDef, assetMovementDef, assetRepairDef, assetValueAdjustmentDef, purchaseInvoiceDef } from "@hass/meta";
 import { startTestDatabase, type TestDatabase } from "@hass/testkit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyChartTemplate, listAccounts } from "./accounts.js";
 import { getAssetRecord, listAssetEvents, listDepreciationSchedule, postDueDepreciation, registerAssetHooks } from "./asset.js";
+import { registerAssetDisposalHooks } from "./asset-disposal.js";
 import { registerAssetOpsHooks } from "./asset-ops.js";
 import { syncChildren } from "./child.js";
 import { listGLEntries } from "./gl.js";
@@ -18,7 +19,7 @@ describe("M8 Tài sản", () => {
   let db: TestDatabase; let tenantId = ""; let userId = "";
   const accountNumbers = new Map<string, string>();
   beforeAll(async () => {
-    registerAssetHooks(); registerAssetOpsHooks(); registerInvoiceHooks();
+    registerAssetHooks(); registerAssetOpsHooks(); registerAssetDisposalHooks(); registerInvoiceHooks();
     db = await startTestDatabase(); await migrate(db.pool);
     const t = await db.pool.query<{ id: string }>(
       "INSERT INTO tenant (name) VALUES ('T') RETURNING id");
@@ -235,5 +236,65 @@ describe("M8 Tài sản", () => {
     const rec2 = await withTenant(db.pool, tenantId, (c) =>
       getAssetRecord(c, tenantId, doc2.name));
     expect(rec2?.cost).toBe("13200000.0000");
+  });
+  it("T06 thanh lý prorata + lãi/lỗ đúng tính tay, hủy khôi phục", async () => {
+    const doc = await makeAsset({ asset_name: "Máy ép 06" });
+    await withTenant(db.pool, tenantId, (c) =>
+      postDueDepreciation(c, tenantId, "2026-02-28", doc.name));
+    const disposal = await withTenant(db.pool, tenantId, async (c) => {
+      const created = await createDocument(c, tenantId, assetDisposalDef, {
+        asset: doc.name, company: "Công ty A", disposal_date: "2026-03-15",
+        disposal_type: "Bán thanh lý", proceeds: "11000000",
+        proceeds_account: "1110", buyer: "Khách mua máy cũ",
+      }, userId);
+      return submitDocument(c, tenantId, assetDisposalDef, created.id);
+    });
+    expect(disposal.data["prorata_depreciation"]).toBe("145161.29");
+    expect(disposal.data["net_book_value_at_disposal"]).toBe("11254838.71");
+    expect(disposal.data["gain_loss"]).toBe("-254838.71");
+    const gl = await withTenant(db.pool, tenantId, (c) =>
+      listGLEntries(c, tenantId, {
+        voucherType: "Asset Disposal", voucherId: disposal.name }));
+    const by = new Map(gl.map((e) => [accountNumbers.get(e.accountId), e]));
+    expect(Number(by.get("2140")?.debit)).toBe(600000);
+    expect(Number(by.get("6350")?.debit)).toBeCloseTo(145161.29, 2);
+    expect(Number(by.get("1110")?.debit)).toBe(11000000);
+    expect(Number(by.get("8110")?.debit)).toBeCloseTo(254838.71, 2);
+    expect(Number(by.get("2110")?.credit)).toBe(12000000);
+    let rec = await withTenant(db.pool, tenantId, (c) =>
+      getAssetRecord(c, tenantId, doc.name));
+    expect(rec?.status).toBe("disposed");
+    const schedule = await withTenant(db.pool, tenantId, (c) =>
+      listDepreciationSchedule(c, tenantId, doc.name));
+    expect(schedule.filter((r) => r.status === "pending")).toHaveLength(0);
+    await withTenant(db.pool, tenantId, (c) =>
+      cancelDocument(c, tenantId, assetDisposalDef, disposal.id));
+    rec = await withTenant(db.pool, tenantId, (c) =>
+      getAssetRecord(c, tenantId, doc.name));
+    expect(rec?.status).toBe("in_use");
+    const after = await withTenant(db.pool, tenantId, (c) =>
+      listGLEntries(c, tenantId, {
+        voucherType: "Asset Disposal", voucherId: disposal.name }));
+    expect(after.reduce((sum, e) => sum + Number(e.debit) - Number(e.credit), 0))
+      .toBeCloseTo(0, 2);
+  });
+
+  it("T06 bán lãi: proceeds > NBV ghi Có 7110", async () => {
+    const doc = await makeAsset({ asset_name: "Máy cắt 07" });
+    const disposal = await withTenant(db.pool, tenantId, async (c) => {
+      const created = await createDocument(c, tenantId, assetDisposalDef, {
+        asset: doc.name, company: "Công ty A", disposal_date: "2026-01-31",
+        disposal_type: "Bán thanh lý", proceeds: "12500000",
+        proceeds_account: "1120",
+      }, userId);
+      return submitDocument(c, tenantId, assetDisposalDef, created.id);
+    });
+    // prorata tháng 1 đủ 31/31 = 300000; NBV 11700000; lãi 800000
+    expect(disposal.data["gain_loss"]).toBe("800000.00");
+    const gl = await withTenant(db.pool, tenantId, (c) =>
+      listGLEntries(c, tenantId, {
+        voucherType: "Asset Disposal", voucherId: disposal.name }));
+    const gain = gl.find((e) => Number(e.credit) === 800000);
+    expect(gain).toBeTruthy();
   });
 });
