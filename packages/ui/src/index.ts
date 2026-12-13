@@ -6,3 +6,5 @@ export * from "./components/command.js";
 export * from "./components/primitives.js";
 export * from "./components/data-list.js";
 export * from "./components/peek-panel.js";
+export * from "./components/doc-form.js";
+export * from "./components/child-grid.js";

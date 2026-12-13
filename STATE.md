@@ -204,3 +204,8 @@
 ## Kế hoạch M2-T04
 - packages/ui PeekPanel trượt 220ms, Esc, focus trap; ListPage Space mở peek dữ liệu thật, Enter mở trang.
 - M2-T04 DONE: PeekPanel 220ms/Esc/focus trap; e2e Space/Esc/Enter 6/6. Checklist §8: ĐẠT.
+
+## Kế hoạch M2-T05
+- packages/ui DocForm từ metadata (controls theo fieldtype, dependsOn, khóa docstatus/allowOnSubmit).
+- Web trang chứng từ 2 cột + stepper vòng đời + autosave nháp; e2e tạo bản ghi từ metadata.
+- M2-T05 DONE: DocForm metadata, trang chứng từ 2 cột/stepper/autosave; e2e tạo+ghi sổ khóa trường 7/7. Checklist §8: ĐẠT.
