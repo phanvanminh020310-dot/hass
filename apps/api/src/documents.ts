@@ -338,6 +338,26 @@ export function registerDocumentRoutes(app: FastifyInstance, deps: Deps): void {
           [auth.tenantId, `%${search}%`]);
         return r.rows.map((row) => ({ value: row.code, label: `${row.code} - ${row.name}`, id: row.id }));
       }
+      if (doctype === "Customer" || doctype === "Supplier") {
+        const table = doctype === "Customer" ? "customer" : "supplier";
+        const r = await client.query<{ id: string; name: string }>(
+          `SELECT id, name FROM ${table} WHERE tenant_id = $1 AND NOT disabled AND name ILIKE $2 ORDER BY name LIMIT 20`,
+          [auth.tenantId, `%${search}%`]);
+        return r.rows.map((row) => ({ value: row.name, label: row.name, id: row.id }));
+      }
+      if (doctype === "Item") {
+        const r = await client.query<{ id: string; item_code: string; name: string }>(
+          `SELECT id, item_code, name FROM item
+           WHERE tenant_id = $1 AND NOT disabled AND (item_code ILIKE $2 OR name ILIKE $2)
+           ORDER BY item_code LIMIT 20`, [auth.tenantId, `%${search}%`]);
+        return r.rows.map((row) => ({ value: row.item_code, label: `${row.item_code} - ${row.name}`, id: row.id }));
+      }
+      if (doctype === "UOM") {
+        const r = await client.query<{ id: string; name: string }>(
+          "SELECT id, name FROM uom WHERE tenant_id = $1 AND name ILIKE $2 ORDER BY name LIMIT 20",
+          [auth.tenantId, `%${search}%`]);
+        return r.rows.map((row) => ({ value: row.name, label: row.name, id: row.id }));
+      }
       if (doctype === "Company" || doctype === "Site") {
         const table = doctype === "Company" ? "company" : "site";
         const r = await client.query<{ id: string; name: string }>(

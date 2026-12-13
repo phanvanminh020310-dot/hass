@@ -67,7 +67,7 @@ M4-T05 DONE | Sales Invoice DocType + controller (gọi tax engine, server tính
 M4-T06 DONE | Purchase Invoice tương tự + GL phía mua | T05 | | GL cân; thuế đầu vào hạch toán đúng
 M4-T07 DONE | Credit/Debit note (return) | T05,T06 | | trả hàng đảo đúng, outstanding giảm
 M4-T08 DONE | Pricing Rule engine deterministic + explain | T03 | | test ưu tiên, xung đột, trả về lý do áp dụng
-M4-T09 | UI: Sales/Purchase Invoice form + list kiểu Linear | M2,T05,T06 | §5 | E2E: tạo hóa đơn nhiều dòng, xem thuế từ server, ghi sổ
+M4-T09 DONE | UI: Sales/Purchase Invoice form + list kiểu Linear | M2,T05,T06 | §5 | E2E: tạo hóa đơn nhiều dòng, xem thuế từ server, ghi sổ
 Parity checklist M4: payment terms, discount (line/total), deferred revenue (P2), dunning (P2), e-invoice hook.
 
 ## M5: Thanh toán

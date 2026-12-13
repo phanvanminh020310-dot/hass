@@ -10,6 +10,7 @@ import { ActionBar } from "./action-bar";
 import { ChildGridSection } from "./child-grid-section";
 import { LinkField } from "./link-field";
 import { TimelinePanel } from "./timeline-panel";
+import { InvoiceTotalsPanel } from "./invoice-totals";
 
 export function DocPage({ doctype, id }: { doctype: string; id: string }) {
   const router = useRouter();
@@ -205,6 +206,9 @@ export function DocPage({ doctype, id }: { doctype: string; id: string }) {
               )}
             </dl>
           </section>
+          {(doctype === "Sales Invoice" || doctype === "Purchase Invoice") && (
+            <InvoiceTotalsPanel values={values} children={children} />
+          )}
           {!isNew && <TimelinePanel doctype={doctype} id={id} canWrite={permissions["can_write"] ?? false} />}
         </aside>
       </div>

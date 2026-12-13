@@ -369,3 +369,9 @@
 - core/pricing.ts thuần deterministic: lọc rule áp dụng (item/group/customer/price list/qty/ngày), sắp priority→độ cụ thể→tên, một rule thắng, explain từng ứng viên.
 - migration 0023 pricing_rule + db/pricing.ts + API /api/pricing/*. Test ưu tiên/xung đột/explain.
 - M4-T08 DONE: pricing deterministic priority→cụ thể→tên, explain thắng/thua/không khớp, đảo thứ tự kết quả không đổi, API /api/pricing/*. Checklist §8: ĐẠT.
+
+## Kế hoạch M4-T09
+- Slug/nav Hóa đơn bán/mua; link Customer/Supplier/Item/UOM; seed khách/NCC/hàng/mẫu thuế VAT 10%.
+- Panel tổng hóa đơn tính ở server (/api/invoices/calculate) hiển thị net/thuế/grand, frontend không tính tiền (P1).
+- E2E: tạo hóa đơn bán nhiều dòng, xem thuế server, ghi sổ, outstanding hiện.
+- M4-T09 DONE: UI hóa đơn bán/mua §5 (nav, slug, link khách/NCC/hàng/UOM, panel tổng server tính P1, seed VAT 10%), E2E 15/15 (hóa đơn 2 dòng 250.000+25.000=275.000 ghi sổ, outstanding 275.000). Sửa ChildGrid addRow áp default field. Checklist §8: ĐẠT.

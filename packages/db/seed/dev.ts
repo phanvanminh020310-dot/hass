@@ -6,6 +6,9 @@ import { applyChartTemplate } from "../src/accounts.js";
 import { createCurrency, createFiscalYear, updateCompanyDefaults } from "../src/accounting-master.js";
 import { createAccountingDimension, createCostCenter, listCostCenters } from "../src/dimensions.js";
 import { withTenant } from "../src/tenant.js";
+import { createItem, createItemGroup, createPriceList, createUom, createItemPrice } from "../src/items.js";
+import { createCustomer, createSupplier } from "../src/parties.js";
+import { createTaxTemplate } from "../src/tax-templates.js";
 
 /**
  * Seed dữ liệu dev/test (P6: chỉ dùng cho dev/test, không vào production).
@@ -97,6 +100,25 @@ export async function seedDev(pool: Pool): Promise<{ tenantId: string }> {
         await createCostCenter(client, tenantId, { companyId, code: "CC-ADMIN", name: "Quản lý", parentId: root.id });
       }
     }
+
+    // Danh mục bán/mua mẫu dev (M4): khách/NCC/hàng/bảng giá/mẫu thuế VAT 10%.
+    await createUom(client, tenantId, { name: "Cái" });
+    await createItemGroup(client, tenantId, { name: "Hàng hóa" });
+    await createItem(client, tenantId, { itemCode: "SP-001", name: "Nước suối 500ml", itemGroup: "Hàng hóa", stockUom: "Cái" });
+    await createItem(client, tenantId, { itemCode: "SP-002", name: "Trà xanh 350ml", itemGroup: "Hàng hóa", stockUom: "Cái" });
+    await createPriceList(client, tenantId, { name: "Giá bán lẻ", currency: "VND", selling: true });
+    const existingPrices = await client.query(
+      "SELECT 1 FROM item_price WHERE tenant_id=$1 AND item_code='SP-001'", [tenantId]);
+    if (existingPrices.rows.length === 0) {
+      await createItemPrice(client, tenantId, { itemCode: "SP-001", priceList: "Giá bán lẻ", rate: "5000", validFrom: "2026-01-01" });
+      await createItemPrice(client, tenantId, { itemCode: "SP-002", priceList: "Giá bán lẻ", rate: "8000", validFrom: "2026-01-01" });
+    }
+    await createCustomer(client, tenantId, { name: "Công ty ABC", taxId: "0312345678", creditLimit: "500000000", defaultPriceList: "Giá bán lẻ" });
+    await createSupplier(client, tenantId, { name: "Nhà cung cấp XYZ", taxId: "0309876543" });
+    await createTaxTemplate(client, tenantId, {
+      name: "VAT 10%", kind: "SELLING", isDefault: true,
+      rows: [{ chargeType: "ON_NET_TOTAL", rate: "10", accountHead: "3330", description: "Thuế GTGT 10%" }],
+    });
 
     // Chứng từ mẫu dev để UI động có dữ liệu thật (chỉ seed dev/test).
     const admin = await client.query<{ id: string }>(

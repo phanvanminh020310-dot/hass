@@ -4,6 +4,7 @@ import {
   listItemTaxes, listPricingRules, listTaxTemplates, listWithholdingCategories,
   withTenant, type InvoiceKind,
 } from "@hass/db";
+import { calculateTaxes } from "@hass/core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { authOf, guardAccountingWrite, poolOf, rethrowKernel, type AccountingDeps } from "./accounting.js";
@@ -114,5 +115,17 @@ export function registerTaxRoutes(app: FastifyInstance, deps: AccountingDeps): v
       qty: z.string(), date: z.string(), baseRate: z.string() }).parse(request.body);
     return ok(await withTenant(poolOf(deps), auth.tenantId,
       (c) => evaluatePricingForTenant(c, auth.tenantId, clean(body))));
+  });
+
+  // M4-T09: xem trước tổng hóa đơn tính ở server (frontend không tính tiền, P1)
+  app.post("/api/invoices/calculate", pre, async (request) => {
+    authOf(request);
+    const body = z.object({
+      items: z.array(z.object({ qty: z.string(), rate: z.string(),
+        discountPercent: z.string().optional() })),
+      taxes: z.array(taxRowSchema),
+      discountAmount: z.string().optional(),
+    }).parse(request.body);
+    return ok(calculateTaxes(clean(body)));
   });
 }

@@ -44,7 +44,7 @@ export function ChildGrid({ fields, rows, disabled, onChange, totals, renderCell
 
   const update = (index: number, fieldname: string, value: string) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, [fieldname]: value } : row)));
-  const addRow = () => onChange([...rows, Object.fromEntries(visible.map((f) => [f.fieldname, ""]))]);
+  const addRow = () => onChange([...rows, Object.fromEntries(visible.map((f) => [f.fieldname, f.default ?? ""]))]);
   const removeRow = (index: number) => onChange(rows.filter((_, i) => i !== index));
 
   const onPaste = (e: React.ClipboardEvent) => {
