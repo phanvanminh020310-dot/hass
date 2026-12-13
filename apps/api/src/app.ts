@@ -1,6 +1,6 @@
 import type { UserPermission } from "@hass/core";
-import { registerInvoiceHooks, registerJournalEntryHooks, registerPaymentHooks, registerPaymentRequestHooks, registerStockEntryHooks, registerStockReceiptDeliveryHooks, registerLandedCostHooks, registerMaterialRequestHooks, registerQualityInspectionHooks, registerStockReconciliationHooks, withTenant } from "@hass/db";
-import { accountingDoctypes, invoiceDoctypes, kernelDoctypes, paymentDoctypes, stockDoctypes, type DocTypeDef } from "@hass/meta";
+import { registerInvoiceHooks, registerJournalEntryHooks, registerPaymentHooks, registerPaymentRequestHooks, registerStockEntryHooks, registerStockReceiptDeliveryHooks, registerLandedCostHooks, registerMaterialRequestHooks, registerQualityInspectionHooks, registerStockReconciliationHooks, registerTradingHooks, withTenant } from "@hass/db";
+import { accountingDoctypes, invoiceDoctypes, kernelDoctypes, paymentDoctypes, stockDoctypes, tradingDoctypes, type DocTypeDef } from "@hass/meta";
 import { scryptSync, timingSafeEqual } from "node:crypto";
 import { registerDocumentRoutes } from "./documents.js";
 import { registerAccountingRoutes } from "./accounting.js";
@@ -9,6 +9,7 @@ import { registerCatalogRoutes } from "./catalog.js";
 import { registerPaymentRoutes } from "./payments.js";
 import { registerBankRoutes } from "./bank.js";
 import { registerStockRoutes } from "./stock.js";
+import { registerTradingRoutes } from "./trading.js";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { jwtVerify, SignJWT } from "jose";
@@ -63,6 +64,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   registerMaterialRequestHooks();
   registerLandedCostHooks();
   registerQualityInspectionHooks();
+  registerTradingHooks();
   const app = Fastify({ logger: false });
   const secret = new TextEncoder().encode(options.jwtSecret);
 
@@ -212,9 +214,14 @@ export function buildApp(options: AppOptions): FastifyInstance {
     requireAuth,
   });
 
+  registerTradingRoutes(app, {
+    ...(options.pool ? { pool: options.pool } : {}),
+    requireAuth,
+  });
+
   registerDocumentRoutes(app, {
     ...(options.pool ? { pool: options.pool } : {}),
-    doctypes: options.doctypes ?? [...kernelDoctypes, ...accountingDoctypes, ...invoiceDoctypes, ...paymentDoctypes, ...stockDoctypes],
+    doctypes: options.doctypes ?? [...kernelDoctypes, ...accountingDoctypes, ...invoiceDoctypes, ...paymentDoctypes, ...stockDoctypes, ...tradingDoctypes],
     requireAuth,
   });
 

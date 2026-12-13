@@ -687,3 +687,21 @@
 - API POST /api/map/:sourceId/:targetDoctype + đăng ký hooks/doctypes app.
 - Test: Quotation 100 → SO map qty còn lại sau SO1 60 → còn 40, per_ordered,
   SO submit reserve tồn, hủy release.
+- M7-T02 DONE: meta trading (Trading Item/Quotation/SO/RFQ/RFQ Supplier/SQ/PO,
+  source refs trên dòng kho/hóa đơn, per_billed DN/PR); db/mapping.ts mapDocument
+  (bảng ánh xạ 13 cặp, qty còn lại/full, root order line, copy taxes, link);
+  db/trading.ts hooks (tổng tax engine server, status, reservation tự động SO
+  min(qty,khả dụng) không chặn đơn, release khi hủy); API /api/map, targets,
+  trading/settings, documents/:id/links. Test: QTN 100@1000+VAT=110000, SO map 60
+  per_ordered 60 reserve 50/60, map tiếp còn 40, hủy SO release + per về 0.
+  Verify exit 0, 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M7-T03
+- Nối chuỗi SO→DN→SI: DN submit fulfill reservation theo qty giao (trừ dần),
+  DN cancel khôi phục reservation nếu SO còn ghi sổ; dropship DN không xuất kho
+  (chỉ dòng delivered_by_supplier, GL COGS theo giá mua giao thẳng nếu có basic_rate
+  đối ứng SRBNB — ghi rõ), SI từ DN/SO cập nhật per_billed.
+- Test chuỗi: SO 100, DN giao 40 (per_delivered 40, tồn giảm, COGS), SI bill 40 từ DN
+  (per_billed SO 40), DN2 giao 60 + SI2 bill 60 → SO Hoàn thành 100/100,
+  cancel DN bị chặn khi SI còn ghi sổ (LINKED_DOCUMENTS), hủy SI rồi hủy DN2
+  per_delivered về 40.

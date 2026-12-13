@@ -7,3 +7,4 @@ export * from "./doctypes-accounting.js";
 export * from "./doctypes-invoice.js";
 export * from "./doctypes-payment.js";
 export * from "./doctypes-stock.js";
+export * from "./doctypes-trading.js";

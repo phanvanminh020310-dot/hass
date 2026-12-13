@@ -32,6 +32,16 @@ export const stockEntryDetailDef: DocTypeDef = {
     { fieldname: "is_finished_item", label: "Thành phẩm", fieldtype: "Check" },
     { fieldname: "valuation_rate", label: "Giá vốn đơn vị", fieldtype: "Currency", readOnly: true, inListView: true },
     { fieldname: "amount", label: "Giá trị", fieldtype: "Currency", readOnly: true, inListView: true },
+
+    { fieldname: "source_doctype", label: "Chứng từ nguồn (loại)", fieldtype: "Data", readOnly: true },
+    { fieldname: "source_name", label: "Chứng từ nguồn (số)", fieldtype: "Data", readOnly: true },
+    { fieldname: "source_id", label: "ID nguồn", fieldtype: "Data", readOnly: true, hidden: true },
+    { fieldname: "source_line_id", label: "ID dòng nguồn", fieldtype: "Data", readOnly: true, hidden: true },
+    { fieldname: "sales_order_id", label: "ID đơn bán gốc", fieldtype: "Data", readOnly: true, hidden: true },
+    { fieldname: "sales_order_line_id", label: "ID dòng đơn bán gốc", fieldtype: "Data", readOnly: true, hidden: true },
+    { fieldname: "purchase_order_id", label: "ID đơn mua gốc", fieldtype: "Data", readOnly: true, hidden: true },
+    { fieldname: "purchase_order_line_id", label: "ID dòng đơn mua gốc", fieldtype: "Data", readOnly: true, hidden: true },
+    { fieldname: "delivered_by_supplier", label: "Giao thẳng (dropship)", fieldtype: "Check" },
   ],
   permissions: stockPerms,
 };
@@ -74,6 +84,7 @@ const receiptDeliveryFields = (partyField: string, partyLabel: string, partyOpti
   { fieldname: "warehouse", label: "Kho", fieldtype: "Link" as const, options: "Warehouse", inListView: true },
   { fieldname: "status", label: "Trạng thái", fieldtype: "Data" as const, readOnly: true, allowOnSubmit: true, inListView: true },
   { fieldname: "total_amount", label: "Tổng giá trị", fieldtype: "Currency" as const, readOnly: true, allowOnSubmit: true, inListView: true },
+  { fieldname: "per_billed", label: "% đã xuất hóa đơn", fieldtype: "Percent" as const, readOnly: true, allowOnSubmit: true, inListView: true },
   { fieldname: "remarks", label: "Diễn giải", fieldtype: "Text" as const, allowOnSubmit: true },
   { fieldname: "items", label: "Dòng hàng", fieldtype: "Table" as const, options: "Stock Entry Detail" },
 ];
