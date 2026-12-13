@@ -49,3 +49,8 @@
 - scripts/ci.sh: fix quyền binary Postgres (máy root) + pnpm verify + pnpm test:e2e.
 - Playwright trong apps/web: smoke test trang chủ (tiêu đề Hass ERP, nút Bắt đầu), webServer next start.
 - M0-T06 DONE: scripts/ci.sh (fix-pg-perms + verify + e2e) chạy thành công; Playwright smoke 1/1 xanh. Checklist §8: ĐẠT.
+
+## Kế hoạch M0-T07
+- packages/db/seed/dev.ts: seedDev(pool) tạo 1 tenant, 2 company, 3 site, user theo vai trò (System Manager/Accountant/Sales User/Stock User), idempotent theo khóa tự nhiên.
+- cli-seed.ts cho `pnpm db:seed:dev` (DATABASE_URL). Test: chạy seed 2 lần, đếm không đổi.
+- M0-T07 DONE: seedDev 1 tenant/2 company/3 site/4 user theo vai trò, idempotent (test chạy 2 lần đếm không đổi), CLI db:seed:dev. CI xanh. Checklist §8: ĐẠT.
