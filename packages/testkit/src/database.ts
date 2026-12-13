@@ -10,7 +10,10 @@ export interface TestDatabase {
   stop: () => Promise<void>;
 }
 
-let portCounter = 55432;
+// Cổng ngẫu nhiên để nhiều package test song song không xung đột.
+function randomPort(): number {
+  return 20000 + Math.floor(Math.random() * 40000);
+}
 
 /**
  * Khởi động PostgreSQL thật cho test.
@@ -40,7 +43,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
     };
   }
 
-  const port = portCounter++;
+  const port = randomPort();
   const databaseDir = mkdtempSync(join(tmpdir(), "hass-pg-"));
   if (process.getuid?.() === 0) {
     // Postgres không chạy bằng root; thư mục dữ liệu phải thuộc user postgres (uid 1000).

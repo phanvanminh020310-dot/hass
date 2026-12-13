@@ -20,3 +20,7 @@ user postgres thực thi binary (script scripts/fix-pg-perms.sh ở M0-T06).
 ## ADR-003 (M0-T04): JWT bằng `jose`
 Stack §2 khóa Fastify+Zod nhưng không nêu thư viện JWT. Chọn `jose` (chuẩn, không phụ thuộc,
 hỗ trợ HS256 cho auth stub M0; M10-T01 sẽ nâng cấp auth đầy đủ).
+
+## ADR-004 (M0-T05): phụ thuộc chuẩn của shadcn/ui
+shadcn/ui (§2) yêu cầu: class-variance-authority, clsx, tailwind-merge, @radix-ui/react-slot,
+tailwindcss-animate, postcss, autoprefixer, @types/react, @types/react-dom. Chấp nhận như một phần của shadcn/ui.

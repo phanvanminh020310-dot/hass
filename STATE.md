@@ -38,3 +38,9 @@
 - GET /health; auth stub JWT (jose, ADR-003): Bearer token chứa sub/tenant_id/role → request context; thiếu/sai token → 401 UNAUTHORIZED.
 - Test bằng app.inject: health, lỗi validate, 401, context đúng tenant.
 - M0-T04 DONE: Fastify envelope + ApiError/error mapper §3-A10, /health, auth stub JWT (sub/tenant_id/role), /me. Test 4/4 xanh. verify xanh. Checklist §8: ĐẠT.
+
+## Kế hoạch M0-T05
+- packages/ui: cn util + Button shadcn (new-york/zinc) + tokens.
+- apps/web: Next.js 15 App Router, React 19, Tailwind, globals.css token Linear §5 (light+dark vars), Inter, trang trống đúng token, components.json shadcn.
+- Acceptance: build xanh, trang trống đúng token.
+- M0-T05 DONE: Next.js 15 + React 19 + Tailwind + shadcn/ui (Button trong packages/ui), token Linear §5 light/dark, Inter+Geist Mono, trang trống đúng token, build xanh. Sửa testkit cổng ngẫu nhiên tránh xung đột song song. verify 28/28. Checklist §8 giao diện: ĐẠT mức M0 (chưa có màn nghiệp vụ).

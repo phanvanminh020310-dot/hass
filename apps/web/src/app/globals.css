@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Token Linear (AGENTS.md §5). Light mặc định, dark qua .dark */
+:root {
+  --background: 0 0% 100%; /* #FFFFFF */
+  --surface-subtle: 240 20% 98%; /* #FAFAFB */
+  --sidebar: 240 7% 97%; /* #F7F7F8 */
+  --border: 240 6% 93%; /* #ECECEE */
+  --border-strong: 240 6% 87%; /* #DCDCE0 */
+  --foreground: 240 7% 11%; /* #1B1B1F */
+  --muted-foreground: 220 5% 44%; /* #6B6F76 */
+  --accent: 232 56% 59%; /* #5E6AD2 */
+  --accent-hover: 232 48% 53%; /* #4F5BC2 */
+  --accent-soft: 231 100% 97%; /* #EEF0FF */
+  --success: 146 67% 37%; /* #1F9D55 */
+  --warning: 39 71% 41%; /* #B7791F */
+  --danger: 0 65% 56%; /* #D64545 */
+  --card: 0 0% 100%;
+  --card-foreground: 240 7% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 7% 11%;
+  --primary: 232 56% 59%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 20% 98%;
+  --secondary-foreground: 240 7% 11%;
+  --muted: 240 20% 98%;
+  --input: 240 6% 87%;
+  --ring: 232 56% 59%;
+  --destructive: 0 65% 56%;
+  --destructive-foreground: 0 0% 100%;
+  --radius: 0.375rem; /* control 6px */
+}
+
+.dark {
+  --background: 240 7% 8%;
+  --surface-subtle: 240 6% 11%;
+  --sidebar: 240 6% 10%;
+  --border: 240 5% 16%;
+  --border-strong: 240 5% 22%;
+  --foreground: 0 0% 95%;
+  --muted-foreground: 220 5% 65%;
+  --accent: 232 70% 72%;
+  --accent-hover: 232 70% 78%;
+  --accent-soft: 232 40% 20%;
+  --success: 146 60% 50%;
+  --warning: 39 80% 60%;
+  --danger: 0 75% 68%;
+  --card: 240 6% 11%;
+  --card-foreground: 0 0% 95%;
+  --popover: 240 6% 12%;
+  --popover-foreground: 0 0% 95%;
+  --primary: 232 70% 72%;
+  --primary-foreground: 240 7% 8%;
+  --secondary: 240 6% 14%;
+  --secondary-foreground: 0 0% 95%;
+  --muted: 240 6% 14%;
+  --input: 240 5% 22%;
+  --ring: 232 70% 72%;
+  --destructive: 0 75% 68%;
+  --destructive-foreground: 240 7% 8%;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 13px;
+    font-feature-settings: "cv11", "ss03";
+    letter-spacing: -0.01em;
+  }
+}
