@@ -3,6 +3,7 @@ import { AppShell, type NavGroup } from "@hass/ui";
 import { BookOpenCheck, Building2, CalendarClock, CheckSquare, FolderTree, Home, NotebookPen, Package, Receipt, Scale, Settings, ShoppingCart, Split, Users, Wallet, Warehouse, Boxes, ClipboardList } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { Palette } from "./palette";
+import { NotificationBell } from "../inbox/inbox";
 import { WorkspaceSwitcher, useWorkspaceName } from "./workspace-switcher";
 import type { ReactNode } from "react";
 
@@ -106,7 +107,12 @@ export function Shell({ children }: { children: ReactNode }) {
       activeHref={pathname}
       onNavigate={(href) => router.push(href)}
       onOpenPalette={() => window.dispatchEvent(new CustomEvent("hass:open-palette"))}
-topbarRight={<WorkspaceSwitcher />}
+topbarRight={(
+        <div className="flex items-center gap-1">
+          <NotificationBell />
+          <WorkspaceSwitcher />
+        </div>
+      )}
     >
       {children}
       <Palette />

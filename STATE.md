@@ -1104,3 +1104,7 @@
   Test db 4/4 + collab 1/1; verify exit 0, 28/28. Checklist §8: ĐẠT.
   Giới hạn: chưa SMTP thật — email nằm queued, process trả configured=false;
   mention theo @email (chưa autocomplete người dùng trong ô bình luận).
+- M10-X1 DONE: chuông badge chưa đọc ở topbar (poll 30s, số thật từ API) +
+  trang /app/inbox danh sách notification, đánh dấu đã đọc/tất cả, bấm mở chứng từ,
+  đủ 4 trạng thái loading/error/empty/data, chỉ packages/ui, 0 mock.
+  Verify exit 0, 28/28; build có route /app/inbox. Checklist §8 giao diện: ĐẠT.
