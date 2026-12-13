@@ -32,3 +32,9 @@
 - withTenant(pool, tenantId, fn): transaction + SET LOCAL ROLE hass_app + set_config app.tenant_id.
 - Test RLS: tenant A không thấy dữ liệu tenant B; không set tenant thì không thấy gì.
 - M0-T03 DONE: Drizzle schema core (tenant/company/site/app_user), migration 0001 RLS force+policy, withTenant, CLI migrate. Test RLS 3/3 xanh (cô lập tenant, không tenant=0 dòng, ghi chéo bị chặn). verify 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M0-T04
+- apps/api: Fastify 5 + Zod, envelope ok/data/meta | ok:false/error{code,message,fields}, ApiError + error mapper đúng mã §3-A10.
+- GET /health; auth stub JWT (jose, ADR-003): Bearer token chứa sub/tenant_id/role → request context; thiếu/sai token → 401 UNAUTHORIZED.
+- Test bằng app.inject: health, lỗi validate, 401, context đúng tenant.
+- M0-T04 DONE: Fastify envelope + ApiError/error mapper §3-A10, /health, auth stub JWT (sub/tenant_id/role), /me. Test 4/4 xanh. verify xanh. Checklist §8: ĐẠT.

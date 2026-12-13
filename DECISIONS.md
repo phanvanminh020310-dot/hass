@@ -16,3 +16,7 @@ user postgres thực thi binary (script scripts/fix-pg-perms.sh ở M0-T06).
 
 ## ADR-002 (M0-T03): thư viện phụ trợ ngoài §2
 `tsx` (chạy CLI migration/seed TypeScript trực tiếp, devDependency) — không ảnh hưởng runtime sản phẩm.
+
+## ADR-003 (M0-T04): JWT bằng `jose`
+Stack §2 khóa Fastify+Zod nhưng không nêu thư viện JWT. Chọn `jose` (chuẩn, không phụ thuộc,
+hỗ trợ HS256 cho auth stub M0; M10-T01 sẽ nâng cấp auth đầy đủ).
