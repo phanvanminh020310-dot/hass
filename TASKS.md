@@ -131,4 +131,4 @@ M0-X1 DONE | OpenAPI sinh từ Zod cho API khung (GET /openapi.json) | M0-T04 | 
 M0-X2 DONE | README + .env.example hướng dẫn chạy dev/verify/ci | M0 | §2 | file tồn tại, lệnh khớp package.json
 M1-X1 [TODO] | Copy/duplicate + rename/merge chứng từ | M1-T04 | §9 parity | copy bỏ noCopy, tên mới; rename chặn trùng; merge chuyển link
 M1-X2 [DONE] | Comment/assign/share/tag/attachment | M1-T09 | §4.11,§9 | CRUD + RLS + audit
-M1-X3 [TODO] | Import dry-run + versioning metadata | M1-T01 | §9 | dry-run báo lỗi từng dòng không ghi; hash metadata đổi khi def đổi
+M1-X3 [DONE] | Import dry-run + versioning metadata | M1-T01 | §9 | dry-run báo lỗi từng dòng không ghi; hash metadata đổi khi def đổi
