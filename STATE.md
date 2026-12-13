@@ -331,3 +331,9 @@
 - packages/core/src/tax.ts thuần Decimal: 4 charge_type, inclusive, add/deduct, chiết khấu dòng/tổng phân bổ, phân bổ thuế theo dòng hàng.
 - Test T-TAX-1 (289.83), T-TAX-2 inclusive, property độc lập thứ tự + Σ phân bổ = tổng thuế.
 - M4-T01 DONE: tax engine Decimal 4 charge_type/inclusive/add-deduct/chiết khấu/phân bổ; T-TAX-1=289.83, T-TAX-2 net100/tax10, property 500 mẫu độc lập thứ tự + Σ phân bổ khớp. Checklist §8: ĐẠT.
+
+## Kế hoạch M4-T02
+- migration 0019: tax_template + tax_template_row, item_tax, withholding_category, RLS.
+- db/tax-templates.ts: CRUD template, applyTaxTemplate (sinh dòng thuế + calculateTaxes), item tax, withholding.
+- API /api/tax/templates, /api/tax/apply, /api/tax/item-taxes, /api/tax/withholding. Test chọn template tự điền dòng thuế.
+- M4-T02 DONE: tax_template/row + item_tax + withholding RLS, applyTaxTemplate tự điền dòng thuế tính 289.83, API /api/tax/*. Checklist §8: ĐẠT.

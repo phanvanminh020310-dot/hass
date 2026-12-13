@@ -1,0 +1,76 @@
+import {
+  applyTaxTemplate, createItemTax, createTaxTemplate, createWithholdingCategory,
+  listItemTaxes, listTaxTemplates, listWithholdingCategories, withTenant,
+} from "@hass/db";
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { authOf, guardAccountingWrite, poolOf, rethrowKernel, type AccountingDeps } from "./accounting.js";
+
+const ok = <T>(data: T) => ({ ok: true, data, meta: {} });
+const clean = <T>(v: unknown): T => JSON.parse(JSON.stringify(v)) as T;
+const taxRowSchema = z.object({
+  chargeType: z.enum(["ON_NET_TOTAL", "ON_PREVIOUS_ROW_AMOUNT", "ON_PREVIOUS_ROW_TOTAL", "ACTUAL"]),
+  rate: z.string().optional(), amount: z.string().optional(), rowId: z.number().int().optional(),
+  accountHead: z.string().optional(), description: z.string().optional(),
+  includedInPrintRate: z.boolean().optional(), addDeduct: z.enum(["Add", "Deduct"]).optional(),
+});
+
+/** API thuế M4-T02: template, item tax, withholding, áp template tính totals server. */
+export function registerTaxRoutes(app: FastifyInstance, deps: AccountingDeps): void {
+  const pre = { preHandler: deps.requireAuth };
+  app.get("/api/tax/templates", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    return ok(await withTenant(poolOf(deps), auth.tenantId,
+      (c) => listTaxTemplates(c, auth.tenantId, q["kind"])));
+  });
+  app.post("/api/tax/templates", pre, async (request, reply) => {
+    const auth = authOf(request); guardAccountingWrite(auth);
+    const body = z.object({ name: z.string().min(1), kind: z.string().optional(),
+      companyId: z.string().uuid().optional(), isDefault: z.boolean().optional(),
+      rows: z.array(taxRowSchema) }).parse(request.body);
+    try {
+      const data = await withTenant(poolOf(deps), auth.tenantId,
+        (c) => createTaxTemplate(c, auth.tenantId, clean(body)));
+      return reply.status(201).send(ok(data));
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.post("/api/tax/apply", pre, async (request) => {
+    const auth = authOf(request);
+    const body = z.object({ template: z.string().min(1), precision: z.number().int().optional(),
+      items: z.array(z.object({ qty: z.string(), rate: z.string(),
+        discountPercent: z.string().optional(), discountAmount: z.string().optional() })) })
+      .parse(request.body);
+    try {
+      return ok(await withTenant(poolOf(deps), auth.tenantId,
+        (c) => applyTaxTemplate(c, auth.tenantId, body.template, clean(body.items), body.precision ?? 2)));
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.get("/api/tax/item-taxes", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    return ok(await withTenant(poolOf(deps), auth.tenantId,
+      (c) => listItemTaxes(c, auth.tenantId, q["itemCode"] ?? "")));
+  });
+  app.post("/api/tax/item-taxes", pre, async (request, reply) => {
+    const auth = authOf(request); guardAccountingWrite(auth);
+    const body = z.object({ itemCode: z.string().min(1), accountHead: z.string().min(1),
+      rate: z.string() }).parse(request.body);
+    const data = await withTenant(poolOf(deps), auth.tenantId,
+      (c) => createItemTax(c, auth.tenantId, body));
+    return reply.status(201).send(ok(data));
+  });
+  app.get("/api/tax/withholding", pre, async (request) => {
+    const auth = authOf(request);
+    return ok(await withTenant(poolOf(deps), auth.tenantId,
+      (c) => listWithholdingCategories(c, auth.tenantId)));
+  });
+  app.post("/api/tax/withholding", pre, async (request, reply) => {
+    const auth = authOf(request); guardAccountingWrite(auth);
+    const body = z.object({ name: z.string().min(1), rate: z.string(),
+      accountHead: z.string().optional(), threshold: z.string().optional() }).parse(request.body);
+    const data = await withTenant(poolOf(deps), auth.tenantId,
+      (c) => createWithholdingCategory(c, auth.tenantId, clean(body)));
+    return reply.status(201).send(ok(data));
+  });
+}
