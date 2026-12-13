@@ -810,3 +810,41 @@
 - Dropship đầu-cuối: SO dòng delivered_by_supplier → PO từ SO (chỉ dòng
   dropship) → PI đối ứng COGS (expense_account dòng) → DN giao thẳng không
   SLE/kho → SI; lãi gộp + tồn không đổi.
+- M7-X3 DONE: dropship đầu-cuối SO10@10000 giao thẳng → PO70000 → PI Nợ COGS6320
+  → DN không SLE/GL kho → SI100000, SO Hoàn thành, tồn 1560=0, lãi gộp 30000,
+  TB cân. Verify exit 0 28/28; e2e exit 0, 18/18. Checklist §8: ĐẠT.
+
+## Báo cáo kết thúc M7 Mua/Bán + mapping (2026-12-13, kiểm toán §9 K6)
+### Đã làm
+- M7-T01 mapper core + status updater tập trung trong lifecycle: per_delivered/
+  per_billed/per_received/per_ordered + status + document_link cùng transaction,
+  allowance theo tenant chặn vượt (migration 0036), property 1000 mẫu.
+- M7-T02 Quotation→SO map qty còn lại, reservation tự động min(qty,khả dụng);
+  T03 SO→DN→SI giao/bill từng phần, fulfill/restore reservation, thuế kế thừa;
+  T04 MR→RFQ→SQ→PO→PR→PI, PI Nợ SRBNB đối trừ, quote_status RFQ.
+- M7-T05 credit limit Block/Warn/Ignore + stock_warning + availability API;
+  T06 PO approval workflow theo ngưỡng, chặn tự duyệt, inbox.
+- M7-T07 UI nav Bán/Mua hàng, TradingPanel Tạo từ…/tiến độ/liên kết/duyệt PO,
+  E2E UI chuỗi SO→SI, ảnh docs/screens/07-ban-hang.png.
+- M7-T08 E2E đầu-cuối: mua100@600 PI66000 trả đủ, bán60@1000 SI66000 thu đủ,
+  tồn40/24000, COGS36000, doanh thu60000, lãi gộp24000, outstanding 0, TB cân.
+- Parity P1: X1 POS Profile/Invoice/Closing (bán quầy GL+kho+thu, đóng ca
+  chênh tiền mặt), X2 CRM Lead→Opportunity→Quotation→SO, X3 dropship
+  không qua kho lãi gộp đúng.
+- Verify cuối: pnpm verify exit 0, 28/28; pnpm test:e2e exit 0, 18/18.
+### Chưa làm / giới hạn trung thực
+- P2: blanket order, inter-company, sales return từ DN (credit note M4 có),
+  subscription/recurring (M5 P2), deferred revenue/dunning (M4 P2).
+- Tạo từ… map toàn bộ qty còn lại (chưa chọn qty từng dòng trên UI; API có qtyByLine).
+- Form đơn hàng dùng DocForm chung, chưa panel tổng riêng; POS chưa màn quầy
+  chuyên dụng (dùng DocForm + slug), CRM chưa kanban pipeline.
+- Reservation SO giữ theo khả dụng tại submit, chưa tự bổ sung khi hàng về;
+  DN xuất vượt khả dụng do reservation của SO khác chưa chặn cứng.
+- PO approval một cấp; chưa nhiều cấp theo ngưỡng bậc thang.
+### Rủi ro
+- Progress tính theo qty tổng các dòng (không trọng số giá trị) như đơn giản hóa
+  đã ghi; đơn nhiều mặt hàng khác đơn vị cần cân nhắc khi dùng thật.
+- Allowance mặc định 0%: giao/bill vượt đơn bị chặn cho tới khi cấu hình.
+### Quyết định cần người
+- Ưu tiên M8 Tài sản theo lộ trình hay bổ sung P2 blanket/inter-company trước.
+- Ngưỡng duyệt PO + allowance + credit action mặc định cho doanh nghiệp thật.

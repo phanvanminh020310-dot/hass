@@ -122,7 +122,7 @@ THIẾU: POS P1 → M7-X1, CRM Lead/Opportunity P1 → M7-X2, dropship đầu-cu
 blanket order P2, inter-company P2, sales return từ DN P2 (credit note M4 đã có).
 M7-X1 DONE | POS Profile/Invoice + đóng ca (parity §9) | T03 | | bán tại quầy: GL+kho+thu tiền, đóng ca đối soát tiền mặt
 M7-X2 DONE | CRM Lead/Opportunity → Quotation (parity §9) | T02 | | chuyển đổi lead, cơ hội thành báo giá
-M7-X3 | Dropship đầu-cuối SO→PO→PI/DN/SI (parity §9) | T03,T04 | | không qua kho, lãi gộp đúng
+M7-X3 DONE | Dropship đầu-cuối SO→PO→PI/DN/SI (parity §9) | T03,T04 | | không qua kho, lãi gộp đúng
 
 ## M8: Tài sản
 M8-T01 | Asset Category, Asset DocType + vòng đời (draft → submitted → in_use → disposed) | M3,M4 | §4.9 | submit ghi nhận tài sản (Dr Fixed Asset / Cr Payable hoặc từ Purchase Invoice)
