@@ -311,3 +311,4 @@
 - K2 màn hình chính: JE dùng lưới mã tài khoản gõ tay (sơ sài) → M3-X5; COA chưa sửa/di chuyển trên UI (API có move) ghi nhận giới hạn; GL chưa lọc tài khoản trên UI (API có); TB theo kỳ tháng.
 - K3 property: GL invariant 1000 voucher seed 42 đã có (gl.test.ts), projection=reconcile, TB=GL.
 - M3-X1/X2 DONE: Opening Entry is_opening + 4990, JE đa tiền tệ 100 USD×26.000=2.600.000 lưu nguyên tệ (GLEntryRecord bổ sung account currency/finance book), GL lọc finance_book + API. Test parity 3/3, verify 28/28.
+- M3-X3/X4 DONE: budget (migration 0018, RLS) + variance từ GL (3tr/4tr=75%); closePeriod kết chuyển Income/Expense về 4210 (lãi 7tr), khóa kỳ, idempotent PCV-<abbr>-<date>; API budgets/budget-variance/close-period. Test 2/2, verify 28/28.

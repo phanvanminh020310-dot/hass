@@ -3,7 +3,7 @@ import {
   applyChartTemplate, createAccount, createAccountingDimension, createCostCenter,
   createCurrency, createExchangeRate, createFiscalYear,
   deleteAccount, deleteCurrency, listAccountingDimensions, listAccounts, listCostCenters,
-  generalLedger, listCurrencies, listFiscalYears, moveAccount, trialBalance,
+  budgetVariance, closePeriod, createBudget, generalLedger, listCurrencies, listFiscalYears, moveAccount, trialBalance,
   updateCompanyDefaults, withTenant,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
@@ -198,5 +198,32 @@ export function registerAccountingRoutes(app: FastifyInstance, deps: AccountingD
     return ok(await withTenant(poolOf(deps), auth.tenantId, (c) => trialBalance(c, auth.tenantId, {
       companyId: q["companyId"] as string, fromDate: q["fromDate"] as string, toDate: q["toDate"] as string,
     })));
+  });
+
+  // M3-X3/X4: ngân sách + kết chuyển kỳ
+  app.post("/api/accounting/budgets", pre, async (request) => {
+    const auth = authOf(request); guardAccountingWrite(auth);
+    const body = z.object({
+      companyId: z.string().uuid(), accountId: z.string().uuid(),
+      costCenterId: z.string().uuid().optional(), fiscalYear: z.number().int(),
+      amount: z.string(),
+    }).parse(request.body);
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+      createBudget(c, auth.tenantId, body)));
+  });
+  app.get("/api/accounting/reports/budget-variance", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    if (!q["companyId"] || !q["fiscalYear"]) {
+      throw new ApiError("VALIDATION", "Thiếu companyId/fiscalYear", { companyId: "Bắt buộc" });
+    }
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+      budgetVariance(c, auth.tenantId, { companyId: q["companyId"] as string, fiscalYear: Number(q["fiscalYear"]) })));
+  });
+  app.post("/api/accounting/close-period", pre, async (request) => {
+    const auth = authOf(request); guardAccountingWrite(auth);
+    const body = z.object({ companyId: z.string().uuid(), periodEndDate: z.string() }).parse(request.body);
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+      closePeriod(c, auth.tenantId, body)));
   });
 }
