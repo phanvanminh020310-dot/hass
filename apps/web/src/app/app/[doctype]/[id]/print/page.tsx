@@ -2,7 +2,7 @@
 import { Button, DataSkeleton, ErrorState } from "@hass/ui";
 import { useQuery } from "@tanstack/react-query";
 import { use } from "react";
-import { apiFetch, ApiClientError } from "../../../../../lib/api";
+import { apiFetch, ApiClientError, getToken } from "../../../../../lib/api";
 import { SLUG_TO_DOCTYPE, type DocRecord, type MetaResponse } from "../../../../../lib/types";
 
 export default function PrintPage({ params }: { params: Promise<{ doctype: string; id: string }> }) {
@@ -21,13 +21,30 @@ export default function PrintPage({ params }: { params: Promise<{ doctype: strin
     return <ErrorState message={((meta.error ?? doc.error) as ApiClientError).message} onRetry={() => void doc.refetch()} />;
   }
   if (!meta.data || !doc.data) return null;
+  const downloadPdf = async () => {
+    const base = ((await (await fetch("/api/config")).json()) as { apiUrl: string }).apiUrl;
+    const res = await fetch(
+      `${base}/api/print/${encodeURIComponent(doctype)}/${encodeURIComponent(doc.data.name)}/pdf`,
+      { headers: { authorization: `Bearer ${getToken() ?? ""}` } });
+    if (!res.ok) return;
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url; a.download = `${doc.data.name}.pdf`; a.click();
+    URL.revokeObjectURL(url);
+  };
   return (
     <main className="mx-auto max-w-[800px] bg-white p-8 text-black print:p-0">
       <div className="flex items-start justify-between pb-4 print:hidden">
         <p className="text-muted-foreground">Xem trước bản in</p>
-        <Button size="sm" onClick={() => window.print()}>In / Lưu PDF</Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => void downloadPdf()}>Tải PDF</Button>
+          <Button size="sm" onClick={() => window.print()}>In / Lưu PDF</Button>
+        </div>
       </div>
-      <h1 className="text-[20px] font-semibold">{String(doc.data.data[meta.data.def.titleField] ?? doc.data.name)}</h1>
+      <header className="border-b-2 border-[#5E6AD2] pb-3">
+        <p className="text-[18px] font-bold">{String(doc.data.data["company"] ?? "")}</p>
+      </header>
+      <h1 className="pt-4 text-center text-[20px] font-semibold">{String(doc.data.data[meta.data.def.titleField] ?? doc.data.name)}</h1>
       <p className="pb-6 font-mono text-[12px]">{doc.data.name} · {doctype}</p>
       <dl className="grid grid-cols-2 gap-x-8 gap-y-3">
         {meta.data.def.fields.filter((f) => f.fieldtype !== "Table" && !f.hidden).map((f) => (

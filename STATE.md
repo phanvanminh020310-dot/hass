@@ -968,3 +968,15 @@
   Test 4/4 (nhóm KH01 2 HĐ tổng 3.300.000, CSV, view server, RLS, chặn field injection).
   Verify exit 0, 28/28. Checklist §8: ĐẠT. Giới hạn: filter 1 điều kiện trên UI
   (API nhiều), cột nhập tay theo fieldname, chưa chọn cột từ metadata dropdown.
+
+## Kế hoạch M9-T03
+- db/print-format.ts: getPrintData (document+child+letterhead company) +
+  renderPrintHtml template theo DocType (hóa đơn: dòng hàng/thuế/tổng server;
+  chung: field metadata), escape HTML, tiền định dạng vi-VN từ chuỗi server.
+- API GET /api/print/:doctype/:name (HTML) + /pdf (Playwright chromium, ADR-011),
+  quyền print theo DocType. UI print page dùng letterhead + nút tải PDF server.
+- M9-T03 DONE: print-format letterhead company + template hóa đơn/chung, escape HTML;
+  API HTML + PDF Playwright (ADR-011, quyền print), UI nút Tải PDF + letterhead.
+  Test 2/2 (tổng 275.000, dòng hàng/thuế, RLS/null). Verify exit 0, 28/28.
+  Checklist §8: ĐẠT. Giới hạn: template cố định theo DocType, chưa trình sửa mẫu in;
+  PDF kiểm chứng thật ở e2e M9.

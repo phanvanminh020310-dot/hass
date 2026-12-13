@@ -1,6 +1,6 @@
 import { KernelError } from "@hass/core";
 import {
-  deleteReportView, exportReportCsv, getReportView, listReportViews,
+  deleteReportView, exportReportCsv, getPrintData, getReportView, listReportViews, renderPrintHtml,
   runReport, saveReportView, withTenant, type ReportConfig,
 } from "@hass/db";
 import type { DocTypeDef } from "@hass/meta";
@@ -41,13 +41,14 @@ export function registerReportRoutes(app: FastifyInstance, deps: Deps): void {
     if (!deps.pool) throw new ApiError("INTERNAL", "API chưa cấu hình database");
     return deps.pool;
   };
-  const guard = (auth: AuthContext, doctype: string, action: "report" | "export") => {
+  const guard = (auth: AuthContext, doctype: string, action: "report" | "export" | "print") => {
     const def = deps.doctypes.find((d) => d.name === doctype);
     if (!def) throw new ApiError("NOT_FOUND", `Không tìm thấy DocType ${doctype}`);
     const allowed = def.permissions.some((p) => auth.roles.includes(p.role) && p[action]);
     if (!allowed) {
       throw new ApiError("FORBIDDEN",
         action === "export" ? "Vai trò của bạn không có quyền xuất báo cáo này"
+          : action === "print" ? "Vai trò của bạn không có quyền in chứng từ này"
           : "Vai trò của bạn không có quyền xem báo cáo này");
     }
   };
@@ -122,5 +123,38 @@ export function registerReportRoutes(app: FastifyInstance, deps: Deps): void {
     const { id } = request.params as { id: string };
     await withTenant(poolOf(), auth.tenantId, (c) => deleteReportView(c, auth.tenantId, auth.userId, id));
     return ok({ deleted: id });
+  });
+
+  // M9-T03: print format HTML + PDF Playwright, letterhead theo company
+  const printHtml = async (auth: AuthContext, doctype: string, name: string): Promise<string> => {
+    guard(auth, doctype, "print");
+    const def = deps.doctypes.find((d) => d.name === doctype) as DocTypeDef;
+    const data = await withTenant(poolOf(), auth.tenantId,
+      (c) => getPrintData(c, auth.tenantId, doctype, name));
+    if (!data) throw new ApiError("NOT_FOUND", "Không tìm thấy chứng từ để in");
+    return renderPrintHtml(def, data);
+  };
+  app.get("/api/print/:doctype/:name", pre, async (request, reply) => {
+    const auth = authOf(request);
+    const { doctype, name } = request.params as { doctype: string; name: string };
+    const html = await printHtml(auth, decodeURIComponent(doctype), decodeURIComponent(name));
+    return reply.header("content-type", "text/html; charset=utf-8").send(html);
+  });
+  app.get("/api/print/:doctype/:name/pdf", pre, async (request, reply) => {
+    const auth = authOf(request);
+    const { doctype, name } = request.params as { doctype: string; name: string };
+    const html = await printHtml(auth, decodeURIComponent(doctype), decodeURIComponent(name));
+    const { chromium } = await import("playwright-core");
+    const browser = await chromium.launch({ args: ["--no-sandbox"] });
+    try {
+      const page = await browser.newPage();
+      await page.setContent(html, { waitUntil: "load" });
+      const pdf = await page.pdf({ format: "A4", printBackground: true });
+      return reply.header("content-type", "application/pdf")
+        .header("content-disposition", `attachment; filename="${decodeURIComponent(name)}.pdf"`)
+        .send(pdf);
+    } finally {
+      await browser.close();
+    }
   });
 }

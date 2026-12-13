@@ -62,3 +62,8 @@ Outstanding = Σ amount theo against_voucher; field outstanding_amount trên
 hóa đơn là bản chiếu refresh từ ledger sau mỗi thay đổi, không phải nguồn thật.
 Hủy hóa đơn bị chặn (LINKED_DOCUMENTS) khi còn phân bổ thanh toán ròng
 hoặc credit/debit note đang hiệu lực.
+
+## ADR-011 (M9-T03): PDF bằng Playwright phía API
+§2 khóa Playwright cho E2E; M9-T03 yêu cầu PDF chứng từ. Dùng `playwright-core`
+(cùng phiên bản @playwright/test của web) trong apps/api để render HTML print
+format thành PDF bằng Chromium headless phía server. Không thêm engine PDF khác.
