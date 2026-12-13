@@ -102,3 +102,9 @@
 - migration 0004 idempotency_key (tenant, key, response JSONB, hết hạn 24h) + db/idempotency.ts claim/complete.
 - apps/api idempotency helper: POST lặp cùng Idempotency-Key trả cùng kết quả, không chạy lại handler.
 - M1-T05 DONE: 2 PATCH đồng thời 1 CONFLICT; POST lặp key trả kết quả cũ; sửa exports @hass/db dist/src. Checklist §8: ĐẠT.
+
+## Kế hoạch M1-T06
+- migration 0005 document_child (tenant, parent, fieldname, idx, data JSONB, RLS).
+- db/child.ts syncChildren thay theo id (giữ id dòng còn, xóa dòng mất, thêm dòng mới), listChildren theo idx.
+- Test thêm/sửa/xóa/đổi thứ tự giữ id.
+- M1-T06 DONE: thêm/sửa/xóa/đổi thứ tự giữ id. Checklist §8: ĐẠT.
