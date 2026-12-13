@@ -29,7 +29,7 @@ M1-T14 [DONE] | Custom field JSONB + index biểu thức | T01 | §3-A4 | thêm 
 Parity checklist M1: copy/duplicate, rename/merge, comment/assign/share/tag, attachment, import dry-run, versioning metadata.
 
 ## M2: UI Shell kiểu Linear + Dynamic engine (làm đẹp một lần, dùng cho mọi module)
-M2-T01 | AppShell, Sidebar (thu gọn, ghim), Topbar, PageFade | M0-T05 | §5 | Playwright: điều hướng, thu gọn sidebar, reduced-motion tắt animation
+M2-T01 DONE | AppShell, Sidebar (thu gọn, ghim), Topbar, PageFade | M0-T05 | §5 | Playwright: điều hướng, thu gọn sidebar, reduced-motion tắt animation
 M2-T02 | CommandPalette ⌘K + ShortcutHelp + bộ phím tắt toàn cục | T01 | §5 | E2E: ⌘K mở, tìm "tạo", G+A điều hướng
 M2-T03 | DataList: nhóm, chip filter, Display options, chọn nhiều, keyset load | T01,M1-T11 | §5 | E2E: lọc, nhóm, sắp xếp, F5 giữ URL (nuqs); 4 trạng thái
 M2-T04 | PeekPanel (Space/Esc) | T03 | §5 | E2E mở/đóng bằng phím, focus trap đúng

@@ -181,3 +181,12 @@
   roles/user_permissions mới ở JWT stub; pg-boss relay theo lịch phút.
 - Kết quả cuối: pnpm verify xanh 28/28, pnpm test:e2e xanh 1/1.
 - Theo ADR-006: tự động sang M2 ở phiên sau, không chờ duyệt.
+
+## Phiên M2 UI Shell — 13/12/2026
+- Baseline verify xanh 28/28. ADR-007: Radix primitives cho shadcn/ui + @hookform/resolvers (phụ thuộc chuẩn của stack §2).
+- Kế hoạch: M2-T01..T10, UI nối API thật M1, không mock; E2E chạy API+Postgres thật qua harness.
+
+## Kế hoạch M2-T01
+- packages/ui shell.tsx: AppShell, Sidebar thu gọn/ghim, Topbar, PageHeader, StatusDot, Empty/Error/Skeleton.
+- apps/web layout dùng AppShell; trang chủ tổng quan; e2e điều hướng/thu gọn/reduced-motion.
+- M2-T01 DONE: AppShell/Sidebar 232→56px, ghim nav, Topbar 48px, PageHeader/StatusDot/Empty/Error/Skeleton; e2e điều hướng/thu gọn/reduced-motion 3/3. Checklist §8 giao diện: ĐẠT (token §5, motion 160/200ms).

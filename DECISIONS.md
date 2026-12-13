@@ -33,3 +33,7 @@ Chủ dự án duyệt M0 và ủy quyền: agent tự duyệt repo, tự qua ta
 không dừng chờ duyệt ở cổng milestone (thay điểm dừng §7). Kiểm toán §9 vẫn bắt buộc;
 task P0 phát sinh làm luôn; P1/P2 trong phạm vi đặc tả cũng tự làm và ghi rõ báo cáo.
 Câu hỏi nghiệp vụ không có trong đặc tả vẫn ghi STATE.md theo P10, chọn phương án an toàn, đi tiếp.
+
+## ADR-007 (M2): Radix primitives + @hookform/resolvers
+shadcn/ui (§2) cần Radix dialog/popover/checkbox/select/dropdown/separator/tooltip;
+react-hook-form (§2) cần @hookform/resolvers để nối Zod. Chấp nhận như phụ thuộc chuẩn của stack khóa.
