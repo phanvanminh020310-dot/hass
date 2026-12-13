@@ -768,3 +768,25 @@
   khách; TB cân, tồn đúng, outstanding 0, lãi gộp khớp tính tay.
   Số: mua 100@600 VAT10 PI66000 trả đủ; bán 60@1000 VAT10 SI66000 thu đủ;
   tồn 40/24000, COGS36000, doanh thu60000, lãi gộp24000.
+- M7-T08 DONE: E2E đầu-cuối mua100@600→PI66000→trả đủ, bán60@1000→SI66000→thu đủ;
+  tồn40/24000, COGS36000, doanh thu60000, lãi gộp24000, outstanding 0 hai phía,
+  SRBNB 0, TB cân + glCheck balanced. Verify exit 0, 28/28. Checklist §8: ĐẠT.
+
+## Kiểm toán §9 M7 (2026-12-13)
+- K1 parity: Quotation/SO/RFQ/SQ/PO, mapping+per_*, reservation, credit limit,
+  PO approval, UI Tạo từ/tiến độ/liên kết: CÓ. THIẾU P1: POS → M7-X1,
+  CRM Lead/Opportunity → M7-X2, dropship đầu-cuối → M7-X3 (làm hết theo ADR-006).
+  P2: blanket order, inter-company, sales return từ DN (credit note M4 có).
+- K2 giao diện: panel chuỗi mua/bán đúng §5 (ảnh 07); sơ sài: form đơn hàng dùng
+  DocForm chung chưa có panel tổng riêng như hóa đơn, chưa chọn qty từng phần khi
+  Tạo từ (map còn lại toàn bộ), nav chưa có POS/CRM (X1/X2 bổ sung slug).
+- K3 thuật toán: property mapping core 1000 mẫu (T01); allowance/progress có test
+  chuỗi từng phần hai phía mua/bán.
+
+## Kế hoạch M7-X1
+- meta POS Profile/POS Invoice/POS Closing Entry; db/pos.ts controller: submit
+  POS Invoice ghi GL doanh thu/thuế/phải thu + xuất kho COGS + thu tiền mặt/
+  chuyển khoản đối trừ phải thu + payment ledger; đóng ca tổng hợp POS Invoice
+  trong ca, chênh tiền mặt ghi GL điều chỉnh. Slug/nav POS.
+- Test: bán quầy 10@5000 VAT10 thu tiền mặt 55000, tồn giảm, outstanding 0,
+  đóng ca đếm thiếu 1000 → chênh -1000 GL cân.
