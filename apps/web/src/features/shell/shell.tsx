@@ -1,6 +1,6 @@
 "use client";
 import { AppShell, type NavGroup } from "@hass/ui";
-import { BookOpenCheck, Building2, CalendarClock, CheckSquare, FolderTree, Home, NotebookPen, Package, Receipt, Scale, Settings, ShoppingCart, Split, Users, Wallet, Warehouse, Boxes, ClipboardList } from "lucide-react";
+import { BookOpenCheck, Building2, CalendarClock, CheckSquare, FolderTree, Home, NotebookPen, Package, Receipt, Scale, Settings, ShoppingCart, Split, Users, Wallet, Warehouse, Boxes, ClipboardList, Landmark } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { Palette } from "./palette";
 import { NotificationBell } from "../inbox/inbox";
@@ -72,6 +72,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/app/accounting/financial-reports", label: "Báo cáo tài chính", icon: BookOpenCheck },
       { href: "/app/reports", label: "Báo cáo tùy biến", icon: ClipboardList },
       { href: "/app/import", label: "Nhập dữ liệu", icon: ClipboardList },
+      { href: "/app/accounting/localization", label: "Localization VN", icon: Landmark },
     ],
   },
   {
