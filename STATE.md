@@ -493,3 +493,14 @@
   RLS force 4 bảng). Test stock-schema 4/4 (RLS chéo tenant 0 dòng + ghi chéo chặn, UPDATE/DELETE SLE chặn,
   bin/layer/warehouse constraint). Verify exit 0, 28/28 tasks, db 100 tests. Checklist §8: ĐẠT
   (UI/docstatus/đồng thời không thuộc task schema; đồng thời ở T03, property ở T02).
+
+## Kế hoạch M6-T02
+- core/valuation.ts thuần Decimal: StockState{qty,value,rate,layers}, applyStockMovement(state,movement,method)
+  cho MOVING_AVERAGE + FIFO §4.7; xuất hết → value 0; qty về 0 → value 0 (hấp thụ chênh lệch);
+  xuất vượt tồn → INSUFFICIENT_STOCK trừ allowNegativeStock (giá xuất = rate hiện tại/layer cuối).
+- Test T-STK-1, T-STK-2, tồn âm, làm tròn lặp, property fast-check Σlayer=value, bảo toàn Σdiff.
+- M6-T02 DONE: core/valuation.ts applyStockMovement thuần Decimal. T-STK-1 (xuất 5 cost 550,
+  nhập 5@130 → qty20 value2300 rate115), T-STK-2 FIFO (xuất 15 cost 1600, còn 5@120=600),
+  tồn âm MA/FIFO, xuất hết value 0 dù rate lặp, property 500 mẫu Σlayer=value + bảo toàn Σdiff.
+  Test 7/7, verify exit 0 28/28 (core 28 tests). Checklist §8: ĐẠT (core không import db/react,
+  Decimal, INSUFFICIENT_STOCK đúng mã; transaction/RLS/đồng thời thuộc T03).
