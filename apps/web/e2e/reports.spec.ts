@@ -27,7 +27,7 @@ test("M9: dashboard, báo cáo tài chính, builder, import khô, PDF in", async
   await expect(page.getByText("Rà soát công nợ cuối tháng")).toBeVisible();
   await page.getByLabel("Tên view").fill("Công việc M9");
   await page.getByRole("button", { name: "Lưu view" }).click();
-  await expect(page.getByRole("button", { name: "Công việc M9" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Công việc M9", exact: true })).toBeVisible();
 
   // Import CSV kiểm tra khô báo lỗi từng dòng
   await page.goto("/app/import");
@@ -46,8 +46,8 @@ test("M9: dashboard, báo cáo tài chính, builder, import khô, PDF in", async
     const base = ((await (await fetch("/api/config")).json()) as { apiUrl: string }).apiUrl;
     const list = (await (await fetch(`${base}/api/Task`, {
       headers: { authorization: `Bearer ${token}` },
-    })).json()) as { data: { rows: { name: string }[] } };
-    const name = list.data.rows[0]?.name ?? "";
+    })).json()) as { data: { name: string }[] };
+    const name = list.data[0]?.name ?? "";
     const res = await fetch(`${base}/api/print/Task/${encodeURIComponent(name)}/pdf`, {
       headers: { authorization: `Bearer ${token}` },
     });

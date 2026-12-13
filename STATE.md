@@ -1028,3 +1028,32 @@
 - M9-X3 DONE: P&L/BS so sánh kỳ trước (tháng lịch liền trước), chênh lệch/% server;
   test 2/2 (doanh thu +1tr/+50%, BS 14.5tr so 12tr cân cả hai); API comparative +
   UI dòng so sánh P&L; e2e reports.spec mới. Verify exit 0, 28/28. §8: ĐẠT.
+
+## Báo cáo kết thúc M9 Báo cáo/In ấn/Import-Export (2026-12-13, kiểm toán §9 K6)
+### Đã làm
+- T01 P&L/BS/Cash Flow từ projection, đối soát GL/TB (lãi 2.8tr, BS 12.8tr cân,
+  CF KD 2.8/ĐT -4/TT 10tr, tiền cuối 8.8tr khớp) + API + UI tab + nav.
+- T02 report builder cột/filter/group count+sum Decimal/export CSV, saved views
+  server migration 0038 RLS, quyền report/export; UI builder.
+- T03 print format letterhead company, template hóa đơn/chung, HTML + PDF
+  Playwright server (ADR-011), quyền print, nút Tải PDF.
+- T04 import CSV/XLSX parser tự viết, dry-run lỗi từng dòng, COPY staging→RLS
+  (ADR-012), 50k dòng 2.842ms; API quyền create + UI import.
+- T05 dashboard KPI/biểu đồ 12 tháng theo vai trò, trang chủ, 0 mock.
+- X1 deferred revenue (12tr/12th, ghi nhận idempotent, TK3380); X2 dunning
+  cấp 1/2/3 idempotent + outbox; X3 so sánh kỳ trước P&L/BS (+50% doanh thu mẫu).
+- Verify exit 0, 28/28; e2e exit 0, 20/20 (reports.spec: dashboard, tài chính,
+  builder+lưu view, import khô, PDF %PDF; ảnh docs/screens/09-dashboard.png).
+### Chưa làm / giới hạn
+- P2: trình sửa print format/letterhead, pivot + scheduled report email,
+  dashboard tự cấu hình widget, import cập nhật bản ghi cũ + hook từng dòng,
+  builder chọn cột từ metadata dropdown, gửi email dunning thật (mới outbox).
+- BS/CF theo kỳ tháng projection; CF phân loại đối ứng đơn giản (nợ/vốn=tài trợ);
+  XLSX sheet đầu/ô công thức cached; deferred chưa gắn tự động từ Sales Invoice.
+### Rủi ro
+- PDF phụ thuộc Chromium Playwright trên máy chạy API; import file lớn qua
+  base64 JSON (giới hạn 100k dòng) chưa streaming upload.
+### Quyết định cần người
+- Ưu tiên M10 vận hành/AI theo lộ trình; mẫu báo cáo VN (TT133/TT99) và
+  chính sách dunning/deferred cho doanh nghiệp thật cần kế toán xác nhận M10-T06.
+- Task tiếp theo: M10-T01 (phiên sau theo ADR-006, phiên này dừng đúng chỉ thị).
