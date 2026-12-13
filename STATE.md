@@ -908,3 +908,30 @@
   listMaintenanceDue + API /api/assets/maintenance/due; tách asset-reports.ts
   giữ file ≤300 dòng. M8-X2 DONE: test RLS chéo tenant asset_record/schedule
   0 dòng. Checklist §8: ĐẠT.
+
+## Báo cáo kết thúc M8 Tài sản (2026-12-13, kiểm toán §9 K6)
+### Đã làm
+- T01 Asset Category/Asset: submit Dr2110/Cr3310, từ PI Cr3311+link, cancel đảo.
+- T02 depreciation thuần: T-DEP-1 300000x36 tổng 10800000; T-DEP-2
+  333.33/333.33/333.34; T-DEP-3 2000/1600/1280; prorata; property 1000 mẫu.
+- T03 lịch + postDueDepreciation idempotent JE Dr6350/Cr2140 + API run.
+- T04 Movement + asset_event append-only; T05 Maintenance/Repair vốn hóa/
+  Value Adjustment sinh lại lịch pending; T06 Disposal prorata 145161.29,
+  lỗ 254838.71 (8110), lãi 800000 (7110); T07 UI nav/panel/stocktake/summary
+  + seed + e2e; T08 Handover ký xác nhận sinh điều chuyển.
+- X1 khấu hao cost center + bảo trì đến hạn API; X2 RLS chéo tenant.
+- Verify cuối exit 0, 28/28; e2e exit 0, 19/19 (asset.spec ảnh 08-tai-san.png).
+### Chưa làm / giới hạn
+- P2: nhiều sổ khấu hao, tách/gộp tài sản, XDCB dở dang, thuê tài chính,
+  in nhãn QR; panel hiện 24 kỳ đầu; chưa màn báo cáo sổ tài sản riêng;
+  quyền theo site ở JWT claims chưa bảng user-permission riêng;
+  job khấu hao chạy qua API/function, chưa cron pg-boss riêng.
+### Rủi ro
+- Prorata tính theo tháng thanh lý từ ngày 1; tài sản đưa vào sử dụng
+  giữa tháng kỳ đầu vẫn khấu hao đủ tháng (quy ước ghi rõ).
+- Hủy thanh lý khôi phục lịch pending gốc; nếu đã sửa chữa vốn hóa sau
+  thanh lý (bị chặn vì disposed) không phát sinh.
+### Quyết định cần người
+- Ưu tiên M9 báo cáo/in ấn theo lộ trình; chính sách khấu hao VN (khung
+  thời gian TT45) cần kế toán xác nhận ở M10-T06.
+- Task tiếp theo: M9-T01 (phiên sau theo ADR-006, phiên này dừng đúng chỉ thị).
