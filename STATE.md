@@ -457,3 +457,9 @@
 - K2 màn hình: phân bổ + aging + danh sách phiếu đúng §5 (ảnh 05); sơ sài: đối tác/mã tài khoản nhập tay chưa autocomplete → M5-X3; aging chưa drill-down từng hóa đơn (dữ liệu API có rows).
 - K3 thuật toán: nâng property phân bổ 500 → 1000 mẫu ở M5-X3; invariant ledger/GL/aging đã có test số cụ thể.
 - M5-X1 DONE: write-off + khấu trừ trên Payment Entry (thu 90+xóa nợ 10, chi 90+khấu trừ 10 đều hết hóa đơn 100, GL cân), TK 6421 vào COA. Verify exit 0 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M5-X2
+- Payment Request DocType (PREQ series): công ty/đối tác/số tiền/hóa đơn tham chiếu/trạng thái.
+- createPaymentFromRequest tạo Payment Entry nháp phân bổ sẵn; PE ghi sổ → yêu cầu Đã thanh toán, hủy PE → mở lại.
+- API POST /api/payments/requests/:id/create-payment; nav + slug payment-request.
+- M5-X2 DONE: Payment Request PREQ, tạo Payment Entry từ yêu cầu, ghi sổ → Đã thanh toán, hủy phiếu → mở lại yêu cầu. API + nav/slug. Verify exit 0 28/28. Checklist §8: ĐẠT.

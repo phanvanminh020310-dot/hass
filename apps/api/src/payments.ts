@@ -1,6 +1,7 @@
 import { allocatePayment, KernelError } from "@hass/core";
 import {
-  arApAging, listOutstandingInvoices, listUnallocatedPayments, reconcilePayment,
+  arApAging, createPaymentFromRequest, listOutstandingInvoices,
+  listUnallocatedPayments, reconcilePayment,
   resolvePaymentCompany, unreconcilePayment, withTenant,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
@@ -94,6 +95,22 @@ export function registerPaymentRoutes(app: FastifyInstance, deps: PaymentsDeps):
           companyId: q.companyId, asOfDate: q.asOfDate,
           ...(q.partyType ? { partyType: q.partyType } : {}),
         })));
+    } catch (error) { rethrowKernel(error); }
+  });
+
+  app.post("/api/payments/requests/:id/create-payment", pre, async (request, reply) => {
+    const auth = authOf(request); guardWrite(auth);
+    const { id } = request.params as { id: string };
+    const body = z.object({
+      accountCode: z.string().optional(), postingDate: z.string().optional(),
+    }).parse(request.body ?? {});
+    try {
+      const data = await withTenant(poolOf(deps), auth.tenantId, (c) =>
+        createPaymentFromRequest(c, auth.tenantId, id, auth.userId, {
+          ...(body.accountCode ? { accountCode: body.accountCode } : {}),
+          ...(body.postingDate ? { postingDate: body.postingDate } : {}),
+        }));
+      return reply.status(201).send(ok(data));
     } catch (error) { rethrowKernel(error); }
   });
 

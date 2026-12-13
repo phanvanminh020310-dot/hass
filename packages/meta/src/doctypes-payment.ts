@@ -49,6 +49,7 @@ export const paymentEntryDef: DocTypeDef = {
     { fieldname: "reference_no", label: "Số tham chiếu", fieldtype: "Data", inListView: true },
     { fieldname: "reference_date", label: "Ngày tham chiếu", fieldtype: "Date" },
     { fieldname: "bank_account", label: "Tài khoản ngân hàng", fieldtype: "Data" },
+    { fieldname: "payment_request", label: "Yêu cầu thanh toán", fieldtype: "Data" },
     { fieldname: "allocate_automatically", label: "Phân bổ tự động", fieldtype: "Check", default: false },
     { fieldname: "write_off_amount", label: "Số tiền xóa nợ", fieldtype: "Currency" },
     { fieldname: "write_off_account", label: "TK xóa nợ", fieldtype: "Link", options: "Account" },
@@ -70,4 +71,36 @@ export const paymentEntryDef: DocTypeDef = {
   ],
 };
 
-export const paymentDoctypes: DocTypeDef[] = [paymentEntryDef, paymentEntryReferenceDef];
+export const paymentRequestDef: DocTypeDef = {
+  name: "Payment Request", module: "Accounting", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "PREQ-{YYYY}-{#####}" },
+  titleField: "name", sortField: "modified",
+  searchFields: ["name", "party", "company", "reference_name"], controller: "payment-request",
+  fields: [
+    { fieldname: "company", label: "Công ty", fieldtype: "Link", options: "Company", reqd: true,
+      inListView: true, inStandardFilter: true },
+    { fieldname: "party_type", label: "Loại đối tác", fieldtype: "Select", reqd: true,
+      options: "Customer\nSupplier", default: "Customer", inListView: true },
+    { fieldname: "party", label: "Đối tác", fieldtype: "Data", reqd: true, inListView: true },
+    { fieldname: "amount", label: "Số tiền yêu cầu", fieldtype: "Currency", reqd: true, inListView: true },
+    { fieldname: "currency", label: "Tiền tệ", fieldtype: "Link", options: "Currency", default: "VND" },
+    { fieldname: "posting_date", label: "Ngày yêu cầu", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "due_date", label: "Ngày đến hạn", fieldtype: "Date", inListView: true },
+    { fieldname: "reference_doctype", label: "Loại chứng từ", fieldtype: "Select",
+      options: "Sales Invoice\nPurchase Invoice" },
+    { fieldname: "reference_name", label: "Hóa đơn", fieldtype: "Data", inListView: true },
+    { fieldname: "status", label: "Trạng thái", fieldtype: "Data", readOnly: true,
+      allowOnSubmit: true, inListView: true },
+    { fieldname: "payment_entry", label: "Phiếu thu/chi", fieldtype: "Data", readOnly: true,
+      allowOnSubmit: true },
+    { fieldname: "remarks", label: "Diễn giải", fieldtype: "Text", allowOnSubmit: true },
+  ],
+  permissions: [
+    perm("System Manager"), perm("Accountant", { delete: false }),
+    perm("Sales User", { delete: false, cancel: false }), perm("Stock User", readOnly),
+  ],
+};
+
+export const paymentDoctypes: DocTypeDef[] = [
+  paymentEntryDef, paymentEntryReferenceDef, paymentRequestDef,
+];

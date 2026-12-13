@@ -17,6 +17,7 @@ import {
   outstandingFor, postPaymentLedger, refreshInvoiceOutstanding,
   reversePaymentLedgerForVoucher,
 } from "./payment-ledger.js";
+import { syncPaymentRequestStatus } from "./payment-request.js";
 import "./period.js";
 
 export interface PaymentAllocation {
@@ -258,6 +259,7 @@ export function registerPaymentHooks(): void {
       for (const a of built.allocations) {
         await refreshInvoiceOutstanding(client, doc.tenantId, a.voucherType, a.voucherId);
       }
+      await syncPaymentRequestStatus(client, doc.tenantId, doc, "Đã thanh toán");
       await emitOutbox(client, doc.tenantId, "payment.submitted", {
         name: doc.name, paymentType: built.type, party: built.partyId,
         paidAmount: built.paidAmount.toString(),
@@ -280,6 +282,7 @@ export function registerPaymentHooks(): void {
       doc.data["status"] = "Đã hủy";
       await client.query("UPDATE document SET data=$3 WHERE tenant_id=$1 AND id=$2",
         [doc.tenantId, doc.id, JSON.stringify(doc.data)]);
+      await syncPaymentRequestStatus(client, doc.tenantId, doc, "Đã yêu cầu");
       await emitOutbox(client, doc.tenantId, "payment.cancelled", { name: doc.name });
     },
   });

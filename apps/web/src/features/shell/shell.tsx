@@ -28,6 +28,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Thanh toán",
     items: [
       { href: "/app/payment-entry", label: "Phiếu thu/chi", icon: Wallet },
+      { href: "/app/payment-request", label: "Yêu cầu thanh toán", icon: Receipt },
       { href: "/app/payments/allocate", label: "Phân bổ thanh toán", icon: Split },
       { href: "/app/payments/aging", label: "Tuổi nợ AR/AP", icon: CalendarClock },
     ],
