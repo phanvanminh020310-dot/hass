@@ -576,3 +576,14 @@
 - UI Bin view (tồn/giá trị/giá vốn/projected) + Báo cáo kho (Balance/Ledger/Ageing, banner reposting) đủ 4 trạng thái, chỉ packages/ui, frontend không tính tiền.
 - E2E: nhập 2 lô giá khác (10@100, 10@120), xuất 5 xem giá vốn 550, bin 15/1650/110, ảnh docs/screens/06-kho.png.
 - M6-T11 DONE: UI kho nav/slug/link Warehouse/seed kho, Bin view + báo cáo Balance/Ledger/Ageing + banner reposting, 4 trạng thái. E2E nhập 10@100+10@120, xuất 5 giá vốn 550, bin SP-001 15/1.650/110, ảnh docs/screens/06-kho.png. Verify exit 0, 28/28; e2e stock 1/1. Checklist §8: ĐẠT.
+
+## Kiểm toán §9 M6 (2026-12-13)
+- K1 parity: Stock Entry/PR/DN/reconciliation/reorder/MR/serial-batch FEFO/reports/bin/repost: CÓ. THIẾU: landed cost voucher P1 → M6-X1; pick list P1 + putaway P1 → M6-X2; reservation P1 + in-transit P1 → M6-X3; quality inspection P1 → M6-X4. Làm hết P1 theo chỉ thị phiên.
+- K2 giao diện: Bin/Báo cáo đúng §5 (ảnh 06, mật độ cao, badge/nav kho); sơ sài: form chứng từ kho dùng DocForm động chung (chưa panel giá vốn riêng ngoài total_amount/amount dòng), báo cáo chưa lọc item/kho trên UI (API có), chưa màn danh mục kho/lô/serial riêng.
+- K3 thuật toán: nâng property valuation 500 → 1000 mẫu ở M6-X1; property repost DB giữ 12 mẫu (mỗi mẫu nhiều transaction Postgres thật).
+
+## Kế hoạch M6-X1
+- meta Landed Cost Voucher (LCV): company/ngày/PR tham chiếu/TK chi phí, dòng charges (mô tả/số tiền), phân bổ theo giá trị dòng PR.
+- db/stock-landed-cost.ts + revalueReceiptEntries trong stock-repost: tăng incoming_rate hiệu lực của SLE nhập, tính lại chuỗi, correction + GL (phần còn tồn Dr Stock/Cr TK chi phí, phần đã xuất Dr COGS).
+- Property valuation 1000 mẫu. Test PR 10@100 xuất 5, LCV 200 → rate 120, tồn 600, COGS +100.
+- M6-X1 DONE: Landed Cost Voucher phân bổ Amount/Qty vào PR, revalue chuỗi SLE (correction append-only), phần còn tồn Dr Stock/Cr TK chi phí, phần đã xuất Dr COGS; test PR 10@100 xuất 5, LCV 200 → tồn 5/600 rate 120, COGS tổng 600, Cr 6410 200. Hủy LCV bị chặn (tạo LCV điều chỉnh). Property valuation 1000 mẫu bắt lỗi precision: Decimal precision 40, bất biến Σdiff sai số <1e-6. Verify exit 0, 28/28.

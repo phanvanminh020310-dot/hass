@@ -46,18 +46,19 @@ const same = (a: string, b: string) => new Decimal(a).equals(b);
 
 /** Tính lại toàn chuỗi theo thứ tự thời gian; entry mới chèn theo posting_datetime. */
 function computeSequence(
-  rows: Row[], input: StockRepostInput, method: "MOVING_AVERAGE" | "FIFO",
-  allowNegative: boolean,
+  rows: Row[], input: StockRepostInput | null,
+  method: "MOVING_AVERAGE" | "FIFO", allowNegative: boolean,
+  rateOverrides?: Map<string, string>,
 ): { computed: Computed[]; insertedIndex: number; finalState: StockState } {
-  const at = rows.findIndex((r) => new Date(r.posting_datetime).getTime()
-    > new Date(input.postingDatetime).getTime());
+  const at = input ? rows.findIndex((r) => new Date(r.posting_datetime).getTime()
+    > new Date(input.postingDatetime).getTime()) : -1;
   const insertedIndex = at === -1 ? rows.length : at;
   const sequence: (Row | null)[] = [...rows];
-  sequence.splice(insertedIndex, 0, null);
+  if (input) sequence.splice(insertedIndex, 0, null);
   let state = emptyStockState();
   const computed: Computed[] = [];
   for (const row of sequence) {
-    const actualQty = row ? row.actual_qty : input.actualQty;
+    const actualQty = row ? row.actual_qty : input?.actualQty ?? "0";
     const qty = new Decimal(actualQty);
     const unitRate = row?.reverses_entry_id
       ? new Decimal(row.stock_value_difference).abs().div(qty.abs()).toString()
@@ -65,9 +66,10 @@ function computeSequence(
     const result = applyStockMovement(state, {
       actualQty,
       ...(qty.gt(0) ? { incomingRate: row
-        ? row.incoming_rate ?? unitRate ?? "0" : input.incomingRate ?? "0" } : {}),
+        ? rateOverrides?.get(row.id) ?? row.incoming_rate ?? unitRate ?? "0"
+        : input?.incomingRate ?? "0" } : {}),
       ...(qty.lt(0) && unitRate ? { outgoingRate: unitRate } : {}),
-      ...(qty.lt(0) && !row && input.outgoingRate
+      ...(qty.lt(0) && !row && input?.outgoingRate
         ? { outgoingRate: input.outgoingRate } : {}),
       allowNegativeStock: allowNegative,
       receiptLedgerId: row?.id ?? "inserted",
@@ -78,6 +80,118 @@ function computeSequence(
       diff: result.stockValueDifference, cost: result.cost });
   }
   return { computed, insertedIndex, finalState: state };
+}
+
+interface ApplyComputedInput {
+  companyId: string; itemId: string; warehouseId: string;
+  computed: Computed[]; insertedId: string | null; finalState: StockState;
+  method: "MOVING_AVERAGE" | "FIFO"; fallbackDate: string; remarks: string;
+  glCounterOverrides?: Map<string, string>;
+  glVoucher?: { voucherType: string; voucherId: string; postingDate: string };
+}
+/** Ghi correction + GL chênh + đồng bộ bin/layer cho chuỗi đã tính lại. */
+async function applyComputed(
+  client: PoolClient, tenantId: string, input: ApplyComputedInput,
+): Promise<RepostAdjustment[]> {
+  const defaults = await companyStockAccounts(client, tenantId, input.companyId);
+  const adjustments: RepostAdjustment[] = [];
+  for (const c of input.computed) {
+    if (!c.row) continue;
+    const row = c.row;
+    const changed = !same(c.valuationRate, row.valuation_rate)
+      || !same(c.qtyAfter, row.qty_after_transaction)
+      || !same(c.stockValue, row.stock_value)
+      || !same(c.diff, row.stock_value_difference);
+    if (!changed) continue;
+    await client.query(
+      `INSERT INTO stock_repost_correction (tenant_id, company_id, item_id,
+         warehouse_id, ledger_entry_id, inserted_entry_id, valuation_rate,
+         qty_after_transaction, stock_value, stock_value_difference, cost)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+      [tenantId, input.companyId, input.itemId, input.warehouseId, row.id,
+       input.insertedId, c.valuationRate, c.qtyAfter, c.stockValue, c.diff, c.cost]);
+    const diffDelta = new Decimal(c.diff).minus(row.stock_value_difference);
+    const counter = input.glCounterOverrides?.get(row.id)
+      ?? row.counter_account_id ?? defaults.cogs;
+    const stock = row.stock_account_id ?? defaults.stock;
+    if (!diffDelta.isZero() && counter && stock) {
+      const glVoucher = input.glCounterOverrides?.has(row.id)
+        ? input.glVoucher : undefined;
+      await postMovementGL(client, tenantId, {
+        companyId: input.companyId,
+        postingDate: glVoucher?.postingDate
+          ?? row.posting_date ?? row.posting_datetime.slice(0, 10),
+        voucherType: glVoucher?.voucherType ?? row.voucher_type,
+        voucherId: glVoucher?.voucherId ?? row.voucher_id,
+        voucherLineId: row.voucher_line_id, diff: diffDelta,
+        counterAccountId: counter, stockAccountId: stock,
+        remarks: input.remarks, fallbackDate: input.fallbackDate });
+    }
+    if (new Decimal(row.actual_qty).lt(0)) {
+      const oldCost = new Decimal(row.stock_value_difference).negated();
+      const delta = new Decimal(c.cost).minus(oldCost);
+      if (!delta.isZero()) adjustments.push({
+        ledgerEntryId: row.id, voucherType: row.voucher_type,
+        voucherId: row.voucher_id, oldCost: oldCost.toString(),
+        newCost: c.cost, delta: delta.toString() });
+    }
+  }
+  await client.query(
+    `INSERT INTO bin (tenant_id, company_id, item_id, warehouse_id, actual_qty,
+       stock_value, valuation_rate) VALUES ($1,$2,$3,$4,$5,$6,$7)
+     ON CONFLICT (tenant_id, item_id, warehouse_id) DO UPDATE SET
+       actual_qty=EXCLUDED.actual_qty, stock_value=EXCLUDED.stock_value,
+       valuation_rate=EXCLUDED.valuation_rate, updated_at=now()`,
+    [tenantId, input.companyId, input.itemId, input.warehouseId,
+     input.finalState.qty, input.finalState.value, input.finalState.rate]);
+  if (input.method === "FIFO") {
+    await client.query(
+      "DELETE FROM stock_layer WHERE tenant_id=$1 AND item_id=$2 AND warehouse_id=$3",
+      [tenantId, input.itemId, input.warehouseId]);
+    for (const layer of input.finalState.layers) {
+      await client.query(
+        `INSERT INTO stock_layer (tenant_id, company_id, item_id, warehouse_id,
+           remaining_qty, rate, receipt_ledger_id) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        [tenantId, input.companyId, input.itemId, input.warehouseId,
+         layer.qty, layer.rate,
+         layer.receiptLedgerId === "inserted" ? input.insertedId : layer.receiptLedgerId]);
+    }
+  }
+  return adjustments;
+}
+
+/**
+ * Định giá lại entry nhập (landed cost): tăng giá nhập hiệu lực, tính lại
+ * toàn chuỗi, correction + GL chênh (phần đã xuất vào COGS). Append-only.
+ */
+export async function revalueStockEntries(
+  client: PoolClient, tenantId: string, input: {
+    companyId: string; itemId: string; warehouseId: string;
+    rateOverrides: Map<string, string>;
+    glCounterOverrides?: Map<string, string>;
+    voucherType: string; voucherId: string; postingDate: string;
+  },
+): Promise<RepostAdjustment[]> {
+  const item = await assertStockTarget(client, tenantId, input);
+  await lockStock(client, tenantId, input.itemId, input.warehouseId);
+  const rows = (await client.query<Row>(
+    `SELECT ${EFFECTIVE_STOCK_COLS} FROM ${EFFECTIVE_STOCK_FROM}
+     WHERE e.tenant_id=$1 AND e.item_id=$2 AND e.warehouse_id=$3
+     ORDER BY e.posting_datetime, e.creation_seq`,
+    [tenantId, input.itemId, input.warehouseId])).rows;
+  const { computed, finalState } = computeSequence(rows, null,
+    item.valuationMethod, item.allowNegativeStock, input.rateOverrides);
+  return applyComputed(client, tenantId, {
+    companyId: input.companyId, itemId: input.itemId,
+    warehouseId: input.warehouseId, computed, insertedId: null, finalState,
+    method: item.valuationMethod,
+    fallbackDate: new Date().toISOString().slice(0, 10),
+    remarks: `Định giá lại do ${input.voucherType} ${input.voucherId}`,
+    ...(input.glCounterOverrides
+      ? { glCounterOverrides: input.glCounterOverrides } : {}),
+    glVoucher: { voucherType: input.voucherType, voucherId: input.voucherId,
+      postingDate: input.postingDate },
+  });
 }
 
 export async function postStockWithRepost(
@@ -153,65 +267,12 @@ export async function postStockWithRepost(
      input.reversesEntryId ?? null, input.remarks ?? null,
      input.counterAccountId ?? null, input.stockAccountId ?? null, postingDate]);
   const insertedId = inserted.rows[0]?.id ?? "";
-  const defaults = await companyStockAccounts(client, tenantId, input.companyId);
-  const adjustments: RepostAdjustment[] = [];
-
-  for (const c of computed) {
-    if (!c.row) continue;
-    const row = c.row;
-    const changed = !same(c.valuationRate, row.valuation_rate)
-      || !same(c.qtyAfter, row.qty_after_transaction)
-      || !same(c.stockValue, row.stock_value)
-      || !same(c.diff, row.stock_value_difference);
-    if (!changed) continue;
-    await client.query(
-      `INSERT INTO stock_repost_correction (tenant_id, company_id, item_id,
-         warehouse_id, ledger_entry_id, inserted_entry_id, valuation_rate,
-         qty_after_transaction, stock_value, stock_value_difference, cost)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-      [tenantId, input.companyId, input.itemId, input.warehouseId, row.id,
-       insertedId, c.valuationRate, c.qtyAfter, c.stockValue, c.diff, c.cost]);
-    const diffDelta = new Decimal(c.diff).minus(row.stock_value_difference);
-    const counter = row.counter_account_id ?? defaults.cogs;
-    const stock = row.stock_account_id ?? defaults.stock;
-    if (!diffDelta.isZero() && counter && stock) {
-      await glFor(diffDelta, row.voucher_type, row.voucher_id,
-        row.posting_date ?? row.posting_datetime.slice(0, 10), counter, stock,
-        `Điều chỉnh giá vốn do ghi lùi ngày ${input.voucherId}`,
-        row.voucher_line_id);
-    }
-    if (new Decimal(row.actual_qty).lt(0)) {
-      const oldCost = new Decimal(row.stock_value_difference).negated();
-      const delta = new Decimal(c.cost).minus(oldCost);
-      if (!delta.isZero()) adjustments.push({
-        ledgerEntryId: row.id, voucherType: row.voucher_type,
-        voucherId: row.voucher_id, oldCost: oldCost.toString(),
-        newCost: c.cost, delta: delta.toString() });
-    }
-  }
-
-  // Đồng bộ bản chiếu bin + layer FIFO về trạng thái cuối đã tính lại.
-  await client.query(
-    `INSERT INTO bin (tenant_id, company_id, item_id, warehouse_id, actual_qty,
-       stock_value, valuation_rate) VALUES ($1,$2,$3,$4,$5,$6,$7)
-     ON CONFLICT (tenant_id, item_id, warehouse_id) DO UPDATE SET
-       actual_qty=EXCLUDED.actual_qty, stock_value=EXCLUDED.stock_value,
-       valuation_rate=EXCLUDED.valuation_rate, updated_at=now()`,
-    [tenantId, input.companyId, input.itemId, input.warehouseId,
-     finalState.qty, finalState.value, finalState.rate]);
-  if (item.valuationMethod === "FIFO") {
-    await client.query(
-      "DELETE FROM stock_layer WHERE tenant_id=$1 AND item_id=$2 AND warehouse_id=$3",
-      [tenantId, input.itemId, input.warehouseId]);
-    for (const layer of finalState.layers) {
-      await client.query(
-        `INSERT INTO stock_layer (tenant_id, company_id, item_id, warehouse_id,
-           remaining_qty, rate, receipt_ledger_id) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-        [tenantId, input.companyId, input.itemId, input.warehouseId,
-         layer.qty, layer.rate,
-         layer.receiptLedgerId === "inserted" ? insertedId : layer.receiptLedgerId]);
-    }
-  }
+  const adjustments = await applyComputed(client, tenantId, {
+    companyId: input.companyId, itemId: input.itemId,
+    warehouseId: input.warehouseId, computed, insertedId, finalState,
+    method: item.valuationMethod, fallbackDate,
+    remarks: `Điều chỉnh giá vốn do ghi lùi ngày ${input.voucherId}`,
+  });
   if (input.counterAccountId && input.stockAccountId) {
     await glFor(new Decimal(ins.diff), input.voucherType, input.voucherId,
       postingDate, input.counterAccountId, input.stockAccountId,

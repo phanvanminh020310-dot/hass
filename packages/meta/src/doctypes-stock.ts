@@ -132,7 +132,40 @@ export const materialRequestDef: DocTypeDef = {
   permissions: stockPerms,
 };
 
+export const landedCostChargeDef: DocTypeDef = {
+  name: "Landed Cost Charge", module: "Stock", isSubmittable: false, isChild: true,
+  namingRule: { kind: "uuid" }, titleField: "description", sortField: "idx",
+  searchFields: ["description"], controller: "stock",
+  fields: [
+    { fieldname: "description", label: "Mô tả chi phí", fieldtype: "Data", reqd: true, inListView: true },
+    { fieldname: "amount", label: "Số tiền", fieldtype: "Currency", reqd: true, inListView: true },
+    { fieldname: "expense_account", label: "TK chi phí", fieldtype: "Link", options: "Account", inListView: true },
+  ],
+  permissions: stockPerms,
+};
+
+export const landedCostVoucherDef: DocTypeDef = {
+  name: "Landed Cost Voucher", module: "Stock", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "LCV-{YYYY}-{#####}" },
+  titleField: "name", sortField: "modified",
+  searchFields: ["name", "company", "purchase_receipt"], controller: "stock",
+  fields: [
+    { fieldname: "company", label: "Công ty", fieldtype: "Link", options: "Company", reqd: true, inListView: true },
+    { fieldname: "posting_date", label: "Ngày ghi sổ", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "purchase_receipt", label: "Phiếu nhập mua", fieldtype: "Data", reqd: true, inListView: true },
+    { fieldname: "expense_account", label: "TK chi phí mặc định", fieldtype: "Link", options: "Account", inListView: true },
+    { fieldname: "distribution_basis", label: "Cơ sở phân bổ", fieldtype: "Select",
+      options: "Amount\nQty", default: "Amount", inListView: true },
+    { fieldname: "status", label: "Trạng thái", fieldtype: "Data", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "total_charges", label: "Tổng chi phí", fieldtype: "Currency", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "remarks", label: "Diễn giải", fieldtype: "Text", allowOnSubmit: true },
+    { fieldname: "charges", label: "Dòng chi phí", fieldtype: "Table", options: "Landed Cost Charge" },
+  ],
+  permissions: stockPerms,
+};
+
 export const stockDoctypes: DocTypeDef[] = [
   stockEntryDef, stockEntryDetailDef, purchaseReceiptDef, deliveryNoteDef,
-  stockReconciliationDef, materialRequestDef,
+  stockReconciliationDef, materialRequestDef, landedCostVoucherDef,
+  landedCostChargeDef,
 ];

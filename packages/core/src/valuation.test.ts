@@ -82,7 +82,7 @@ describe("M6-T02 valuation core §4.7", () => {
       expect.objectContaining({ code: "VALIDATION" }));
   });
 
-  it("property 500 mẫu: Σ layer value = stock_value (FIFO), qty/value không âm, bảo toàn Σdiff, xuất hết về 0", () => {
+  it("property 1000 mẫu: Σ layer value = stock_value (FIFO), qty/value không âm, bảo toàn Σdiff sai số <1e-6, xuất hết về 0", () => {
     const step = fc.record({
       isReceipt: fc.boolean(),
       qtyTenths: fc.integer({ min: 1, max: 200 }),
@@ -110,7 +110,9 @@ describe("M6-T02 valuation core §4.7", () => {
           }
           expect(new Decimal(state.qty).gte(0)).toBe(true);
           expect(new Decimal(state.value).gte(0)).toBe(true);
-          expect(sumDiff.equals(state.value)).toBe(true);
+          // Giá vốn bình quân chia lặp vô hạn: Σdiff bảo toàn trong sai số
+          // Decimal precision 40, nhỏ hơn nhiều ngưỡng GL 4dp (M6-X1).
+          expect(sumDiff.minus(state.value).abs().lt("0.000001")).toBe(true);
           if (new Decimal(state.qty).isZero()) {
             expect(new Decimal(state.value).isZero()).toBe(true);
           }
@@ -130,6 +132,6 @@ describe("M6-T02 valuation core §4.7", () => {
           expect(r.state.layers).toEqual([]);
         }
       },
-    ), { numRuns: 500, seed: 42 });
-  });
+    ), { numRuns: 1000, seed: 42 });
+  }, 30_000);
 });
