@@ -1,6 +1,6 @@
 import { KernelError } from "@hass/core";
 import {
-  deleteReportView, exportReportCsv, getPrintData, getReportView, importBatch, listReportViews,
+  dashboard, deleteReportView, exportReportCsv, getPrintData, getReportView, importBatch, listReportViews,
   parseCsv, parseXlsx, renderPrintHtml,
   runReport, saveReportView, withTenant, type ReportConfig,
 } from "@hass/db";
@@ -186,5 +186,17 @@ export function registerReportRoutes(app: FastifyInstance, deps: Deps): void {
       return ok(await withTenant(poolOf(), auth.tenantId, (c) =>
         importBatch(c, auth.tenantId, def, rows, auth.userId, { dryRun: body.dryRun })));
     } catch (error) { rethrow(error); }
+  });
+
+  // M9-T05: dashboard KPI theo vai trò, số liệu từ sổ thật
+  app.get("/api/dashboard", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    if (!q["companyId"]) throw new ApiError("VALIDATION", "Thiếu companyId", { companyId: "Bắt buộc" });
+    return ok(await withTenant(poolOf(), auth.tenantId, (c) =>
+      dashboard(c, auth.tenantId, {
+        companyId: q["companyId"] as string, roles: auth.roles,
+        ...(q["asOfDate"] ? { asOfDate: q["asOfDate"] } : {}),
+      })));
   });
 }

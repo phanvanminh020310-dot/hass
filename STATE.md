@@ -993,3 +993,23 @@
   COPY 2.842ms (<60s). Verify exit 0, 28/28. Checklist §8: ĐẠT.
   Giới hạn: import tạo Nháp, không chạy hook controller từng dòng (một outbox tổng);
   XLSX sheet đầu, ô công thức lấy giá trị cached.
+
+## Kế hoạch M9-T05
+- db/dashboard.ts: KPI server theo vai trò (doanh thu/lãi kỳ, tiền, phải thu/trả
+  từ payment ledger, giá trị tồn, đơn chờ, hóa đơn quá hạn, sắp hết hàng) +
+  biểu đồ doanh thu/chi phí 12 tháng kèm percent server tính.
+- API GET /api/dashboard (lọc section theo role); UI trang chủ thẻ số + biểu đồ cột.
+- M9-T05 DONE: dashboard KPI server theo vai trò + biểu đồ 12 tháng percent server;
+  API /api/dashboard; UI trang chủ thẻ số/biểu đồ cột, 4 trạng thái, 0 mock.
+  Test 2/2 (Accountant doanh thu 3.3tr/lãi 2.8tr/tiền 9.5tr/AR 3.3tr/AP 1.1tr;
+  Stock User không thấy tài chính). Verify exit 0, 28/28. Checklist §8: ĐẠT.
+
+## Kiểm toán §9 M9 (2026-12-13)
+- K1 parity báo cáo/in/import/dashboard: P&L/BS/CF, report builder+saved view server,
+  print+PDF+letterhead, import CSV/XLSX dry-run+COPY, dashboard vai trò: CÓ.
+  THIẾU: deferred revenue (M4-X4 P2 cũ) → M9-X1 P1; dunning (M4-X5) → M9-X2 P1;
+  báo cáo so sánh kỳ trước → M9-X3 P1. P2: trình sửa print format, pivot/scheduled
+  report email, dashboard tự cấu hình widget, import cập nhật bản ghi cũ.
+- K2 giao diện: nav Kế toán đủ báo cáo tài chính/tùy biến/import; trang chủ dashboard.
+  Sơ sài: builder cột nhập tay, biểu đồ cột đơn giản, print preview chưa letterhead đầy đủ.
+- K3 thuật toán: đối soát BS/CF/P&L với GL/TB; import 50k 2.842ms; sẽ chạy e2e M9.

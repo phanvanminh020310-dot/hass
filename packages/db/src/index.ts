@@ -72,3 +72,4 @@ export * from "./report-builder.js";
 export * from "./print-format.js";
 export * from "./import-file.js";
 export * from "./import-batch.js";
+export * from "./dashboard.js";

@@ -139,7 +139,7 @@ M9-T01 DONE | P&L, Balance Sheet, Cash Flow (từ projection) | M3-T08 | | BS c�
 M9-T02 DONE | Report builder cơ bản (chọn cột, filter, group by, lưu view) | M2-T03 DONE | | lưu và mở lại view; export CSV
 M9-T03 DONE | Print format + PDF (Playwright) với template theo DocType | M2 | | PDF hóa đơn đúng số; letterhead theo company
 M9-T04 DONE | Data import (CSV/XLSX) dry-run + báo lỗi từng dòng + COPY batch | M1 | | 50k dòng import < 60s; dòng lỗi không làm hỏng dòng đúng
-M9-T05 | Dashboard/Number card/Chart theo vai trò | M2 | | số liệu từ API; không mock
+M9-T05 DONE | Dashboard/Number card/Chart theo vai trò | M2 | | số liệu từ API; không mock
 
 ## M10: Nền tảng vận hành, AI, hoàn thiện
 M10-T01 | Auth đầy đủ: 2FA, API key, rate limit, webhook HMAC | M0-T04 | |
@@ -159,3 +159,6 @@ M1-X2 [DONE] | Comment/assign/share/tag/attachment | M1-T09 | §4.11,§9 | CRUD 
 M1-X3 [DONE] | Import dry-run + versioning metadata | M1-T01 | §9 | dry-run báo lỗi từng dòng không ghi; hash metadata đổi khi def đổi
 M8-X1 DONE | Khấu hao theo cost center + báo cáo bảo trì đến hạn (parity §9) | M8-T03 | §9 | JE khấu hao có cost_center; API maintenance due
 M8-X2 DONE | Test RLS chéo tenant tài sản + lịch (parity §9) | M8-T01 | §9 | tenant B không thấy asset_record/schedule của A
+M9-X1 | Deferred revenue: lịch phân bổ + ghi nhận doanh thu theo kỳ (M4-X4) | M9-T01 | §9 | setup Dr5110/Cr3380, ghi nhận Dr3380/Cr5110 idempotent
+M9-X2 | Dunning: nhắc nợ quá hạn theo cấp, idempotent (M4-X5) | M5-T06 | §9 | quá hạn sinh nhắc nợ cấp 1/2/3 không trùng
+M9-X3 | Báo cáo so sánh kỳ trước P&L/BS | M9-T01 | §9 | cột kỳ trước + chênh lệch server tính
