@@ -1,7 +1,8 @@
 import {
-  convertQty, createItem, createItemGroup, createItemPrice, createPriceList,
-  createUom, createUomConversion, getItemPrice, listItemGroups, listItems, listUoms,
-  withTenant,
+  convertQty, createAddress, createContact, createCustomer, createItem, createItemGroup,
+  createItemPrice, createPriceList, createSupplier, createUom, createUomConversion,
+  getItemPrice, listAddresses, listContacts, listCustomers, listItemGroups, listItems,
+  listSuppliers, listUoms, withTenant,
 } from "@hass/db";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -104,5 +105,65 @@ export function registerCatalogRoutes(app: FastifyInstance, deps: AccountingDeps
       (c) => getItemPrice(c, auth.tenantId, q["itemCode"] ?? "", q["priceList"] ?? "",
         q["date"] ?? new Date().toISOString().slice(0, 10)));
     return ok({ rate });
+  });
+
+  // M4-T04: Customer/Supplier/Address/Contact
+  app.get("/api/parties/customers", pre, async (request) => {
+    const auth = authOf(request);
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) => listCustomers(c, auth.tenantId)));
+  });
+  app.post("/api/parties/customers", pre, async (request, reply) => {
+    const auth = authOf(request); guardCatalogWrite(auth.roles);
+    const body = z.object({ name: z.string().min(1), taxId: z.string().optional(),
+      customerGroup: z.string().optional(), creditLimit: z.string().optional(),
+      defaultPriceList: z.string().optional(), paymentTerms: z.string().optional(),
+      receivableAccount: z.string().optional() }).parse(request.body);
+    const data = await withTenant(poolOf(deps), auth.tenantId,
+      (c) => createCustomer(c, auth.tenantId, clean(body)));
+    return reply.status(201).send(ok(data));
+  });
+  app.get("/api/parties/suppliers", pre, async (request) => {
+    const auth = authOf(request);
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) => listSuppliers(c, auth.tenantId)));
+  });
+  app.post("/api/parties/suppliers", pre, async (request, reply) => {
+    const auth = authOf(request); guardCatalogWrite(auth.roles);
+    const body = z.object({ name: z.string().min(1), taxId: z.string().optional(),
+      supplierGroup: z.string().optional(), defaultPriceList: z.string().optional(),
+      paymentTerms: z.string().optional(), payableAccount: z.string().optional() })
+      .parse(request.body);
+    const data = await withTenant(poolOf(deps), auth.tenantId,
+      (c) => createSupplier(c, auth.tenantId, clean(body)));
+    return reply.status(201).send(ok(data));
+  });
+  app.get("/api/parties/addresses", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    return ok(await withTenant(poolOf(deps), auth.tenantId,
+      (c) => listAddresses(c, auth.tenantId, q["partyType"] ?? "", q["partyName"] ?? "")));
+  });
+  app.post("/api/parties/addresses", pre, async (request, reply) => {
+    const auth = authOf(request); guardCatalogWrite(auth.roles);
+    const body = z.object({ partyType: z.string(), partyName: z.string().min(1),
+      title: z.string().optional(), addressLine: z.string().optional(),
+      city: z.string().optional(), isPrimary: z.boolean().optional() }).parse(request.body);
+    const data = await withTenant(poolOf(deps), auth.tenantId,
+      (c) => createAddress(c, auth.tenantId, clean(body)));
+    return reply.status(201).send(ok(data));
+  });
+  app.get("/api/parties/contacts", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    return ok(await withTenant(poolOf(deps), auth.tenantId,
+      (c) => listContacts(c, auth.tenantId, q["partyType"] ?? "", q["partyName"] ?? "")));
+  });
+  app.post("/api/parties/contacts", pre, async (request, reply) => {
+    const auth = authOf(request); guardCatalogWrite(auth.roles);
+    const body = z.object({ partyType: z.string(), partyName: z.string().min(1),
+      name: z.string().min(1), email: z.string().optional(), phone: z.string().optional(),
+      isPrimary: z.boolean().optional() }).parse(request.body);
+    const data = await withTenant(poolOf(deps), auth.tenantId,
+      (c) => createContact(c, auth.tenantId, clean(body)));
+    return reply.status(201).send(ok(data));
   });
 }

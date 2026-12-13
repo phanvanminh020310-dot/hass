@@ -343,3 +343,8 @@
 - db/items.ts CRUD + convertQty (trực tiếp/nghịch đảo) + getItemPrice theo ngày hiệu lực; API /api/catalog/*.
 - Test chuyển đổi chính xác Decimal, giá theo price list + valid_from/upto, RLS.
 - M4-T03 DONE: uom/conversion (2.5 Thùng=60 Cái, nghịch đảo 2.5), item_group ltree, item, price_list/item_price hiệu lực theo ngày (5000→5500), API /api/catalog/*. Checklist §8: ĐẠT.
+
+## Kế hoạch M4-T04
+- migration 0021: customer, supplier, address, contact (party_type/party_name) + RLS.
+- db/parties.ts CRUD + credit limit khách hàng; API /api/parties/*. Test CRUD + RLS + địa chỉ/liên hệ theo đối tác.
+- M4-T04 DONE: customer (credit limit 500tr)/supplier/address/contact + RLS, API /api/parties/*. Checklist §8: ĐẠT.

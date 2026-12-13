@@ -62,7 +62,7 @@ Parity checklist M3: opening entry, multi-currency JE, finance book, budget (P2)
 M4-T01 DONE | Tax engine thuần (§4.6) | M0 | §4.6 | T-TAX-1, T-TAX-2 đúng đến từng xu; property: độc lập thứ tự dòng hàng
 M4-T02 DONE | Tax template + Item Tax + withholding (cấu hình) | T01 | | chọn template tự điền dòng thuế
 M4-T03 DONE | Item, UoM + conversion, Item Group (ltree), Price List, Item Price | M1 | | chuyển đổi UoM chính xác; giá theo price list + ngày hiệu lực
-M4-T04 | Customer, Supplier, Address, Contact | M1 | |
+M4-T04 DONE | Customer, Supplier, Address, Contact | M1 | |
 M4-T05 | Sales Invoice DocType + controller (gọi tax engine, server tính totals) | T01,T03,T04,M3 | | submit sinh GL: Dr Receivable / Cr Revenue / Cr Tax = 289.83 theo T-TAX-1
 M4-T06 | Purchase Invoice tương tự + GL phía mua | T05 | | GL cân; thuế đầu vào hạch toán đúng
 M4-T07 | Credit/Debit note (return) | T05,T06 | | trả hàng đảo đúng, outstanding giảm
