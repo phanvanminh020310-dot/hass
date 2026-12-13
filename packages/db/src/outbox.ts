@@ -1,5 +1,6 @@
 import PgBoss from "pg-boss";
 import type { Pool, PoolClient } from "pg";
+import { queueWebhookDeliveries } from "./auth.js";
 
 export interface OutboxEvent {
   id: string;
@@ -17,6 +18,11 @@ export async function emitOutbox(
     "INSERT INTO outbox (tenant_id, event_type, payload) VALUES ($1, $2, $3)",
     [tenantId, eventType, JSON.stringify(payload)],
   );
+  // Webhook (M10-T01): xếp hàng delivery ký HMAC cùng transaction.
+  // Event auth.* chứa token nhạy cảm nên không bao giờ gửi ra webhook.
+  if (!eventType.startsWith("auth.")) {
+    await queueWebhookDeliveries(client, tenantId, eventType, payload);
+  }
 }
 
 /**

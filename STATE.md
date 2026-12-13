@@ -1057,3 +1057,30 @@
 - Ưu tiên M10 vận hành/AI theo lộ trình; mẫu báo cáo VN (TT133/TT99) và
   chính sách dunning/deferred cho doanh nghiệp thật cần kế toán xác nhận M10-T06.
 - Task tiếp theo: M10-T01 (phiên sau theo ADR-006, phiên này dừng đúng chỉ thị).
+
+## Phiên M10-T01..T04 (13/12/2026)
+- Baseline verify exit 0, 28/28 tại 77c43a6. ADR-006 tự động, P10 tự quyết an toàn.
+- Chống treo: fix-pg-perms + dọn /tmp/hass-pg-* trước verify, timeout 600, test đơn lẻ trước verify.
+
+## Kế hoạch M10-T01
+- core/auth.ts thuần node:crypto: scrypt hash/verify (tương thích hash seed cũ),
+  TOTP RFC6238 base32, token hash, API key, webhook HMAC, RateLimiter cửa sổ cố định.
+- migration 0040: refresh token (family+rotation+reuse revoke), password reset,
+  api_key (hash+scope+revoke), webhook endpoint/delivery, app_user totp; RLS mọi bảng.
+- db/auth.ts: rotation/reuse-detection, reset dùng 1 lần, API key auth, webhook ký+queue.
+- api/auth.ts + app.ts: login/refresh/logout/reset/2FA/api-keys/webhooks, rate limit
+  login+API 429 RATE_LIMITED, requireAuth nhận API key + scope read/write.
+- Web: lib/api.ts tự refresh khi 401, login thêm ô mã 2FA. Seed giữ hass-dev, hash format mới.
+- M10-T01 DONE: core/auth (scrypt tương thích seed cũ, TOTP RFC6238 khớp 5 vector
+  RFC, webhook HMAC, RateLimiter), migration 0040 RLS (refresh family rotation +
+  reuse thu hồi cả family, reset 1 lần/1h, api_key hash+scope+revoke, webhook
+  endpoint/delivery, totp), db/auth + outbox xếp webhook trừ auth.*, API /auth/*
+  (login 2FA, refresh, logout, reset, 2FA setup/enable/disable, api-keys, webhooks),
+  requireAuth nhận API key scope read/write/admin, rate limit login 30/15ph +
+  API 1200/ph 429 RATE_LIMITED, web tự refresh khi 401 + ô mã 2FA ở login.
+  Seed giữ nguyên tài khoản/mật khẩu hass-dev (hash format mới), README ghi rõ.
+  Test: core 5/5, db 4/4, api 4/4; verify exit 0, 28/28 (3m48, db test 223s).
+  Checklist §8: ĐẠT (1 transaction ghi, RLS chéo tenant test, envelope RATE_LIMITED,
+  không secret gốc trong DB/repo, file ≤300 dòng). Giới hạn: rate limiter bộ nhớ
+  tiến trình (nhiều instance cần kho chung — T05/T07); reset token đi qua hàng đợi
+  email M10-T02, chưa SMTP thật; access token 1h.

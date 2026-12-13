@@ -142,7 +142,7 @@ M9-T04 DONE | Data import (CSV/XLSX) dry-run + báo lỗi từng dòng + COPY ba
 M9-T05 DONE | Dashboard/Number card/Chart theo vai trò | M2 | | số liệu từ API; không mock
 
 ## M10: Nền tảng vận hành, AI, hoàn thiện
-M10-T01 | Auth đầy đủ: 2FA, API key, rate limit, webhook HMAC | M0-T04 | |
+M10-T01 DONE | Auth đầy đủ: 2FA, API key, rate limit, webhook HMAC | M0-T04 | |
 M10-T02 | Notification (in-app + email queue), assignment, mention | M1-T12 | |
 M10-T03 | Global search (tsvector theo tenant + quyền) | M1-T11 | | kết quả không lộ bản ghi ngoài quyền
 M10-T04 | AI Copilot: chỉ đọc/soạn, giải thích lỗi, NL → filter | M2 | | không gọi mutation; lỗi API hiển thị ErrorState, không bịa

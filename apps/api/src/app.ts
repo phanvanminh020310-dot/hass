@@ -1,8 +1,8 @@
-import type { UserPermission } from "@hass/core";
-import { registerInvoiceHooks, registerJournalEntryHooks, registerPaymentHooks, registerPaymentRequestHooks, registerStockEntryHooks, registerStockReceiptDeliveryHooks, registerLandedCostHooks, registerMaterialRequestHooks, registerQualityInspectionHooks, registerStockReconciliationHooks, registerCrmHooks, registerPosHooks, registerTradingHooks, registerAssetHooks, registerAssetOpsHooks, registerAssetDisposalHooks, registerAssetHandoverHooks, withTenant } from "@hass/db";
+import { RateLimiter, type UserPermission } from "@hass/core";
+import { registerInvoiceHooks, registerJournalEntryHooks, registerPaymentHooks, registerPaymentRequestHooks, registerStockEntryHooks, registerStockReceiptDeliveryHooks, registerLandedCostHooks, registerMaterialRequestHooks, registerQualityInspectionHooks, registerStockReconciliationHooks, registerCrmHooks, registerPosHooks, registerTradingHooks, registerAssetHooks, registerAssetOpsHooks, registerAssetDisposalHooks, registerAssetHandoverHooks, authenticateApiKey, withTenant } from "@hass/db";
 import { accountingDoctypes, invoiceDoctypes, kernelDoctypes, paymentDoctypes, stockDoctypes, tradingDoctypes, assetDoctypes, type DocTypeDef } from "@hass/meta";
-import { scryptSync, timingSafeEqual } from "node:crypto";
 import { registerDocumentRoutes } from "./documents.js";
+import { registerAuthRoutes } from "./auth.js";
 import { registerAccountingRoutes } from "./accounting.js";
 import { registerTaxRoutes } from "./tax.js";
 import { registerCatalogRoutes } from "./catalog.js";
@@ -14,7 +14,7 @@ import { registerAssetRoutes } from "./assets.js";
 import { registerReportRoutes } from "./reports.js";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Pool } from "pg";
-import { jwtVerify, SignJWT } from "jose";
+import { jwtVerify } from "jose";
 import { z } from "zod";
 import { ApiError } from "./errors.js";
 import { openApiDocument } from "./openapi.js";
@@ -25,6 +25,8 @@ export interface AuthContext {
   role: string;
   roles: string[];
   userPermissions: UserPermission[];
+  authType?: "jwt" | "api-key";
+  scopes?: string[];
 }
 
 declare module "fastify" {
@@ -53,6 +55,8 @@ export interface AppOptions {
   jwtSecret: string;
   pool?: Pool;
   doctypes?: DocTypeDef[];
+  /** Giới hạn tần suất (M10-T01); mặc định đăng nhập 30/15ph, API 1200/ph theo IP. */
+  rateLimit?: { loginLimit?: number; apiLimit?: number; windowMs?: number };
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
@@ -81,9 +85,21 @@ export function buildApp(options: AppOptions): FastifyInstance {
   // CORS cho web app (origin khác cổng); không thư viện ngoài.
   app.addHook("onRequest", async (request, reply) => {
     reply.header("access-control-allow-origin", request.headers.origin ?? "*");
-    reply.header("access-control-allow-headers", "authorization, content-type, idempotency-key, if-match");
+    reply.header("access-control-allow-headers", "authorization, content-type, idempotency-key, if-match, x-api-key");
     reply.header("access-control-allow-methods", "GET, POST, PATCH, DELETE, OPTIONS");
     if (request.method === "OPTIONS") return reply.status(204).send();
+  });
+
+  const windowMs = options.rateLimit?.windowMs ?? 60_000;
+  const loginLimiter = new RateLimiter(options.rateLimit?.loginLimit ?? 30, 15 * 60_000);
+  const apiLimiter = new RateLimiter(options.rateLimit?.apiLimit ?? 1200, windowMs);
+  app.addHook("onRequest", async (request, reply) => {
+    if (request.url.startsWith("/health") || request.url.startsWith("/openapi.json")) return;
+    const limit = apiLimiter.check(`ip:${request.ip}`);
+    if (!limit.allowed) {
+      return reply.status(429).header("retry-after", String(Math.ceil(limit.retryAfterMs / 1000)))
+        .send({ ok: false, error: { code: "RATE_LIMITED", message: "Quá nhiều yêu cầu, vui lòng thử lại sau", fields: {} } });
+    }
   });
 
   app.setErrorHandler((error, _request, reply) => {
@@ -119,6 +135,24 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
   async function requireAuth(request: FastifyRequest): Promise<void> {
     const header = request.headers.authorization;
+    const apiKeyHeader = request.headers["x-api-key"];
+    const apiKey = typeof apiKeyHeader === "string" ? apiKeyHeader
+      : header?.startsWith("Bearer hass_") ? header.slice("Bearer ".length) : null;
+    if (apiKey) {
+      if (!options.pool) throw new ApiError("INTERNAL", "API chưa cấu hình database");
+      const keyAuth = await authenticateApiKey(options.pool, apiKey);
+      if (!keyAuth) throw new ApiError("UNAUTHORIZED", "API key không hợp lệ, đã thu hồi hoặc hết hạn");
+      const readOnly = request.method === "GET" || request.method === "HEAD";
+      const allowed = keyAuth.scopes.includes("admin")
+        || (readOnly ? keyAuth.scopes.some((s) => s === "read" || s === "write")
+                     : keyAuth.scopes.includes("write"));
+      if (!allowed) throw new ApiError("FORBIDDEN", "API key không có scope cho thao tác này");
+      request.auth = {
+        userId: keyAuth.userId, tenantId: keyAuth.tenantId, role: keyAuth.role,
+        roles: [keyAuth.role], userPermissions: [], authType: "api-key", scopes: keyAuth.scopes,
+      };
+      return;
+    }
     if (!header?.startsWith("Bearer ")) {
       throw new ApiError("UNAUTHORIZED", "Thiếu token xác thực");
     }
@@ -130,6 +164,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
         tenantId: claims.tenant_id,
         role: claims.role,
         roles: claims.roles ?? [claims.role],
+        authType: "jwt",
         userPermissions: (claims.user_permissions ?? []).map((up) => ({
           fieldname: up.fieldname,
           allowedValues: up.allowedValues,
@@ -147,33 +182,13 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
   app.get("/me", { preHandler: requireAuth }, async (request) => {
     if (!request.auth) throw new ApiError("UNAUTHORIZED", "Thiếu token xác thực");
-    return { ok: true, data: request.auth, meta: {} };
+    const { userId, tenantId, role, roles, userPermissions } = request.auth;
+    return { ok: true, data: { userId, tenantId, role, roles, userPermissions }, meta: {} };
   });
 
-  app.post("/auth/login", async (request) => {
-    if (!options.pool) throw new ApiError("INTERNAL", "API chưa cấu hình database");
-    const body = z.object({ email: z.string().email(), password: z.string().min(1) }).parse(request.body);
-    const r = await options.pool.query<{
-      id: string; tenant_id: string; email: string; display_name: string; role: string;
-      password_hash: string | null;
-    }>("SELECT * FROM app_user WHERE email = $1 LIMIT 1", [body.email]);
-    const user = r.rows[0];
-    const [salt, hash] = (user?.password_hash ?? ":").split(":");
-    const ok = !!user && !!salt && !!hash &&
-      timingSafeEqual(scryptSync(body.password, salt, 64), Buffer.from(hash, "hex"));
-    if (!user || !ok) throw new ApiError("UNAUTHORIZED", "Email hoặc mật khẩu không đúng");
-    const token = await new SignJWT({
-      tenant_id: user.tenant_id, role: user.role, roles: [user.role],
-    })
-      .setProtectedHeader({ alg: "HS256" })
-      .setSubject(user.id)
-      .setExpirationTime("12h")
-      .sign(secret);
-    return {
-      ok: true,
-      data: { token, user: { id: user.id, email: user.email, displayName: user.display_name, role: user.role, tenantId: user.tenant_id } },
-      meta: {},
-    };
+  registerAuthRoutes(app, {
+    ...(options.pool ? { pool: options.pool } : {}),
+    secret, requireAuth, loginLimiter,
   });
 
   app.get("/me/workspace", { preHandler: requireAuth }, async (request) => {

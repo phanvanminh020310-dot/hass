@@ -11,3 +11,4 @@ export * from "./allocation.js";
 export * from "./valuation.js";
 export * from "./mapping.js";
 export * from "./depreciation.js";
+export * from "./auth.js";

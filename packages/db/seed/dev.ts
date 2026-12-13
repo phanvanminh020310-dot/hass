@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync } from "node:crypto";
+import { hashPassword } from "@hass/core";
 import { assetCategoryDef, assetDef, taskDef } from "@hass/meta";
 import type { Pool } from "pg";
 import { createDocument, submitDocument } from "../src/lifecycle.js";
@@ -73,9 +73,8 @@ export async function seedDev(pool: Pool): Promise<{ tenantId: string }> {
       ["banhang@mau.local", "Nhân viên bán hàng", "Sales User"],
       ["kho@mau.local", "Thủ kho", "Stock User"],
     ];
-    // Mật khẩu dev dùng chung "hass-dev" (chỉ seed dev/test, P6); hash scrypt.
-    const salt = randomBytes(16).toString("hex");
-    const passwordHash = `${salt}:${scryptSync("hass-dev", salt, 64).toString("hex")}`;
+    // Mật khẩu dev dùng chung "hass-dev" (chỉ seed dev/test, P6); hash scrypt M10-T01.
+    const passwordHash = hashPassword("hass-dev");
     for (const [email, displayName, role] of users) {
       await client.query(
         `INSERT INTO app_user (tenant_id, email, display_name, role, password_hash) VALUES ($1, $2, $3, $4, $5)
