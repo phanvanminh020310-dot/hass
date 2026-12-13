@@ -16,9 +16,11 @@ test("M3: tạo bút toán, ghi sổ, xem sổ cái, hủy, cân đối phát si
   await page.getByLabel(/Ngày ghi sổ/).fill("2026-03-15");
   await page.getByRole("button", { name: "Thêm dòng" }).click();
   await page.getByLabel("Tài khoản (mã) dòng 1").fill("1110");
+  await page.getByRole("button", { name: /1110 - Tiền mặt/ }).first().click();
   await page.getByLabel("Nợ dòng 1", { exact: true }).fill("1500000");
   await page.getByRole("button", { name: "Thêm dòng" }).click();
   await page.getByLabel("Tài khoản (mã) dòng 2").fill("5110");
+  await page.getByRole("button", { name: /5110 - Doanh thu bán hàng/ }).first().click();
   await page.getByLabel("Có dòng 2", { exact: true }).fill("1500000");
   await page.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect(page).toHaveURL(/\/app\/journal-entry\/[0-9a-f-]{36}/);

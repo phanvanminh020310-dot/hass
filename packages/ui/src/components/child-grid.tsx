@@ -13,6 +13,9 @@ export interface ChildGridProps {
   onChange: (rows: Record<string, unknown>[]) => void;
   /** Tổng cột do server trả (P1: frontend không tự tính tiền). */
   totals?: Record<string, string>;
+  /** Ô tùy biến (ví dụ Link autocomplete) do lớp web cung cấp. */
+  renderCell?: (field: DocField, value: string, onChange: (v: string) => void,
+    disabled: boolean, rowIndex: number) => React.ReactNode;
 }
 
 export function parsePastedRows(text: string, fields: DocField[]): Record<string, unknown>[] {
@@ -29,7 +32,7 @@ export function parsePastedRows(text: string, fields: DocField[]): Record<string
     });
 }
 
-export function ChildGrid({ fields, rows, disabled, onChange, totals }: ChildGridProps) {
+export function ChildGrid({ fields, rows, disabled, onChange, totals, renderCell }: ChildGridProps) {
   const visible = fields.filter((f) => !f.hidden);
   const [scrollTop, setScrollTop] = React.useState(0);
   const rowHeight = 36;
@@ -79,7 +82,13 @@ export function ChildGrid({ fields, rows, disabled, onChange, totals }: ChildGri
               style={{ gridTemplateColumns: gridTemplate, height: rowHeight }}
             >
               <span className="text-center font-mono text-[12px] text-muted-foreground">{index + 1}</span>
-              {visible.map((field) => (
+              {visible.map((field) => renderCell && field.fieldtype === "Link" ? (
+                <span key={field.fieldname}>
+                  {renderCell(field, String(row[field.fieldname] ?? ""),
+                    (v) => update(index, field.fieldname, v),
+                    disabled || !!field.readOnly, index)}
+                </span>
+              ) : (
                 <Input
                   key={field.fieldname}
                   aria-label={`${field.label} dòng ${index + 1}`}

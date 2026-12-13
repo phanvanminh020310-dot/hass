@@ -313,3 +313,11 @@
 - M3-X1/X2 DONE: Opening Entry is_opening + 4990, JE đa tiền tệ 100 USD×26.000=2.600.000 lưu nguyên tệ (GLEntryRecord bổ sung account currency/finance book), GL lọc finance_book + API. Test parity 3/3, verify 28/28.
 - M3-X3/X4 DONE: budget (migration 0018, RLS) + variance từ GL (3tr/4tr=75%); closePeriod kết chuyển Income/Expense về 4210 (lãi 7tr), khóa kỳ, idempotent PCV-<abbr>-<date>; API budgets/budget-variance/close-period. Test 2/2, verify 28/28.
 - Lưu ý vận hành: `pnpm verify | tail` nuốt mã lỗi — luôn kiểm tra exit code thật; /tmp tmpfs 512M đầy bởi thư mục embedded PG sót sau khi tiến trình bị giết → dọn /tmp/hass-pg-* khi test DB lỗi hàng loạt.
+- M3-X5 DONE: JE account/cost_center là Link, ChildGrid renderCell + LinkField autocomplete trong lưới; E2E chọn từ gợi ý. Verify 28/28, e2e 14/14. Giới hạn: gợi ý Account chưa lọc theo công ty của chứng từ (giá trị là mã, ghi sổ phân giải theo công ty nên đúng nghiệp vụ; trùng nhãn giữa các công ty).
+
+## Báo cáo kết thúc M3 (§9)
+- Task: M3-T01..T09 DONE, M3-X1..X5 DONE, không BLOCKED.
+- Parity: opening entry CÓ; multi-currency JE CÓ (chênh lệch tỷ giá M5); finance book CÓ (lọc GL; TB projection chưa tách sổ); budget CÓ; period closing voucher CÓ.
+- Kiểm chứng số: property 1000 voucher cân; round-off 0.01/UNBALANCED 0.02; PERIOD_CLOSED chặn cả SQL trực tiếp; TB đầu/phát sinh/cuối cân, glCheck khớp; closing lãi 7.000.000 về 4210; budget 3tr/4tr=75%; JE đa tệ 100 USD=2.600.000.
+- Giới hạn trung thực: hủy JE vào kỳ khóa phải mở khóa trước; TB theo kỳ tháng; COA UI chưa sửa/di chuyển (API có); GL UI chưa lọc tài khoản/dimension (API có); gợi ý Account chưa lọc công ty; chưa có báo cáo lãi lỗ/bảng cân đối (M9).
+- Phiên sau: M4 theo ADR-006.
