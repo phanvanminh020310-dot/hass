@@ -108,3 +108,9 @@
 - db/child.ts syncChildren thay theo id (giữ id dòng còn, xóa dòng mất, thêm dòng mới), listChildren theo idx.
 - Test thêm/sửa/xóa/đổi thứ tự giữ id.
 - M1-T06 DONE: thêm/sửa/xóa/đổi thứ tự giữ id. Checklist §8: ĐẠT.
+
+## Kế hoạch M1-T07
+- core/permission.ts evaluate(user, def, doc, action) thuần: role-permission, permlevel, ifOwner, user permission theo Link, docstatus.
+- core không import meta (tránh vòng): định nghĩa kiểu cấu trúc tối thiểu trong core, meta DocTypeDef khớp cấu trúc.
+- Property test fast-check ma trận ≥1000 mẫu: không quyền thì không allowed; ifOwner chặn người khác.
+- M1-T07 DONE: property ma trận 1500 mẫu; permlevel ẩn field; user permission Link. Checklist §8: ĐẠT.

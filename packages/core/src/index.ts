@@ -2,3 +2,4 @@ export * from "./lifecycle.js";
 export * from "./naming.js";
 export * from "./errors.js";
 export const packageName = "@hass/core";
+export * from "./permission.js";
