@@ -957,3 +957,14 @@
   Checklist §8: ĐẠT (Decimal chuỗi, server tính P1, 4 trạng thái, 0 thẻ thô).
   Giới hạn: BS/CF theo kỳ tháng projection; CF phân loại đối ứng (nợ/vốn=tài trợ,
   TSCĐ=đầu tư, còn lại kinh doanh) — vay ngắn hạn chưa tách khỏi phải trả.
+
+## Kế hoạch M9-T02
+- Migration 0038 report_view (tenant/user/doctype/name/config jsonb/shared, RLS).
+- db/report-builder.ts: runReport chọn cột/filter eq/contains/gte/lte/groupBy
+  count+sum Decimal server/exportCsv; save/list/get/delete view.
+- API /api/reports/run|export|views kiểm quyền report/export theo DocType; UI builder + nav.
+- M9-T02 DONE: migration 0038 report_view RLS; runReport cột/filter/group count+sum
+  Decimal/export CSV; API quyền report/export theo DocType; UI builder lưu/mở/xóa view.
+  Test 4/4 (nhóm KH01 2 HĐ tổng 3.300.000, CSV, view server, RLS, chặn field injection).
+  Verify exit 0, 28/28. Checklist §8: ĐẠT. Giới hạn: filter 1 điều kiện trên UI
+  (API nhiều), cột nhập tay theo fieldname, chưa chọn cột từ metadata dropdown.

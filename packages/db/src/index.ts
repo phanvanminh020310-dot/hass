@@ -68,3 +68,4 @@ export * from "./asset-disposal.js";
 export * from "./asset-handover.js";
 export * from "./asset-reports.js";
 export * from "./financial-reports.js";
+export * from "./report-builder.js";

@@ -1,0 +1,126 @@
+import { KernelError } from "@hass/core";
+import {
+  deleteReportView, exportReportCsv, getReportView, listReportViews,
+  runReport, saveReportView, withTenant, type ReportConfig,
+} from "@hass/db";
+import type { DocTypeDef } from "@hass/meta";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { Pool } from "pg";
+import { z } from "zod";
+import { ApiError } from "./errors.js";
+import type { AuthContext } from "./app.js";
+
+interface Deps {
+  pool?: Pool;
+  doctypes: DocTypeDef[];
+  requireAuth: (request: FastifyRequest) => Promise<void>;
+}
+const ok = <T>(data: T) => ({ ok: true, data, meta: {} });
+const configSchema = z.object({
+  doctype: z.string().min(1),
+  columns: z.array(z.string().min(1)).min(1).max(30),
+  filters: z.array(z.object({
+    field: z.string().min(1),
+    op: z.enum(["eq", "neq", "contains", "gte", "lte"]),
+    value: z.string(),
+  })).max(20).optional(),
+  groupBy: z.string().optional(),
+  sumField: z.string().optional(),
+  docstatus: z.number().int().min(0).max(2).optional(),
+  limit: z.number().int().min(1).max(5000).optional(),
+});
+
+/** API report builder M9-T02: quyền report/export kiểm ở server theo DocType (§4.4). */
+export function registerReportRoutes(app: FastifyInstance, deps: Deps): void {
+  const pre = { preHandler: deps.requireAuth };
+  const authOf = (request: FastifyRequest): AuthContext => {
+    if (!request.auth) throw new ApiError("UNAUTHORIZED", "Thiếu token xác thực");
+    return request.auth;
+  };
+  const poolOf = (): Pool => {
+    if (!deps.pool) throw new ApiError("INTERNAL", "API chưa cấu hình database");
+    return deps.pool;
+  };
+  const guard = (auth: AuthContext, doctype: string, action: "report" | "export") => {
+    const def = deps.doctypes.find((d) => d.name === doctype);
+    if (!def) throw new ApiError("NOT_FOUND", `Không tìm thấy DocType ${doctype}`);
+    const allowed = def.permissions.some((p) => auth.roles.includes(p.role) && p[action]);
+    if (!allowed) {
+      throw new ApiError("FORBIDDEN",
+        action === "export" ? "Vai trò của bạn không có quyền xuất báo cáo này"
+          : "Vai trò của bạn không có quyền xem báo cáo này");
+    }
+  };
+  const rethrow = (error: unknown): never => {
+    if (error instanceof KernelError) {
+      throw new ApiError(error.code as ApiError["code"], error.message, error.fields);
+    }
+    throw error;
+  };
+  const parseConfig = (body: unknown): ReportConfig => {
+    const parsed = configSchema.parse(body);
+    return {
+      doctype: parsed.doctype, columns: parsed.columns,
+      ...(parsed.filters ? { filters: parsed.filters } : {}),
+      ...(parsed.groupBy ? { groupBy: parsed.groupBy } : {}),
+      ...(parsed.sumField ? { sumField: parsed.sumField } : {}),
+      ...(parsed.docstatus !== undefined ? { docstatus: parsed.docstatus } : {}),
+      ...(parsed.limit !== undefined ? { limit: parsed.limit } : {}),
+    };
+  };
+
+  app.post("/api/reports/run", pre, async (request) => {
+    const auth = authOf(request);
+    const config = parseConfig(request.body);
+    guard(auth, config.doctype, "report");
+    try {
+      return ok(await withTenant(poolOf(), auth.tenantId, (c) => runReport(c, auth.tenantId, config)));
+    } catch (error) { rethrow(error); }
+  });
+  app.post("/api/reports/export", pre, async (request, reply) => {
+    const auth = authOf(request);
+    const config = parseConfig(request.body);
+    guard(auth, config.doctype, "export");
+    try {
+      const csv = await withTenant(poolOf(), auth.tenantId, (c) => exportReportCsv(c, auth.tenantId, config));
+      return reply.header("content-type", "text/csv; charset=utf-8")
+        .header("content-disposition", `attachment; filename="bao-cao.csv"`)
+        .send(csv);
+    } catch (error) { rethrow(error); }
+  });
+  app.get("/api/reports/views", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    return ok(await withTenant(poolOf(), auth.tenantId,
+      (c) => listReportViews(c, auth.tenantId, auth.userId, q["doctype"])));
+  });
+  app.post("/api/reports/views", pre, async (request, reply) => {
+    const auth = authOf(request);
+    const body = z.object({
+      name: z.string().min(1), config: configSchema, isShared: z.boolean().optional(),
+    }).parse(request.body);
+    const config = parseConfig(body.config);
+    guard(auth, config.doctype, "report");
+    try {
+      const data = await withTenant(poolOf(), auth.tenantId, (c) =>
+        saveReportView(c, auth.tenantId, auth.userId, {
+          name: body.name, config, ...(body.isShared !== undefined ? { isShared: body.isShared } : {}),
+        }));
+      return reply.status(201).send(ok(data));
+    } catch (error) { rethrow(error); }
+  });
+  app.get("/api/reports/views/:id", pre, async (request) => {
+    const auth = authOf(request);
+    const { id } = request.params as { id: string };
+    const view = await withTenant(poolOf(), auth.tenantId,
+      (c) => getReportView(c, auth.tenantId, auth.userId, id));
+    if (!view) throw new ApiError("NOT_FOUND", "Không tìm thấy view báo cáo");
+    return ok(view);
+  });
+  app.delete("/api/reports/views/:id", pre, async (request) => {
+    const auth = authOf(request);
+    const { id } = request.params as { id: string };
+    await withTenant(poolOf(), auth.tenantId, (c) => deleteReportView(c, auth.tenantId, auth.userId, id));
+    return ok({ deleted: id });
+  });
+}

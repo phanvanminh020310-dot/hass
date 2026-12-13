@@ -11,6 +11,7 @@ import { registerBankRoutes } from "./bank.js";
 import { registerStockRoutes } from "./stock.js";
 import { registerTradingRoutes } from "./trading.js";
 import { registerAssetRoutes } from "./assets.js";
+import { registerReportRoutes } from "./reports.js";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { jwtVerify, SignJWT } from "jose";
@@ -231,9 +232,15 @@ export function buildApp(options: AppOptions): FastifyInstance {
     requireAuth,
   });
 
+  const allDoctypes = options.doctypes ?? [...kernelDoctypes, ...accountingDoctypes, ...invoiceDoctypes, ...paymentDoctypes, ...stockDoctypes, ...tradingDoctypes, ...assetDoctypes];
+  registerReportRoutes(app, {
+    ...(options.pool ? { pool: options.pool } : {}),
+    doctypes: allDoctypes,
+    requireAuth,
+  });
   registerDocumentRoutes(app, {
     ...(options.pool ? { pool: options.pool } : {}),
-    doctypes: options.doctypes ?? [...kernelDoctypes, ...accountingDoctypes, ...invoiceDoctypes, ...paymentDoctypes, ...stockDoctypes, ...tradingDoctypes, ...assetDoctypes],
+    doctypes: allDoctypes,
     requireAuth,
   });
 
