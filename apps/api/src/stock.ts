@@ -1,7 +1,8 @@
 import { KernelError } from "@hass/core";
 import {
-  checkReorderLevels, getProjectedQty, listBinView, listStockRepostJobs,
-  stockAgeingReport, stockBalanceReport, stockLedgerReport, withTenant,
+  checkReorderLevels, generatePickList, getProjectedQty, listBinView,
+  listStockRepostJobs, setPutawayRule, stockAgeingReport,
+  stockBalanceReport, stockLedgerReport, suggestPutawayWarehouse, withTenant,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
@@ -104,6 +105,45 @@ export function registerStockRoutes(app: FastifyInstance, deps: StockDeps): void
     try {
       return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
         listBinView(c, auth.tenantId, q.companyId)));
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.get("/api/stock/pick-list", pre, async (request) => {
+    const auth = authOf(request);
+    const q = z.object({ itemId: z.string().min(1),
+      warehouseId: z.string().min(1), qty: z.string().min(1) })
+      .parse(request.query);
+    try {
+      return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+        generatePickList(c, auth.tenantId, q)));
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.get("/api/stock/putaway-suggestion", pre, async (request) => {
+    const auth = authOf(request);
+    const q = z.object({ itemId: z.string().min(1) }).parse(request.query);
+    try {
+      return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+        suggestPutawayWarehouse(c, auth.tenantId, q.itemId)));
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.post("/api/stock/putaway-rules", pre, async (request) => {
+    const auth = authOf(request);
+    if (!auth.roles.some((r) =>
+      ["System Manager", "Stock User"].includes(r))) {
+      throw new ApiError("FORBIDDEN",
+        "Chỉ Thủ kho/Quản trị mới đặt putaway rule");
+    }
+    const body = z.object({ itemId: z.string().optional(),
+      itemGroup: z.string().optional(), warehouseId: z.string().min(1),
+      priority: z.number().int().positive().optional() }).parse(request.body);
+    try {
+      await withTenant(poolOf(deps), auth.tenantId, (c) =>
+        setPutawayRule(c, auth.tenantId, {
+          warehouseId: body.warehouseId,
+          ...(body.itemId ? { itemId: body.itemId } : {}),
+          ...(body.itemGroup ? { itemGroup: body.itemGroup } : {}),
+          ...(body.priority ? { priority: body.priority } : {}),
+        }));
+      return ok({ saved: true });
     } catch (error) { rethrowKernel(error); }
   });
   app.get("/api/stock/repost-jobs", pre, async (request) => {

@@ -587,3 +587,10 @@
 - db/stock-landed-cost.ts + revalueReceiptEntries trong stock-repost: tăng incoming_rate hiệu lực của SLE nhập, tính lại chuỗi, correction + GL (phần còn tồn Dr Stock/Cr TK chi phí, phần đã xuất Dr COGS).
 - Property valuation 1000 mẫu. Test PR 10@100 xuất 5, LCV 200 → rate 120, tồn 600, COGS +100.
 - M6-X1 DONE: Landed Cost Voucher phân bổ Amount/Qty vào PR, revalue chuỗi SLE (correction append-only), phần còn tồn Dr Stock/Cr TK chi phí, phần đã xuất Dr COGS; test PR 10@100 xuất 5, LCV 200 → tồn 5/600 rate 120, COGS tổng 600, Cr 6410 200. Hủy LCV bị chặn (tạo LCV điều chỉnh). Property valuation 1000 mẫu bắt lỗi precision: Decimal precision 40, bất biến Σdiff sai số <1e-6. Verify exit 0, 28/28.
+
+## Kế hoạch M6-X2
+- migration 0033 putaway_rule (item/item_group → warehouse, priority).
+- db/stock-pick-putaway.ts: suggestPutawayWarehouse (rule item trước, group sau, priority), generatePickList FEFO batch + serial Active gợi ý + kiểm tra đủ tồn khả dụng.
+- API GET /api/stock/pick-list, /api/stock/putaway-suggestion; POST /api/stock/putaway-rules (role kho).
+- Test: rule item thắng group; pick 15 từ LO-SOM/LO-MUON FEFO; serial gợi ý; thiếu tồn báo shortfall.
+- M6-X2 DONE: pick list FEFO/serial + shortfall (đọc-only, ghi sổ vẫn ép FEFO T07), putaway rule item>group + API. Test LO-SOM 10 + LO-MUON 5, shortfall 5 khi xin 25, serial SN-A/SN-B. Verify exit 0, 28/28.
