@@ -449,3 +449,11 @@
 - Link đối tác cho Payment Entry qua API link Customer/Supplier; seed tài khoản ngân hàng mẫu.
 - E2E dữ liệu thật: tạo 2 hóa đơn 100/200 (due ngày 5/10), thu 250 ở màn phân bổ, kiểm tra phân bổ 100/150 còn 50 + aging.
 - M5-T08 DONE: nav Thanh toán, màn phân bổ (server allocate-preview, tạo+ghi sổ Payment Entry) + aging bucket, 4 trạng thái, 0 thẻ thô, frontend không tính tiền. E2E dữ liệu thật thu 250 cho hóa đơn 100/200 → phân bổ 100/150 còn 50, aging bucket 0-30 = 50, ảnh docs/screens/05-thanh-toan.png. Verify exit 0 28/28. Checklist §8: ĐẠT.
+
+## Kiểm toán §9 M5 (2026-12-13)
+- K1 parity: payment ledger/phân bổ tay+tự động/PE receive-pay-transfer/tạm ứng reconcile-unreconcile/chênh tỷ giá/AR-AP aging/bank account+transaction+import sao kê+gợi ý khớp/payment terms (M4-X1)/mode of payment/reference: CÓ.
+- THIẾU P1: write-off + khấu trừ withholding khi thanh toán → M5-X1; Payment Request → M5-X2.
+- THIẾU P2 (ghi nhận, chờ người/lộ trình): subscription/recurring, POS payment/payment gateway, dunning (M4-X5), deferred revenue (M4-X4), đánh giá lại tỷ giá cuối kỳ, tạm ứng nhân viên (party Employee), chiết khấu thanh toán sớm, in séc/mẫu in phiếu (M9), bank clearance date.
+- K2 màn hình: phân bổ + aging + danh sách phiếu đúng §5 (ảnh 05); sơ sài: đối tác/mã tài khoản nhập tay chưa autocomplete → M5-X3; aging chưa drill-down từng hóa đơn (dữ liệu API có rows).
+- K3 thuật toán: nâng property phân bổ 500 → 1000 mẫu ở M5-X3; invariant ledger/GL/aging đã có test số cụ thể.
+- M5-X1 DONE: write-off + khấu trừ trên Payment Entry (thu 90+xóa nợ 10, chi 90+khấu trừ 10 đều hết hóa đơn 100, GL cân), TK 6421 vào COA. Verify exit 0 28/28. Checklist §8: ĐẠT.

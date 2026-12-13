@@ -1,6 +1,7 @@
 import { Decimal, KernelError } from "@hass/core";
 import type { PoolClient } from "pg";
 import type { DocumentRecord } from "./lifecycle.js";
+import { findAccount, type AccountRecord } from "./accounts.js";
 
 /** Truy vấn phục vụ thanh toán: công ty, hóa đơn còn nợ từ payment ledger. */
 export type PaymentType = "Receive" | "Pay" | "Internal Transfer";
@@ -96,4 +97,41 @@ export async function resolveInvoiceRate(
   const { getExchangeRate } = await import("./accounting-master.js");
   return new Decimal(await getExchangeRate(
     client, tenantId, input.currency, companyCurrency, input.postingDate));
+}
+
+export async function moneyAccount(
+  client: PoolClient, tenantId: string, companyId: string,
+  ref: string | undefined, label: string,
+): Promise<AccountRecord> {
+  let account: AccountRecord | undefined;
+  if (ref) {
+    account = await findAccount(client, tenantId, companyId, ref);
+  } else {
+    const r = await client.query<{ id: string }>(
+      `SELECT id FROM account WHERE tenant_id=$1 AND company_id=$2 AND NOT is_group
+         AND account_type IN ('Cash','Bank') ORDER BY account_type DESC, path LIMIT 1`,
+      [tenantId, companyId]);
+    if (r.rows[0]) account = await findAccount(client, tenantId, companyId, r.rows[0].id);
+  }
+  if (!account) throw new KernelError("VALIDATION", `Chưa cấu hình ${label}`, { account: label });
+  if (account.accountType !== "Cash" && account.accountType !== "Bank") {
+    throw new KernelError("VALIDATION",
+      `${label} phải là tài khoản Tiền mặt/Ngân hàng (Cash/Bank), hiện là ${account.accountNumber}`,
+      { account: "Không phải Cash/Bank" });
+  }
+  return account;
+}
+export async function exchangeAccount(
+  client: PoolClient, tenantId: string, companyId: string,
+): Promise<AccountRecord> {
+  const r = await client.query<{ id: string }>(
+    `SELECT id FROM account WHERE tenant_id=$1 AND company_id=$2 AND NOT is_group
+       AND (account_type='Exchange Gain/Loss' OR account_number='5150')
+     ORDER BY path LIMIT 1`, [tenantId, companyId]);
+  if (!r.rows[0]) {
+    throw new KernelError("VALIDATION",
+      "Chưa cấu hình tài khoản Chênh lệch tỷ giá (5150) cho công ty",
+      { account: "Exchange Gain/Loss" });
+  }
+  return findAccount(client, tenantId, companyId, r.rows[0].id);
 }

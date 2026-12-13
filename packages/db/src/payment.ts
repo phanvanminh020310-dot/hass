@@ -2,12 +2,12 @@ import {
   allocatePayment, Decimal, KernelError, validateAllocations,
 } from "@hass/core";
 import {
-  decField, listOutstandingInvoices, paymentTypeOf, resolvePaymentCompany, str,
-  type PaymentCompany, type PaymentType,
+  decField, exchangeAccount, listOutstandingInvoices, moneyAccount, paymentTypeOf,
+  resolvePaymentCompany, str, type PaymentCompany, type PaymentType,
 } from "./payment-queries.js";
 export * from "./payment-queries.js";
 import type { PoolClient } from "pg";
-import { findAccount, type AccountRecord } from "./accounts.js";
+import { findAccount } from "./accounts.js";
 import { listChildren, syncChildren } from "./child.js";
 import { postGL, reverseGL, type GLEntryInput } from "./gl.js";
 import { registerHooks, type DocumentRecord } from "./lifecycle.js";
@@ -31,42 +31,6 @@ export interface BuiltPayment {
   entries: GLEntryInput[]; partyAccountId: string | null;
 }
 
-async function moneyAccount(
-  client: PoolClient, tenantId: string, companyId: string,
-  ref: string | undefined, label: string,
-): Promise<AccountRecord> {
-  let account: AccountRecord | undefined;
-  if (ref) {
-    account = await findAccount(client, tenantId, companyId, ref);
-  } else {
-    const r = await client.query<{ id: string }>(
-      `SELECT id FROM account WHERE tenant_id=$1 AND company_id=$2 AND NOT is_group
-         AND account_type IN ('Cash','Bank') ORDER BY account_type DESC, path LIMIT 1`,
-      [tenantId, companyId]);
-    if (r.rows[0]) account = await findAccount(client, tenantId, companyId, r.rows[0].id);
-  }
-  if (!account) throw new KernelError("VALIDATION", `Chưa cấu hình ${label}`, { account: label });
-  if (account.accountType !== "Cash" && account.accountType !== "Bank") {
-    throw new KernelError("VALIDATION",
-      `${label} phải là tài khoản Tiền mặt/Ngân hàng (Cash/Bank), hiện là ${account.accountNumber}`,
-      { account: "Không phải Cash/Bank" });
-  }
-  return account;
-}
-async function exchangeAccount(
-  client: PoolClient, tenantId: string, companyId: string,
-): Promise<AccountRecord> {
-  const r = await client.query<{ id: string }>(
-    `SELECT id FROM account WHERE tenant_id=$1 AND company_id=$2 AND NOT is_group
-       AND (account_type='Exchange Gain/Loss' OR account_number='5150')
-     ORDER BY path LIMIT 1`, [tenantId, companyId]);
-  if (!r.rows[0]) {
-    throw new KernelError("VALIDATION",
-      "Chưa cấu hình tài khoản Chênh lệch tỷ giá (5150) cho công ty",
-      { account: "Exchange Gain/Loss" });
-  }
-  return findAccount(client, tenantId, companyId, r.rows[0].id);
-}
 const base = (amount: Decimal, rate: Decimal) => amount.times(rate).toDecimalPlaces(4);
 
 /** Dựng + kiểm tra Payment Entry: phân bổ, GL, tỷ giá; khóa hóa đơn chống đua phân bổ. */
@@ -180,8 +144,22 @@ export async function buildPayment(
       grandTotal: row.grandTotal, dueDate: row.dueDate, currency: row.currency,
       invoiceRate: new Decimal(row.exchangeRate || "1") });
   }
-  const check = validateAllocations(paidAmount.toString(), allocations);
+  // Xóa nợ + khấu trừ (M5-X1): phần phân bổ không bằng tiền mặt.
+  const adjustments = [
+    { label: "Xóa nợ", amount: decField(doc.data, "write_off_amount"),
+      accountRef: str(doc.data["write_off_account"]) },
+    { label: "Khấu trừ", amount: decField(doc.data, "deduction_amount"),
+      accountRef: str(doc.data["deduction_account"]) },
+  ].filter((a) => a.amount.gt(0));
+  const adjustmentTotal = adjustments.reduce((sum, a) => sum.plus(a.amount), new Decimal(0));
+  const check = validateAllocations(
+    paidAmount.plus(adjustmentTotal).toString(), allocations);
   const totalAllocated = new Decimal(check.totalAllocated);
+  if (adjustmentTotal.gt(totalAllocated)) {
+    throw new KernelError("VALIDATION",
+      "Tổng xóa nợ/khấu trừ không được vượt tổng phân bổ",
+      { write_off_amount: adjustmentTotal.toString() });
+  }
   const unallocated = new Decimal(check.unallocated);
   const money = type === "Receive"
     ? await moneyAccount(client, tenantId, company.id, str(doc.data["paid_to"]), "Tài khoản thu")
@@ -204,7 +182,24 @@ export async function buildPayment(
       : { credit: cashBase.toString(), creditInAccountCurrency: paidAmount.toString() }),
   };
   entries.push(moneyEntry, partyEntry);
-  await addExchange(type === "Receive" ? cashBase.minus(partyBase) : partyBase.minus(cashBase));
+  let adjustmentBase = new Decimal(0);
+  for (const adj of adjustments) {
+    const account = adj.accountRef
+      ? await findAccount(client, tenantId, company.id, adj.accountRef)
+      : await findAccount(client, tenantId, company.id, "6421").catch(() => null);
+    if (!account) {
+      throw new KernelError("VALIDATION", `Thiếu tài khoản ${adj.label.toLowerCase()}`,
+        { account: adj.label });
+    }
+    const adjBase = base(adj.amount, exchangeRate);
+    adjustmentBase = adjustmentBase.plus(adjBase);
+    entries.push(type === "Receive"
+      ? { accountId: account.id, debit: adjBase.toString(), remarks: adj.label }
+      : { accountId: account.id, credit: adjBase.toString(), remarks: adj.label });
+  }
+  await addExchange(type === "Receive"
+    ? cashBase.plus(adjustmentBase).minus(partyBase)
+    : partyBase.minus(cashBase).minus(adjustmentBase));
   return { company, type, partyType, partyId, paidAmount, receivedAmount,
     rate: exchangeRate, currency, allocations, totalAllocated, unallocated,
     entries, partyAccountId: partyAccount.id };

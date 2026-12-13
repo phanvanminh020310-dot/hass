@@ -30,7 +30,9 @@ export async function paymentAllocationState(
   const doc = await client.query<{ data: Record<string, unknown> }>(
     `SELECT data FROM document WHERE tenant_id=$1 AND doctype='Payment Entry' AND name=$2`,
     [tenantId, paymentName]);
-  const paid = decField(doc.rows[0]?.data ?? {}, "paid_amount");
+  const paid = decField(doc.rows[0]?.data ?? {}, "paid_amount")
+    .plus(decField(doc.rows[0]?.data ?? {}, "write_off_amount"))
+    .plus(decField(doc.rows[0]?.data ?? {}, "deduction_amount"));
   const r = await client.query<{
     against_voucher_type: string; against_voucher_id: string; total: string;
   }>(

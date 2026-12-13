@@ -121,6 +121,7 @@ export const DEFAULT_CHART_TEMPLATE: ChartTemplateNode[] = [
     { number: "6320", name: "Giá vốn hàng bán", rootType: "Expense", accountType: "Cost of Goods Sold" },
     { number: "6410", name: "Chi phí bán hàng", rootType: "Expense" },
     { number: "6420", name: "Chi phí quản lý", rootType: "Expense" },
+    { number: "6421", name: "Chi phí xóa nợ khó đòi", rootType: "Expense", accountType: "Write Off" },
     { number: "6350", name: "Chi phí khấu hao", rootType: "Expense", accountType: "Depreciation Expense" } ] },
 ];
 
