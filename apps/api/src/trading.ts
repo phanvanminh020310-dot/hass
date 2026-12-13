@@ -1,7 +1,8 @@
 import { KernelError } from "@hass/core";
 import {
-  getDocument, getTradingSetting, mapDocument, mapTargetsFor,
-  setTradingSetting, stockAvailability, withTenant,
+  approvePo, getDocument, getTradingSetting, mapDocument, mapTargetsFor,
+  rejectPo, requestPoApproval, setTradingSetting, stockAvailability,
+  withTenant,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
@@ -106,6 +107,24 @@ export function registerTradingRoutes(app: FastifyInstance, deps: Deps): void {
       rethrow(error);
     }
   });
+
+  for (const [path, fn] of [
+    ["request-approval", requestPoApproval],
+    ["approve", approvePo],
+    ["reject", rejectPo],
+  ] as const) {
+    app.post(`/api/purchase-orders/:id/${path}`, pre, async (request) => {
+      const auth = authOf(request);
+      const { id } = request.params as { id: string };
+      try {
+        const data = await withTenant(poolOf(deps), auth.tenantId, (client) =>
+          fn(client, auth.tenantId, id, { id: auth.userId, roles: auth.roles }));
+        return { ok: true, data, meta: {} };
+      } catch (error) {
+        rethrow(error);
+      }
+    });
+  }
 
   // Sơ đồ liên kết: chứng từ nguồn/đích quanh một chứng từ (document_link).
   app.get("/api/documents/:id/links", pre, async (request) => {

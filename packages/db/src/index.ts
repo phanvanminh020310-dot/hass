@@ -59,3 +59,4 @@ export * from "./stock-quality.js";
 export * from "./mapping.js";
 export * from "./trading.js";
 export * from "./trading-reservation.js";
+export * from "./trading-approval.js";

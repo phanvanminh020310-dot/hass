@@ -6,6 +6,7 @@ import {
 } from "./lifecycle.js";
 import { emitOutbox } from "./outbox.js";
 import { getTradingSetting } from "./trading-setting.js";
+import { assertPoApproved } from "./trading-approval.js";
 import { getBin } from "./stock.js";
 import { reservedQty } from "./stock-reservation.js";
 import { getCustomer, getSupplier } from "./parties.js";
@@ -183,6 +184,12 @@ function hooksFor(doctype: string): DocumentHooks {
     beforeSubmit: async (doc, client) => {
       if (doctype !== "Request for Quotation") await computeTotals(doc, client);
       if (doctype === "Sales Order") await checkSalesOrderLimits(doc, client);
+      if (doctype === "Purchase Order") {
+        await assertPoApproved(client, doc);
+        await client.query(
+          "UPDATE document SET data = $3 WHERE tenant_id = $1 AND id = $2",
+          [doc.tenantId, doc.id, JSON.stringify(doc.data)]);
+      }
       else {
         const lines = await listChildren(client, doc.tenantId, doc.id, "items");
         if (lines.length === 0) {

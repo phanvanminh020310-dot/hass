@@ -743,3 +743,16 @@
   API request-approval/approve/reject theo role.
 - Test: ngưỡng 50000, PO 66000 submit chặn, tự duyệt chặn, người khác duyệt →
   submit qua; PO nhỏ không cần duyệt.
+- M7-T06 DONE: PO approval workflow (Nháp→Chờ duyệt→Đã duyệt/Từ chối, inbox,
+  forbidSelfApproval), ngưỡng po_approval_threshold chặn submit, API
+  request-approval/approve/reject. Test PO66000>50000 chặn, tự duyệt chặn,
+  role sai FORBIDDEN, quản lý duyệt qua, PO nhỏ Không cần duyệt, Từ chối chặn.
+  Verify exit 0, 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M7-T07
+- UI: slug/nav Bán hàng (Quotation/SO) + Mua hàng (RFQ/SQ/PO); panel chứng từ
+  mua/bán trên doc-page: nút Tạo từ… (map targets từ API, tạo nháp đích + điều
+  hướng), thanh tiến độ per_delivered/per_billed/per_received/per_ordered,
+  sơ đồ liên kết nguồn/đích (API links), nút duyệt PO khi nháp.
+- Seed dev thêm khách/NCC/hàng/kho mẫu nếu thiếu cho E2E; E2E chuỗi SO→DN→SI
+  qua UI Tạo từ… + ảnh docs/screens/07-ban-hang.png.
