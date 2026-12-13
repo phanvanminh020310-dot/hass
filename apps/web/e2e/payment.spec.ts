@@ -30,7 +30,8 @@ test("M5: thu 250 phân bổ cho 2 hóa đơn 100/200 như T-PAY-1, xem tuổi n
   await expect(page.getByRole("heading", { name: "Phân bổ thanh toán" })).toBeVisible();
   await page.getByLabel("Công ty", { exact: true }).click();
   await page.getByRole("option", { name: /Công ty Thương mại Mẫu/ }).click();
-  await page.getByLabel("Đối tác", { exact: true }).fill("Công ty E2E Thanh Toán");
+  await page.getByLabel("Đối tác", { exact: true }).click();
+  await page.getByRole("button", { name: /Công ty E2E Thanh Toán/ }).click();
   await page.getByLabel("Số tiền thu/chi", { exact: true }).fill("250");
   await page.getByLabel("Ngày thanh toán", { exact: true }).fill("2026-03-15");
   await page.getByRole("button", { name: "Xem phân bổ" }).click();

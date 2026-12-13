@@ -87,7 +87,7 @@ M5-T08 DONE | UI Payment Entry + màn phân bổ + aging | M2,T03,T06 | §5 | E2
 Parity checklist M5: payment terms (M4-X1), write-off, payment request, subscription, POS payment, dunning (M4-X5 P2), deferred (M4-X4 P2).
 M5-X1 DONE | Write-off + khấu trừ (withholding/deduction) trên Payment Entry | M5-T03 | §9 parity P1 | thu 90 + xóa nợ 10 hết hóa đơn 100, GL cân
 M5-X2 DONE | Payment Request + tạo Payment Entry từ yêu cầu | M5-T03 | §9 parity P1 | yêu cầu → phiếu thu ghi sổ → trạng thái Đã thanh toán
-M5-X3 DOING | UI phân bổ autocomplete đối tác/tài khoản + property phân bổ 1000 mẫu | M5-T08 | §9 K2/K3 | E2E chọn đối tác từ gợi ý; property 1000 mẫu
+M5-X3 DONE | UI phân bổ autocomplete đối tác/tài khoản + property phân bổ 1000 mẫu | M5-T08 | §9 K2/K3 | E2E chọn đối tác từ gợi ý; property 1000 mẫu
 
 ## M6: Kho
 M6-T01 | Warehouse (ltree), Bin, SLE schema | M4-T03 | §4.7 | RLS + constraint

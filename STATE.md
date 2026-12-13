@@ -463,3 +463,9 @@
 - createPaymentFromRequest tạo Payment Entry nháp phân bổ sẵn; PE ghi sổ → yêu cầu Đã thanh toán, hủy PE → mở lại.
 - API POST /api/payments/requests/:id/create-payment; nav + slug payment-request.
 - M5-X2 DONE: Payment Request PREQ, tạo Payment Entry từ yêu cầu, ghi sổ → Đã thanh toán, hủy phiếu → mở lại yêu cầu. API + nav/slug. Verify exit 0 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M5-X3
+- Màn phân bổ: đối tác + tài khoản tiền/ngân hàng dùng LinkField autocomplete có quyền thay nhập tay.
+- Property phân bổ nâng 500 → 1000 mẫu (kiểm toán K3).
+- E2E chọn đối tác từ gợi ý, vẫn thu 250 phân bổ 100/150.
+- M5-X3 DONE: màn phân bổ autocomplete đối tác/tài khoản có quyền, property phân bổ 1000 mẫu, E2E chọn đối tác từ gợi ý xanh. Verify exit 0 28/28. Checklist §8: ĐẠT.

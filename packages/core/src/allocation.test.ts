@@ -53,7 +53,7 @@ describe("M5-T02 phân bổ tự động §4.8", () => {
     ])).toEqual({ totalAllocated: "250", unallocated: "0" });
   });
 
-  it("property ≥500 mẫu: Σphân bổ ≤ tiền thu, không vượt outstanding, bảo toàn tổng", () => {
+  it("property 1000 mẫu: Σphân bổ ≤ tiền thu, không vượt outstanding, bảo toàn tổng", () => {
     const cents = fc.integer({ min: 0, max: 1_000_000 });
     fc.assert(fc.property(
       cents,
@@ -87,6 +87,6 @@ describe("M5-T02 phân bổ tự động §4.8", () => {
         const keys = r.allocations.map((l) => order.get(l.voucherId) ?? "");
         expect(keys).toEqual([...keys].sort());
       },
-    ), { numRuns: 500, seed: 42 });
+    ), { numRuns: 1000, seed: 42 });
   });
 });

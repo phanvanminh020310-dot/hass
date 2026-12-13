@@ -9,6 +9,7 @@ import { useState } from "react";
 import { apiFetch, ApiClientError } from "../../lib/api";
 import type { DocRecord } from "../../lib/types";
 import { CompanySelect, formatMoney, useCompanySelection } from "../accounting/shared";
+import { LinkField } from "../documents/link-field";
 
 interface PreviewInvoice {
   voucherType: string; voucherId: string; outstanding: string;
@@ -87,7 +88,7 @@ export function AllocatePage() {
           <div className="space-y-1">
             <Label htmlFor="party-type">Loại đối tác</Label>
             <Select ariaLabel="Loại đối tác" value={partyType}
-              onValueChange={(v) => { setPartyType(v); setPreview(null); }}
+              onValueChange={(v) => { setPartyType(v); setParty(""); setPreview(null); }}
               options={[
                 { value: "Customer", label: "Khách hàng (thu tiền)" },
                 { value: "Supplier", label: "Nhà cung cấp (chi tiền)" },
@@ -95,9 +96,8 @@ export function AllocatePage() {
           </div>
           <div className="space-y-1">
             <Label htmlFor="party">Đối tác</Label>
-            <Input id="party" aria-label="Đối tác" value={party}
-              placeholder="Tên khách hàng / nhà cung cấp"
-              onChange={(e) => setParty(e.target.value)} />
+            <LinkField doctype={partyType} value={party} disabled={false}
+              label="Đối tác" onChange={setParty} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="amount">Số tiền thu/chi</Label>
@@ -111,9 +111,9 @@ export function AllocatePage() {
               value={postingDate} onChange={(e) => setPostingDate(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="account-code">Tài khoản tiền/ngân hàng (mã)</Label>
-            <Input id="account-code" aria-label="Tài khoản tiền/ngân hàng (mã)"
-              value={accountCode} onChange={(e) => setAccountCode(e.target.value)} />
+            <Label htmlFor="account-code">Tài khoản tiền/ngân hàng</Label>
+            <LinkField doctype="Account" value={accountCode} disabled={false}
+              label="Tài khoản tiền/ngân hàng" onChange={setAccountCode} />
           </div>
           <div className="flex items-end gap-2">
             <Button disabled={!companyId || !party || !amount || previewMutation.isPending}
