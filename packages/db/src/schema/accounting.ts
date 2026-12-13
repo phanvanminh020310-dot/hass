@@ -24,3 +24,16 @@ export const exchangeRate = pgTable("exchange_rate", {
   rateDate: date("rate_date").notNull(), rate: numeric("rate", { precision: 18, scale: 8 }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+import { boolean, customType } from "drizzle-orm/pg-core";
+const ltree = customType<{ data: string }>({ dataType: () => "ltree" });
+export const account = pgTable("account", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull().references(() => tenant.id),
+  companyId: uuid("company_id").notNull().references(() => company.id),
+  accountNumber: text("account_number").notNull(), name: text("name").notNull(),
+  parentId: uuid("parent_id"), path: ltree("path").notNull(),
+  rootType: text("root_type").notNull(), accountType: text("account_type"),
+  isGroup: boolean("is_group").notNull().default(false),
+  currency: text("currency"), disabled: boolean("disabled").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -1,7 +1,8 @@
 import { KernelError } from "@hass/core";
 import {
-  createCurrency, createExchangeRate, createFiscalYear, deleteCurrency,
-  listCurrencies, listFiscalYears, updateCompanyDefaults, withTenant,
+  applyChartTemplate, createAccount, createCurrency, createExchangeRate, createFiscalYear,
+  deleteAccount, deleteCurrency, listAccounts, listCurrencies, listFiscalYears,
+  moveAccount, updateCompanyDefaults, withTenant,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
@@ -80,6 +81,55 @@ export function registerAccountingRoutes(app: FastifyInstance, deps: AccountingD
     try {
       await withTenant(poolOf(deps), auth.tenantId, (c) => updateCompanyDefaults(c, auth.tenantId, id, { ...(body.defaultCurrency!==undefined?{defaultCurrency:body.defaultCurrency}:{}) }));
       return ok({ id, ...body });
+    } catch (error) { rethrowKernel(error); }
+  });
+
+  // M3-T02: Chart of Accounts
+  app.get("/api/accounting/accounts", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    if (!q["companyId"]) throw new ApiError("VALIDATION", "Thiếu companyId", { companyId: "Bắt buộc" });
+    return ok(await withTenant(poolOf(deps), auth.tenantId,
+      (c) => listAccounts(c, auth.tenantId, q["companyId"] as string)));
+  });
+  app.post("/api/accounting/accounts", pre, async (request, reply) => {
+    const auth = authOf(request); guardAccountingWrite(auth);
+    const body = z.object({ companyId: z.string().uuid(), accountNumber: z.string().min(1),
+      name: z.string().min(1), rootType: z.enum(["Asset","Liability","Equity","Income","Expense"]),
+      accountType: z.string().optional(), isGroup: z.boolean().optional(),
+      parentId: z.string().uuid().optional(), currency: z.string().optional() }).parse(request.body);
+    try {
+      const data = await withTenant(poolOf(deps), auth.tenantId, (c) => createAccount(c, auth.tenantId, {
+        companyId: body.companyId, accountNumber: body.accountNumber, name: body.name, rootType: body.rootType,
+        ...(body.accountType !== undefined ? { accountType: body.accountType } : {}),
+        ...(body.isGroup !== undefined ? { isGroup: body.isGroup } : {}),
+        ...(body.parentId !== undefined ? { parentId: body.parentId } : {}),
+        ...(body.currency !== undefined ? { currency: body.currency } : {}),
+      }));
+      return reply.status(201).send(ok(data));
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.post("/api/accounting/accounts/template", pre, async (request) => {
+    const auth = authOf(request); guardAccountingWrite(auth);
+    const body = z.object({ companyId: z.string().uuid() }).parse(request.body);
+    return ok(await withTenant(poolOf(deps), auth.tenantId,
+      (c) => applyChartTemplate(c, auth.tenantId, body.companyId)));
+  });
+  app.post("/api/accounting/accounts/:id/move", pre, async (request) => {
+    const auth = authOf(request); guardAccountingWrite(auth);
+    const { id } = request.params as { id: string };
+    const body = z.object({ newParentId: z.string().uuid().nullable() }).parse(request.body);
+    try {
+      return ok(await withTenant(poolOf(deps), auth.tenantId,
+        (c) => moveAccount(c, auth.tenantId, id, body.newParentId)));
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.delete("/api/accounting/accounts/:id", pre, async (request) => {
+    const auth = authOf(request); guardAccountingWrite(auth);
+    const { id } = request.params as { id: string };
+    try {
+      await withTenant(poolOf(deps), auth.tenantId, (c) => deleteAccount(c, auth.tenantId, id));
+      return ok({ deleted: id });
     } catch (error) { rethrowKernel(error); }
   });
 }

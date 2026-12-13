@@ -2,6 +2,8 @@ import { randomBytes, scryptSync } from "node:crypto";
 import { taskDef } from "@hass/meta";
 import type { Pool } from "pg";
 import { createDocument } from "../src/lifecycle.js";
+import { applyChartTemplate } from "../src/accounts.js";
+import { createCurrency, createFiscalYear, updateCompanyDefaults } from "../src/accounting-master.js";
 import { withTenant } from "../src/tenant.js";
 
 /**
@@ -72,6 +74,18 @@ export async function seedDev(pool: Pool): Promise<{ tenantId: string }> {
          ON CONFLICT (tenant_id, email) DO UPDATE SET password_hash = EXCLUDED.password_hash`,
         [tenantId, email, displayName, role, passwordHash],
       );
+    }
+
+    // Kế toán mẫu dev (M3): tiền tệ, năm tài chính, sơ đồ tài khoản cho từng company.
+    await createCurrency(client, tenantId, { code: "VND", name: "Đồng Việt Nam", symbol: "₫", precision: 0 });
+    await createCurrency(client, tenantId, { code: "USD", name: "Đô la Mỹ", symbol: "$", precision: 2 });
+    for (const companyId of companyIds.values()) {
+      await updateCompanyDefaults(client, tenantId, companyId, { defaultCurrency: "VND" });
+      await applyChartTemplate(client, tenantId, companyId);
+      const fy = await client.query("SELECT 1 FROM fiscal_year WHERE tenant_id=$1 AND company_id=$2 AND name='2026'", [tenantId, companyId]);
+      if (fy.rows.length === 0) {
+        await createFiscalYear(client, tenantId, { companyId, name: "2026", startDate: "2026-01-01", endDate: "2026-12-31" });
+      }
     }
 
     // Chứng từ mẫu dev để UI động có dữ liệu thật (chỉ seed dev/test).

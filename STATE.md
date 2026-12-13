@@ -254,3 +254,10 @@
 - db/accounting-master.ts CRUD + getExchangeRate (gần nhất ≤ ngày, nghịch đảo); schema Drizzle accounting.ts; API /api/accounting/{currencies,fiscal-years,exchange-rates,companies}.
 - Test: CRUD, kỳ chồng lấp bị DB chặn, tỷ giá gần nhất/nghịch đảo, RLS chéo tenant.
 - M3-T01 DONE: currency/fiscal_year(exclusion)/exchange_rate + company.default_currency, CRUD API kế toán, tỷ giá gần nhất/nghịch đảo Decimal. Test 4/4, verify 28/28. Checklist §8: ĐẠT (RLS chéo tenant, envelope, quyền ghi Accountant/System Manager).
+
+## Kế hoạch M3-T02
+- migration 0014: account (ltree path, root_type, account_type, is_group, currency), company default accounts (receivable/payable/round_off/retained_earnings/temporary_opening), RLS.
+- db/accounts.ts: createAccount/moveAccount/deleteAccount (chặn khi có GL — kiểm bảng gl_entry nếu tồn tại, con), listAccounts cây, applyChartTemplate mẫu cấu hình + đặt default.
+- API /api/accounting/accounts (GET cây, POST, POST :id/move, DELETE, POST template). Seed dev: COA cho 2 company + VND/USD + fiscal year.
+- Test: thêm/di chuyển nhánh giữ ltree, xóa tài khoản có con bị chặn, template đặt Round Off mặc định, RLS.
+- M3-T02 DONE: account ltree, move nhánh cập nhật path cây con, xóa chặn khi có con/GL, template COA + default accounts, API accounts, seed COA dev. Test 3/3, verify 28/28. Checklist §8: ĐẠT.
