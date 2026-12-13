@@ -271,3 +271,9 @@
 - db/gl.ts: postGL(client, tenant, voucher, entries) Decimal, round-off ≤0.01 vào tài khoản Round Off company, >0.01 UNBALANCED, chặn tài khoản nhóm/disabled; reverseGL tạo entry đảo + gl_entry_status; listGLEntries.
 - Test: post cân, hủy tổng về 0 + is_cancelled view, chênh 0.01 round-off, 0.02 UNBALANCED rollback, tài khoản nhóm bị chặn.
 - M3-T04 DONE: postGL Decimal, chặn tài khoản tổng hợp/khác công ty, round-off ≤0.01, >0.01 UNBALANCED rollback, reverseGL đảo + cancelled view. Test 3/3, verify 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M3-T05
+- migration 0016: period_lock (tenant,company,lock_date), account_balance (tenant,company,account,period YYYY-MM, debit, credit) + RLS; trigger chặn ghi GL vào kỳ khóa (I3) ở DB.
+- db/period.ts: lockPeriod/unlockPeriod/isPeriodLocked, registerGLPostHooks (beforePost PERIOD_CLOSED, afterPost UPSERT projection cùng transaction), rebuildAccountBalance + reconcileBalances.
+- Test: ghi kỳ khóa PERIOD_CLOSED (cả postGL và SQL trực tiếp), projection = tổng GL đối soát, đảo cập nhật projection.
+- M3-T05 DONE: period_lock + trigger I3 chặn SQL trực tiếp, account_balance projection UPSERT cùng transaction qua GL hooks, reconcile/rebuild. Test 3/3, verify 28/28. Checklist §8: ĐẠT.

@@ -46,7 +46,7 @@ M3-T01 DONE | Company, Fiscal Year, Currency, Exchange Rate | M1 | | CRUD + test
 M3-T02 DONE | Chart of Accounts (ltree), loại tài khoản, tài khoản mặc định company, mẫu COA cấu hình | T01 | | thêm/di chuyển nhánh giữ đúng cây; không xóa tài khoản đã có GL
 M3-T03 DONE | gl_entry + trigger bất biến + partition + invariant ΣDr=ΣCr tại cuối transaction | T02 | §4.5 | property test 1000 voucher ngẫu nhiên cân; vi phạm → UNBALANCED; UPDATE/DELETE bị chặn
 M3-T04 DONE | Hàm `postGL(voucher, entries)` + hủy bằng bút toán đảo + round-off | T03 | §4.5 | test hủy cho tổng bằng 0; chênh 0.01 vào Round Off; 0.02 → UNBALANCED
-M3-T05 | Period lock + account_balance projection (cùng transaction) | T04 | §4.5 | ghi vào kỳ khóa → PERIOD_CLOSED; projection = tổng GL (test đối soát)
+M3-T05 DONE | Period lock + account_balance projection (cùng transaction) | T04 | §4.5 | ghi vào kỳ khóa → PERIOD_CLOSED; projection = tổng GL (test đối soát)
 M3-T06 | Journal Entry DocType (submittable) + controller | T04,M1-T04 | | submit sinh GL đúng; cancel đảo; lệch Nợ/Có không submit được
 M3-T07 | Cost Center, Accounting Dimension (cấu hình dimension động) | T02 | | GL lưu dimension; báo cáo lọc theo dimension
 M3-T08 | Báo cáo: General Ledger, Trial Balance (đọc projection, so sánh GL) | T05 | | TB tổng Nợ = tổng Có; GL khớp projection
