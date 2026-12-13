@@ -175,6 +175,9 @@ export function DocPage({ doctype, id }: { doctype: string; id: string }) {
               <ChildGridSection
                 childDef={meta.data?.childDefs.find((d) => d.name === field.options)}
                 rows={children[field.fieldname] ?? []}
+                {...(doc.data?.childrenTotals?.[field.fieldname]
+                  ? { totals: doc.data.childrenTotals[field.fieldname] }
+                  : {})}
                 disabled={docstatus !== 0}
                 onChange={(rows) => {
                   dirtyRef.current = true;

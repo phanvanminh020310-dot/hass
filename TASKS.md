@@ -34,7 +34,7 @@ M2-T02 DONE | CommandPalette ⌘K + ShortcutHelp + bộ phím tắt toàn cục 
 M2-T03 DONE | DataList: nhóm, chip filter, Display options, chọn nhiều, keyset load | T01,M1-T11 | §5 | E2E: lọc, nhóm, sắp xếp, F5 giữ URL (nuqs); 4 trạng thái
 M2-T04 DONE | PeekPanel (Space/Esc) | T03 | §5 | E2E mở/đóng bằng phím, focus trap đúng
 M2-T05 DONE | DocForm từ metadata: layout section/tab, controls cơ bản, dependsOn, khóa theo docstatus | M1-T01 | §4.1,§5 | E2E tạo bản ghi từ metadata mẫu; field khóa khi docstatus=1
-M2-T06 | ChildGrid: sửa tại chỗ, Tab/Enter, dán từ Excel, ảo hóa | T05 | §5 | E2E dán 200 dòng, điều hướng bàn phím, tổng cột hiển thị từ server
+M2-T06 DONE | ChildGrid: sửa tại chỗ, Tab/Enter, dán từ Excel, ảo hóa | T05 | §5 | E2E dán 200 dòng, điều hướng bàn phím, tổng cột hiển thị từ server
 M2-T07 | Link field (autocomplete có quyền), ConfirmDialog, ActionBar theo permissions | T05 | §4.4 | E2E: nút ẩn đúng theo cờ API
 M2-T08 | Timeline/Comment/Attachment panel | M1-T09 | §4.11 | E2E: bình luận, đính kèm, hiện diff audit
 M2-T09 | Auth UI + chọn workspace/company/site | M0-T04 | §4.4 | E2E đăng nhập, đổi site, dữ liệu đổi theo

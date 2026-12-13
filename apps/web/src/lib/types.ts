@@ -5,6 +5,7 @@ export interface DocRecord {
   data: Record<string, unknown>; custom: Record<string, unknown>;
   permissions: Record<string, boolean>;
   children?: Record<string, { id: string; idx: number; data: Record<string, unknown> }[]>;
+  childrenTotals?: Record<string, Record<string, string>>;
 }
 export interface MetaResponse {
   def: DocTypeDef;

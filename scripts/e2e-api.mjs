@@ -6,6 +6,7 @@ import { startTestDatabase } from "../packages/testkit/dist/index.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
+delete process.env.DATABASE_URL;
 const db = await startTestDatabase();
 const api = spawn("node", [join(root, "apps/api/dist/server.js")], {
   cwd: root,

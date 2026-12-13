@@ -209,3 +209,8 @@
 - packages/ui DocForm từ metadata (controls theo fieldtype, dependsOn, khóa docstatus/allowOnSubmit).
 - Web trang chứng từ 2 cột + stepper vòng đời + autosave nháp; e2e tạo bản ghi từ metadata.
 - M2-T05 DONE: DocForm metadata, trang chứng từ 2 cột/stepper/autosave; e2e tạo+ghi sổ khóa trường 7/7. Checklist §8: ĐẠT.
+
+## Kế hoạch M2-T06
+- ChildGrid sửa tại chỗ/Tab/Enter/dán TSV/ảo hóa >100 dòng; server tính amount dòng + tổng cột (decimal.js, P1/P3).
+- E2E dán 200 dòng, điều hướng bàn phím, tổng cột từ server.
+- M2-T06 DONE: ChildGrid dán TSV 200 dòng/ảo hóa/Enter thêm dòng; tổng cột server 400000 khớp; e2e xanh. Checklist §8: ĐẠT.

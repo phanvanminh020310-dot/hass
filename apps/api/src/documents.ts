@@ -8,6 +8,7 @@ import {
 import { buildFormLayout, buildListColumns, buildStandardFilters, type DocTypeDef } from "@hass/meta";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
+import { Decimal } from "decimal.js";
 import { z } from "zod";
 import { ApiError } from "./errors.js";
 import type { AuthContext } from "./app.js";
@@ -154,10 +155,24 @@ export function registerDocumentRoutes(app: FastifyInstance, deps: Deps): void {
         const doc = await getDocument(client, auth.tenantId, id);
         guard(auth, def, doc, "read");
         const children: Record<string, unknown[]> = {};
+        const childrenTotals: Record<string, Record<string, string>> = {};
         for (const field of def.fields.filter((f) => f.fieldtype === "Table")) {
-          children[field.fieldname] = await listChildren(client, auth.tenantId, id, field.fieldname);
+          const rows = await listChildren(client, auth.tenantId, id, field.fieldname);
+          children[field.fieldname] = rows;
+          const totals: Record<string, Decimal> = {};
+          for (const row of rows) {
+            for (const key of ["qty", "amount"]) {
+              const value = row.data[key];
+              if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value)) {
+                totals[key] = (totals[key] ?? new Decimal(0)).plus(value);
+              }
+            }
+          }
+          childrenTotals[field.fieldname] = Object.fromEntries(
+            Object.entries(totals).map(([k, v]) => [k, v.toString()]),
+          );
         }
-        return { ...present(auth, def, doc), children };
+        return { ...present(auth, def, doc), children, childrenTotals };
       });
       return { ok: true, data: result, meta: {} };
     } catch (error) {
@@ -178,8 +193,17 @@ export function registerDocumentRoutes(app: FastifyInstance, deps: Deps): void {
           ? await updateSubmittedFields(client, auth.tenantId, def, id, body.data)
           : await saveDocument(client, auth.tenantId, def, id, body.data, body.version);
         for (const [fieldname, rows] of Object.entries(body.children ?? {})) {
+          // Server tính thành tiền dòng (P1): amount = qty × rate bằng Decimal (P3).
+          const computed: Record<string, unknown>[] = rows.map((r) => {
+            const qty = typeof r["qty"] === "string" ? r["qty"] : "";
+            const rate = typeof r["rate"] === "string" ? r["rate"] : "";
+            const amount = /^-?\d+(\.\d+)?$/.test(qty) && /^-?\d+(\.\d+)?$/.test(rate)
+              ? new Decimal(qty).times(rate).toString()
+              : String(r["amount"] ?? "");
+            return { ...r, amount };
+          });
           await syncChildren(client, auth.tenantId, id, fieldname,
-            rows.map((r) => ({ ...(typeof r["id"] === "string" ? { id: r["id"] } : {}), data: r })));
+            computed.map((r) => ({ ...(typeof r["id"] === "string" ? { id: r["id"] } : {}), data: r })));
         }
         return saved;
       });
