@@ -10,11 +10,12 @@ import { getBin } from "./stock.js";
 import {
   resolveStockCompany, setDocProjection, stockDecField, stockStr,
 } from "./stock-entry.js";
+import { reservedQty } from "./stock-reservation.js";
 import { getWarehouse } from "./warehouse.js";
 
 /**
  * Reorder + Material Request (M6-T09): projected qty = tồn thực + số lượng
- * trên Material Request đang mở (chưa có SO/PO nên reserved = 0, M7 bổ sung).
+ * trên Material Request đang mở − reserved Active (M6-X3).
  * Job tạo MR nháp khi projected < mức đặt hàng; idempotent vì MR vừa tạo
  * đã tính vào projected nên chạy lại không tạo trùng.
  */
@@ -62,8 +63,10 @@ export async function getProjectedQty(
        AND COALESCE(ch.data->>'target_warehouse', d.data->>'warehouse') IN ($3,$4,$5)`,
     [tenantId, item?.item_code ?? "", warehouse.code, warehouse.name, warehouseId]);
   const ordered = new Decimal(open.rows[0]?.qty ?? "0");
+  const reserved = new Decimal(await reservedQty(client, tenantId, itemId, warehouseId));
   return { actualQty: actual.toString(), orderedQty: ordered.toString(),
-    reservedQty: "0", projectedQty: actual.plus(ordered).toString() };
+    reservedQty: reserved.toString(),
+    projectedQty: actual.plus(ordered).minus(reserved).toString() };
 }
 
 export interface CreatedMaterialRequest {

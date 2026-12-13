@@ -51,6 +51,8 @@ export const stockEntryDef: DocTypeDef = {
     { fieldname: "posting_time", label: "Giờ ghi sổ", fieldtype: "Data", default: "12:00" },
     { fieldname: "from_warehouse", label: "Kho xuất mặc định", fieldtype: "Link", options: "Warehouse" },
     { fieldname: "to_warehouse", label: "Kho nhập mặc định", fieldtype: "Link", options: "Warehouse" },
+    { fieldname: "add_to_transit", label: "Chuyển qua kho vận chuyển (in-transit)", fieldtype: "Check" },
+    { fieldname: "transit_warehouse", label: "Kho đang vận chuyển", fieldtype: "Link", options: "Warehouse" },
     { fieldname: "status", label: "Trạng thái", fieldtype: "Data", readOnly: true,
       allowOnSubmit: true, inListView: true },
     { fieldname: "total_amount", label: "Tổng giá trị", fieldtype: "Currency", readOnly: true,

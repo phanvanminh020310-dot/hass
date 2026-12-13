@@ -594,3 +594,11 @@
 - API GET /api/stock/pick-list, /api/stock/putaway-suggestion; POST /api/stock/putaway-rules (role kho).
 - Test: rule item thắng group; pick 15 từ LO-SOM/LO-MUON FEFO; serial gợi ý; thiếu tồn báo shortfall.
 - M6-X2 DONE: pick list FEFO/serial + shortfall (đọc-only, ghi sổ vẫn ép FEFO T07), putaway rule item>group + API. Test LO-SOM 10 + LO-MUON 5, shortfall 5 khi xin 25, serial SN-A/SN-B. Verify exit 0, 28/28.
+
+## Kế hoạch M6-X3
+- migration 0034: warehouse.is_transit, stock_reservation (Active/Released/Fulfilled, RLS).
+- db/stock-reservation.ts: reserve (chặn vượt khả dụng = tồn - reserved), release, fulfill, reservedQty; projected/bin trừ reserved.
+- In-transit: Stock Entry Material Transfer + add_to_transit/transit_warehouse: bước 1 nguồn→kho transit (status Đang vận chuyển), bước 2 transit→đích; chặn nhập/xuất thường tại kho transit.
+- API reservations POST/GET/release.
+- Test: tồn 15 reserve 10, reserve thêm 6 bị chặn, projected 5; transfer transit tách tồn đích 0/transit 5 rồi nhận đích 5.
+- M6-X3 DONE: stock reservation (chặn vượt khả dụng, projected/bin trừ reserved, API reserve/list/release) + in-transit hai bước (warehouse.is_transit, add_to_transit, chặn nhập/xuất/PR/DN/kiểm kê tại kho transit). Test reserve 10/15 projected 5, thêm 6 bị chặn; transit 5 tách đích 0→nhận 5/500. Verify exit 0, 28/28.

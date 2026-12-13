@@ -10,6 +10,7 @@ import {
   stockDecField, stockStr,
 } from "./stock-entry.js";
 import { parseSerialNos, postStockDetailed } from "./stock-batch.js";
+import { assertNotTransitWarehouse } from "./warehouse.js";
 import "./period.js";
 
 /**
@@ -50,6 +51,7 @@ async function submit(doc: DocumentRecord, client: PoolClient, kind: Kind): Prom
       (isReceipt ? row.data["target_warehouse"] : row.data["source_warehouse"])
         ?? row.data["warehouse"] ?? doc.data["warehouse"],
       isReceipt ? "Kho nhập" : "Kho xuất");
+    assertNotTransitWarehouse(warehouse);
     const counter = await accountOrDefault(client, tenantId, company.id,
       row.data["expense_account"],
       isReceipt ? company.srbnb : company.cogs,

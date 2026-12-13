@@ -10,6 +10,7 @@ import {
   resolveStockCompany, resolveWarehouseRef, setDocProjection, stockDecField,
   stockStr,
 } from "./stock-entry.js";
+import { assertNotTransitWarehouse } from "./warehouse.js";
 import "./period.js";
 
 /**
@@ -39,6 +40,7 @@ async function submit(doc: DocumentRecord, client: PoolClient): Promise<void> {
     const warehouse = await resolveWarehouseRef(client, tenantId, company.id,
       row.data["target_warehouse"] ?? row.data["source_warehouse"]
         ?? row.data["warehouse"] ?? doc.data["warehouse"], "Kho kiểm kê");
+    assertNotTransitWarehouse(warehouse);
     const bin = await getBin(client, tenantId, item.id, warehouse.id);
     const currentQty = new Decimal(bin?.actualQty ?? "0");
     const diff = counted.minus(currentQty);

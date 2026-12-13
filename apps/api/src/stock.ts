@@ -1,7 +1,8 @@
 import { KernelError } from "@hass/core";
 import {
   checkReorderLevels, generatePickList, getProjectedQty, listBinView,
-  listStockRepostJobs, setPutawayRule, stockAgeingReport,
+  listReservations, listStockRepostJobs, releaseReservation, reserveStock,
+  setPutawayRule, stockAgeingReport,
   stockBalanceReport, stockLedgerReport, suggestPutawayWarehouse, withTenant,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
@@ -144,6 +145,49 @@ export function registerStockRoutes(app: FastifyInstance, deps: StockDeps): void
           ...(body.priority ? { priority: body.priority } : {}),
         }));
       return ok({ saved: true });
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.post("/api/stock/reservations", pre, async (request) => {
+    const auth = authOf(request);
+    if (!auth.roles.some((r) =>
+      ["System Manager", "Stock User", "Sales User"].includes(r))) {
+      throw new ApiError("FORBIDDEN", "Chỉ Thủ kho/Bán hàng/Quản trị mới giữ chỗ tồn");
+    }
+    const body = z.object({ companyId: z.string().min(1),
+      itemId: z.string().min(1), warehouseId: z.string().min(1),
+      qty: z.string().min(1), reservedAgainstType: z.string().optional(),
+      reservedAgainstName: z.string().optional() }).parse(request.body);
+    try {
+      return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+        reserveStock(c, auth.tenantId, {
+          companyId: body.companyId, itemId: body.itemId,
+          warehouseId: body.warehouseId, qty: body.qty,
+          ...(body.reservedAgainstType
+            ? { reservedAgainstType: body.reservedAgainstType } : {}),
+          ...(body.reservedAgainstName
+            ? { reservedAgainstName: body.reservedAgainstName } : {}),
+        })));
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.get("/api/stock/reservations", pre, async (request) => {
+    const auth = authOf(request);
+    const q = z.object({ itemId: z.string().optional(),
+      warehouseId: z.string().optional(), status: z.string().optional() })
+      .parse(request.query);
+    return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+      listReservations(c, auth.tenantId, {
+        ...(q.itemId ? { itemId: q.itemId } : {}),
+        ...(q.warehouseId ? { warehouseId: q.warehouseId } : {}),
+        ...(q.status ? { status: q.status } : {}),
+      })));
+  });
+  app.post("/api/stock/reservations/:id/release", pre, async (request) => {
+    const auth = authOf(request);
+    const { id } = z.object({ id: z.string().min(1) })
+      .parse(request.params);
+    try {
+      return ok(await withTenant(poolOf(deps), auth.tenantId, (c) =>
+        releaseReservation(c, auth.tenantId, id)));
     } catch (error) { rethrowKernel(error); }
   });
   app.get("/api/stock/repost-jobs", pre, async (request) => {

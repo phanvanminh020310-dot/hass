@@ -5,15 +5,13 @@ import { listChildren, syncChildren, type ChildRow } from "./child.js";
 import { registerHooks, type DocumentRecord } from "./lifecycle.js";
 import { emitOutbox } from "./outbox.js";
 import { listStockLedger } from "./stock.js";
-import {
-  parseSerialNos, postStockDetailed, restoreSerialsOnCancel,
-  type DetailedMovementInput, type StockPurpose,
-} from "./stock-batch.js";
+import { parseSerialNos, postStockDetailed, restoreSerialsOnCancel,
+  type DetailedMovementInput, type StockPurpose } from "./stock-batch.js";
 import { postStockWithRepost } from "./stock-repost.js";
 import { cancelStockRepostJobs } from "./stock-repost-jobs.js";
-import { getWarehouse, type WarehouseRecord } from "./warehouse.js";
+import { assertNotTransitWarehouse, getWarehouse,
+  type WarehouseRecord } from "./warehouse.js";
 import "./period.js";
-
 /** Controller chứng từ kho (§4.7): SLE + GL cùng transaction (P4), hủy = đảo (P2). */
 export interface StockCompany { id: string; name: string; stock: string | null;
   cogs: string | null; srbnb: string | null; adjustment: string | null }
@@ -84,18 +82,15 @@ export function postingDatetimeOf(doc: DocumentRecord): string {
   const time = stockStr(doc.data["posting_time"]) ?? "12:00";
   return `${date}T${time.length === 5 ? `${time}:00` : time}+07:00`;
 }
-export async function setDocProjection(
-  client: PoolClient, doc: DocumentRecord, patch: Record<string, unknown>,
-): Promise<void> {
+export async function setDocProjection(client: PoolClient,
+  doc: DocumentRecord, patch: Record<string, unknown>): Promise<void> {
   Object.assign(doc.data, patch);
   await client.query("UPDATE document SET data=$3 WHERE tenant_id=$1 AND id=$2",
     [doc.tenantId, doc.id, JSON.stringify(doc.data)]);
 }
-
 /** Hủy chứng từ kho: hủy job repost đang chờ + đảo mọi SLE chưa đảo (P2). */
-export async function cancelStockVoucher(
-  client: PoolClient, tenantId: string, voucherType: string, voucherId: string,
-): Promise<void> {
+export async function cancelStockVoucher(client: PoolClient, tenantId: string,
+  voucherType: string, voucherId: string): Promise<void> {
   await cancelStockRepostJobs(client, tenantId, voucherType, voucherId);
   const entries = await listStockLedger(client, tenantId,
     { voucherType, voucherId, limit: 10000 });
@@ -122,21 +117,15 @@ export async function cancelStockVoucher(
     await restoreSerialsOnCancel(client, tenantId, entry);
   }
 }
-
 type LineResult = { row: ChildRow; amount: Decimal; valuationRate: string };
-async function postLine(
-  client: PoolClient, doc: DocumentRecord, company: StockCompany,
-  input: DetailedMovementInput, forceSync = false,
-) {
-  // Transfer/manufacture cần giá vốn chân xuất ngay để định giá chân nhập:
-  // ghi đồng bộ kể cả khi >500 entry (giới hạn ghi ở STATE), receipt/issue xếp job.
+async function postLine(client: PoolClient, doc: DocumentRecord,
+  company: StockCompany, input: DetailedMovementInput, forceSync = false) {
+  // Transfer/manufacture ghi đồng bộ kể cả >500 entry (cần giá vốn chân xuất).
   void company;
   return postStockDetailed(client, doc.tenantId, { ...input, forceSync });
 }
-
-async function submitStockEntry(
-  doc: DocumentRecord, client: PoolClient,
-): Promise<void> {
+async function submitStockEntry(doc: DocumentRecord,
+  client: PoolClient): Promise<void> {
   const tenantId = doc.tenantId;
   const company = await resolveStockCompany(client, tenantId, doc.data["company"]);
   const type = stockStr(doc.data["stock_entry_type"]) ?? "";
@@ -149,7 +138,7 @@ async function submitStockEntry(
   const results: LineResult[] = [];
   let reposting = false;
   let total = new Decimal(0);
-
+  const addToTransit = doc.data["add_to_transit"] === true;
   const base = async (row: ChildRow) => {
     const item = await resolveItemRef(client, tenantId, row.data["item_code"]);
     const qty = stockDecField(row.data, "qty");
@@ -177,7 +166,6 @@ async function submitStockEntry(
       counterAccountId: counter, stockAccountId: stockAccount,
       remarks: `${type} ${doc.name}`,
     });
-
   if (type === "Manufacture") {
     const consumed = lines.filter((r) => r.data["is_finished_item"] !== true);
     const finished = lines.filter((r) => r.data["is_finished_item"] === true);
@@ -190,6 +178,7 @@ async function submitStockEntry(
       const { item, qty } = await base(row);
       const wh = await resolveWarehouseRef(client, tenantId, company.id,
         row.data["source_warehouse"] ?? doc.data["from_warehouse"], "Kho xuất");
+      assertNotTransitWarehouse(wh);
       const counter = await counterOf(row, company.adjustment, "Điều chỉnh kho");
       const r = await postLine(client, doc, company,
         movement(row, item.id, wh.id, qty.negated(), counter), true);
@@ -203,6 +192,7 @@ async function submitStockEntry(
       const { item, qty } = await base(row);
       const wh = await resolveWarehouseRef(client, tenantId, company.id,
         row.data["target_warehouse"] ?? doc.data["to_warehouse"], "Kho nhập");
+      assertNotTransitWarehouse(wh);
       const counter = await counterOf(row, company.adjustment, "Điều chỉnh kho");
       const rate = finishedQty.isZero() ? "0"
         : consumedCost.div(finishedQty).toString();
@@ -220,6 +210,7 @@ async function submitStockEntry(
         if (rate.lte(0)) throw new KernelError("VALIDATION", "Nhập kho phải có đơn giá nhập lớn hơn 0", { basic_rate: "Bắt buộc" });
         const wh = await resolveWarehouseRef(client, tenantId, company.id,
           row.data["target_warehouse"] ?? doc.data["to_warehouse"], "Kho nhập");
+        assertNotTransitWarehouse(wh);
         const counter = await counterOf(row, company.adjustment, "Điều chỉnh kho");
         const r = await postLine(client, doc, company,
           movement(row, item.id, wh.id, qty, counter, rate.toString()));
@@ -229,6 +220,7 @@ async function submitStockEntry(
       } else if (type === "Material Issue") {
         const wh = await resolveWarehouseRef(client, tenantId, company.id,
           row.data["source_warehouse"] ?? doc.data["from_warehouse"], "Kho xuất");
+        assertNotTransitWarehouse(wh);
         const counter = await counterOf(row, company.adjustment, "Điều chỉnh kho");
         const r = await postLine(client, doc, company,
           movement(row, item.id, wh.id, qty.negated(), counter));
@@ -239,7 +231,14 @@ async function submitStockEntry(
         const source = await resolveWarehouseRef(client, tenantId, company.id,
           row.data["source_warehouse"] ?? doc.data["from_warehouse"], "Kho xuất");
         const target = await resolveWarehouseRef(client, tenantId, company.id,
-          row.data["target_warehouse"] ?? doc.data["to_warehouse"], "Kho nhập");
+          addToTransit ? doc.data["transit_warehouse"]
+            : row.data["target_warehouse"] ?? doc.data["to_warehouse"], "Kho nhập");
+        if (addToTransit && !target.isTransit) throw new KernelError("VALIDATION",
+          "add_to_transit cần transit_warehouse là kho in-transit",
+          { transit_warehouse: target.code });
+        if (!addToTransit && target.isTransit) throw new KernelError("VALIDATION",
+          "Chuyển vào kho in-transit phải bật add_to_transit",
+          { transit_warehouse: target.code });
         if (source.id === target.id) throw new KernelError("VALIDATION", "Chuyển kho cần kho xuất và kho nhập khác nhau",
           { target_warehouse: "Trùng kho xuất" });
         // Đối ứng = TK kho: GL ròng 0 trong cùng công ty, tổng giá trị giữ nguyên.
@@ -269,14 +268,14 @@ async function submitStockEntry(
       }
     }
   }
-
   await syncChildren(client, tenantId, doc.id, "items", results.map((r) => ({
     id: r.row.id,
     data: { ...r.row.data, amount: r.amount.toString(),
       valuation_rate: r.valuationRate },
   })));
   await setDocProjection(client, doc, {
-    status: reposting ? "Đang tính lại giá vốn (reposting)" : "Đã ghi sổ",
+    status: reposting ? "Đang tính lại giá vốn (reposting)"
+      : addToTransit ? "Đang vận chuyển (in-transit)" : "Đã ghi sổ",
     total_amount: total.toString(),
   });
   await emitOutbox(client, tenantId, "stock_entry.submitted", {

@@ -104,8 +104,8 @@ M6-T11 DONE | UI kho: Stock Entry, Bin view, báo cáo | M2,T05,T10 | §5 | E2E 
 Parity checklist M6: landed cost voucher, pick list, putaway, in-transit, reservation, quality inspection.
 M6-X1 DONE | Landed Cost Voucher phân bổ chi phí vào giá nhập + revalue/repost | T06 | §9 parity P1 | phân bổ theo giá trị, COGS/tồn điều chỉnh đúng
 M6-X2 DONE | Pick list FEFO/serial + putaway rule gợi ý kho | T07 | §9 parity P1 | gợi ý đúng lô/kho
-M6-X3 DOING | Stock reservation + in-transit transfer hai bước | T05,T09 | §9 parity P1 | projected trừ reserved, tồn transit tách kho đích
-M6-X4 | Quality Inspection chặn nhập khi chưa đạt | T06 | §9 parity P1 | PR bị chặn nếu QI chưa Accepted
+M6-X3 DONE | Stock reservation + in-transit transfer hai bước | T05,T09 | §9 parity P1 | projected trừ reserved, tồn transit tách kho đích
+M6-X4 DOING | Quality Inspection chặn nhập khi chưa đạt | T06 | §9 parity P1 | PR bị chặn nếu QI chưa Accepted
 
 ## M7: Mua/Bán đầy đủ + mapping
 M7-T01 | document mapper + status updater (§4.10) | M1-T10 | §4.10 | per_delivered/per_billed cập nhật đúng; vượt allowance bị chặn
