@@ -137,3 +137,9 @@
 - migration 0008 index trigram cho name + data text; db/list-query.ts queryDocuments: filter AND/OR (eq/neq/gt/lt/contains/in), sort, keyset pagination cursor, search, điều kiện quyền.
 - Test filter/sort/keyset/search + 100k bản ghi trả trang <100ms.
 - M1-T11 DONE: filter AND/OR, keyset không trùng, search, 100k trang <100ms. Checklist §8: ĐẠT.
+
+## Kế hoạch M1-T12
+- migration 0009 outbox (tenant, event_type, payload, processed_at) + RLS; db/outbox.ts emitOutbox, processOutboxOnce (SKIP LOCKED, idempotent), startOutboxWorker bằng pg-boss relay.
+- Lifecycle phát event document.saved/submitted/cancelled cùng transaction.
+- Test: rollback không có event; xử lý 2 lần handler hiệu quả 1 lần.
+- M1-T12 DONE: rollback không event; xử lý idempotent; SKIP LOCKED. Checklist §8: ĐẠT.

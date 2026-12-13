@@ -4,6 +4,7 @@ import type { PoolClient } from "pg";
 import { diffData, writeAudit } from "./audit.js";
 import { findSubmittedReferences } from "./links.js";
 import { allocateName } from "./naming.js";
+import { emitOutbox } from "./outbox.js";
 
 export interface DocumentRecord {
   id: string;
@@ -126,6 +127,9 @@ export async function createDocument(
     action: options?.amendedFrom ? "amend" : "create", actorId: ownerId,
     diff: diffData({}, data),
   });
+  await emitOutbox(client, tenantId, "document.saved", {
+    doctype: def.name, id: doc.id, name: doc.name,
+  });
   await hooks.onUpdate?.(doc, client);
   return doc;
 }
@@ -225,6 +229,9 @@ async function transition(
     tenantId, doctype: def.name, documentId: doc.id, documentName: doc.name,
     action, actorId: current.ownerId,
     diff: { docstatus: { from: current.docstatus, to: doc.docstatus } },
+  });
+  await emitOutbox(client, tenantId, `document.${action === "submit" ? "submitted" : "cancelled"}`, {
+    doctype: def.name, id: doc.id, name: doc.name,
   });
   if (action === "submit") await hooks.onSubmit?.(doc, client);
   else await hooks.onCancel?.(doc, client);
