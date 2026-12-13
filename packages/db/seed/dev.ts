@@ -4,6 +4,7 @@ import type { Pool } from "pg";
 import { createDocument } from "../src/lifecycle.js";
 import { applyChartTemplate } from "../src/accounts.js";
 import { createCurrency, createFiscalYear, updateCompanyDefaults } from "../src/accounting-master.js";
+import { createAccountingDimension, createCostCenter, listCostCenters } from "../src/dimensions.js";
 import { withTenant } from "../src/tenant.js";
 
 /**
@@ -85,6 +86,15 @@ export async function seedDev(pool: Pool): Promise<{ tenantId: string }> {
       const fy = await client.query("SELECT 1 FROM fiscal_year WHERE tenant_id=$1 AND company_id=$2 AND name='2026'", [tenantId, companyId]);
       if (fy.rows.length === 0) {
         await createFiscalYear(client, tenantId, { companyId, name: "2026", startDate: "2026-01-01", endDate: "2026-12-31" });
+      }
+    }
+
+    await createAccountingDimension(client, tenantId, { name: "project", label: "Dự án" });
+    for (const companyId of companyIds.values()) {
+      if ((await listCostCenters(client, tenantId, companyId)).length === 0) {
+        const root = await createCostCenter(client, tenantId, { companyId, code: "CC-ROOT", name: "Toàn công ty", isGroup: true });
+        await createCostCenter(client, tenantId, { companyId, code: "CC-SALES", name: "Kinh doanh", parentId: root.id });
+        await createCostCenter(client, tenantId, { companyId, code: "CC-ADMIN", name: "Quản lý", parentId: root.id });
       }
     }
 

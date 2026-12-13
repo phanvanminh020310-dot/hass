@@ -1,8 +1,9 @@
 import { KernelError } from "@hass/core";
 import {
-  applyChartTemplate, createAccount, createCurrency, createExchangeRate, createFiscalYear,
-  deleteAccount, deleteCurrency, listAccounts, listCurrencies, listFiscalYears,
-  moveAccount, updateCompanyDefaults, withTenant,
+  applyChartTemplate, createAccount, createAccountingDimension, createCostCenter,
+  createCurrency, createExchangeRate, createFiscalYear,
+  deleteAccount, deleteCurrency, listAccountingDimensions, listAccounts, listCostCenters,
+  listCurrencies, listFiscalYears, moveAccount, updateCompanyDefaults, withTenant,
 } from "@hass/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
@@ -130,6 +131,43 @@ export function registerAccountingRoutes(app: FastifyInstance, deps: AccountingD
     try {
       await withTenant(poolOf(deps), auth.tenantId, (c) => deleteAccount(c, auth.tenantId, id));
       return ok({ deleted: id });
+    } catch (error) { rethrowKernel(error); }
+  });
+
+  // M3-T07: Cost Center + Accounting Dimension
+  app.get("/api/accounting/cost-centers", pre, async (request) => {
+    const auth = authOf(request);
+    const q = request.query as Record<string, string | undefined>;
+    if (!q["companyId"]) throw new ApiError("VALIDATION", "Thiếu companyId", { companyId: "Bắt buộc" });
+    return ok(await withTenant(poolOf(deps), auth.tenantId,
+      (c) => listCostCenters(c, auth.tenantId, q["companyId"] as string)));
+  });
+  app.post("/api/accounting/cost-centers", pre, async (request, reply) => {
+    const auth = authOf(request); guardAccountingWrite(auth);
+    const body = z.object({ companyId: z.string().uuid(), code: z.string().min(1),
+      name: z.string().min(1), parentId: z.string().uuid().optional(),
+      isGroup: z.boolean().optional() }).parse(request.body);
+    try {
+      const data = await withTenant(poolOf(deps), auth.tenantId, (c) => createCostCenter(c, auth.tenantId, {
+        companyId: body.companyId, code: body.code, name: body.name,
+        ...(body.parentId !== undefined ? { parentId: body.parentId } : {}),
+        ...(body.isGroup !== undefined ? { isGroup: body.isGroup } : {}),
+      }));
+      return reply.status(201).send(ok(data));
+    } catch (error) { rethrowKernel(error); }
+  });
+  app.get("/api/accounting/dimensions", pre, async (request) => {
+    const auth = authOf(request);
+    return ok(await withTenant(poolOf(deps), auth.tenantId,
+      (c) => listAccountingDimensions(c, auth.tenantId)));
+  });
+  app.post("/api/accounting/dimensions", pre, async (request, reply) => {
+    const auth = authOf(request); guardAccountingWrite(auth);
+    const body = z.object({ name: z.string().min(1), label: z.string().min(1) }).parse(request.body);
+    try {
+      const data = await withTenant(poolOf(deps), auth.tenantId,
+        (c) => createAccountingDimension(c, auth.tenantId, body));
+      return reply.status(201).send(ok(data));
     } catch (error) { rethrowKernel(error); }
   });
 }

@@ -24,3 +24,4 @@ export * from "./accounts.js";
 export * from "./gl.js";
 export * from "./period.js";
 export * from "./journal.js";
+export * from "./dimensions.js";

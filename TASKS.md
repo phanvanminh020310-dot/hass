@@ -48,7 +48,7 @@ M3-T03 DONE | gl_entry + trigger bất biến + partition + invariant ΣDr=ΣCr 
 M3-T04 DONE | Hàm `postGL(voucher, entries)` + hủy bằng bút toán đảo + round-off | T03 | §4.5 | test hủy cho tổng bằng 0; chênh 0.01 vào Round Off; 0.02 → UNBALANCED
 M3-T05 DONE | Period lock + account_balance projection (cùng transaction) | T04 | §4.5 | ghi vào kỳ khóa → PERIOD_CLOSED; projection = tổng GL (test đối soát)
 M3-T06 DONE | Journal Entry DocType (submittable) + controller | T04,M1-T04 | | submit sinh GL đúng; cancel đảo; lệch Nợ/Có không submit được
-M3-T07 | Cost Center, Accounting Dimension (cấu hình dimension động) | T02 | | GL lưu dimension; báo cáo lọc theo dimension
+M3-T07 DONE | Cost Center, Accounting Dimension (cấu hình dimension động) | T02 | | GL lưu dimension; báo cáo lọc theo dimension
 M3-T08 | Báo cáo: General Ledger, Trial Balance (đọc projection, so sánh GL) | T05 | | TB tổng Nợ = tổng Có; GL khớp projection
 M3-T09 | UI: Journal Entry + COA tree + GL/TB report | M2,T06,T08 | §5 | E2E: tạo JE, ghi sổ, xem GL, hủy
 Parity checklist M3: opening entry, multi-currency JE, finance book, budget (P2), period closing voucher.

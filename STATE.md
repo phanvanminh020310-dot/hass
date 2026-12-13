@@ -283,3 +283,9 @@
 - db/journal.ts: registerJournalEntryHooks — validate công ty/dòng, server tính total_debit/credit, onSubmit postGL, onCancel reverseGL cùng transaction; đối chiếu metadata↔gl_entry (A2).
 - API: link Account/Currency, childrenTotals debit/credit. Test: submit sinh GL đúng, cancel đảo, lệch >0.01 không submit, sửa sau ghi sổ bị chặn.
 - M3-T06 DONE: Journal Entry DocType + controller (submit postGL, cancel reverseGL cùng transaction, server tính tổng, đa tiền tệ quy đổi Decimal), registry API + link Account/Currency, test A2 metadata↔cột. Test 4/4, verify 28/28. Checklist §8: ĐẠT. Lưu ý: hủy JE dùng posting_date gốc; kỳ đã khóa thì phải mở khóa mới hủy được.
+
+## Kế hoạch M3-T07
+- migration 0017: cost_center (ltree theo company), accounting_dimension (định nghĩa chiều động), FK gl_entry.cost_center_id, RLS.
+- db/dimensions.ts: CRUD cost center/dimension, resolveCostCenter; journal phân giải cost_center (mã/tên) → id, kiểm tra dimension key đã định nghĩa.
+- API /api/accounting/cost-centers + dimensions; link Cost Center. Test: JE gắn cost center + dimension, GL lưu đúng, lọc theo dimension.
+- M3-T07 DONE: cost_center ltree + accounting_dimension động, JE phân giải cost_center và chặn dimension chưa định nghĩa, API + link + seed. Test 3/3, verify 28/28. Checklist §8: ĐẠT.

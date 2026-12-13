@@ -2,6 +2,7 @@ import { Decimal, KernelError } from "@hass/core";
 import type { PoolClient } from "pg";
 import { findAccount } from "./accounts.js";
 import { listChildren } from "./child.js";
+import { assertDimensionsDefined, resolveCostCenter } from "./dimensions.js";
 import { postGL, reverseGL, type GLEntryInput } from "./gl.js";
 import { registerHooks, type DocumentRecord } from "./lifecycle.js";
 import "./period.js";
@@ -57,6 +58,12 @@ async function buildEntries(client: PoolClient, tenantId: string, doc: DocumentR
     } else if (dimensionsRaw && typeof dimensionsRaw === "object") {
       dimensions = dimensionsRaw as Record<string, string>;
     }
+    await assertDimensionsDefined(client, tenantId, dimensions);
+    let costCenterId: string | undefined;
+    const ccRef = row.data["cost_center_id"] ?? row.data["cost_center"];
+    if (typeof ccRef === "string" && ccRef) {
+      costCenterId = (await resolveCostCenter(client, tenantId, companyId, ccRef)).id;
+    }
     entries.push({
       accountId: account.id,
       ...(debit.gt(0) ? { debit: debit.toString() } : {}),
@@ -68,9 +75,7 @@ async function buildEntries(client: PoolClient, tenantId: string, doc: DocumentR
       voucherLineId: row.id,
       ...(typeof row.data["remarks"] === "string" && row.data["remarks"] ? { remarks: row.data["remarks"] } : {}),
       ...(Object.keys(dimensions).length ? { dimensions } : {}),
-      // cost_center (tên/mã) được phân giải ở M3-T07 qua trường cost_center_id nếu có sẵn.
-      ...(typeof row.data["cost_center_id"] === "string" && row.data["cost_center_id"]
-        ? { costCenterId: row.data["cost_center_id"] } : {}),
+      ...(costCenterId ? { costCenterId } : {}),
     });
   }
   return { entries, totalDebit, totalCredit };

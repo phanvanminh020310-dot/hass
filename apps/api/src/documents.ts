@@ -300,6 +300,13 @@ export function registerDocumentRoutes(app: FastifyInstance, deps: Deps): void {
            ORDER BY path LIMIT 20`, [auth.tenantId, `%${search}%`]);
         return r.rows.map((row) => ({ value: row.account_number, label: `${row.account_number} - ${row.name}`, id: row.id }));
       }
+      if (doctype === "Cost Center") {
+        const r = await client.query<{ id: string; code: string; name: string }>(
+          `SELECT id, code, name FROM cost_center
+           WHERE tenant_id = $1 AND NOT is_group AND (code ILIKE $2 OR name ILIKE $2)
+           ORDER BY path LIMIT 20`, [auth.tenantId, `%${search}%`]);
+        return r.rows.map((row) => ({ value: row.code, label: `${row.code} - ${row.name}`, id: row.id }));
+      }
       if (doctype === "Currency") {
         const r = await client.query<{ id: string; code: string; name: string }>(
           "SELECT id, code, name FROM currency WHERE tenant_id = $1 AND (code ILIKE $2 OR name ILIKE $2) ORDER BY code LIMIT 20",
