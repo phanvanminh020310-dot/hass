@@ -131,7 +131,7 @@ M8-T03 DONE | Depreciation schedule + job post idempotent | T02,M3 | §4.9 | ch�
 M8-T04 DONE | Asset Movement (điều chuyển site/người giữ) + ledger sự kiện | T01 | | lịch sử không sửa được; quyền theo site
 M8-T05 DONE | Asset Maintenance, Repair, Value Adjustment | T01,T03 | | sửa chữa vốn hóa điều chỉnh lịch khấu hao đúng
 M8-T06 DONE | Thanh lý/bán tài sản + lãi/lỗ | T03 | §4.9 | JE cân; lãi/lỗ đúng ví dụ tính tay
-M8-T07 | UI Tài sản (list/detail/timeline/schedule), kiểm kê tài sản (Asset Stocktake) | M2,T01-T06 | §5 | E2E mua → khấu hao → thanh lý
+M8-T07 DONE | UI Tài sản (list/detail/timeline/schedule), kiểm kê tài sản (Asset Stocktake) | M2,T01-T06 | §5 | E2E mua → khấu hao → thanh lý
 M8-T08 | Phiếu bàn giao tài sản (child table, ký xác nhận) | T04 | | docstatus hoạt động; sinh Asset Movement khi submit
 
 ## M9: Báo cáo tài chính, in ấn, import/export

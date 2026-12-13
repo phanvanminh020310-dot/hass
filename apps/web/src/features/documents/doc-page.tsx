@@ -12,6 +12,7 @@ import { LinkField } from "./link-field";
 import { TimelinePanel } from "./timeline-panel";
 import { InvoiceTotalsPanel } from "./invoice-totals";
 import { TradingPanel } from "./trading-panel";
+import { AssetPanel } from "./asset-panel";
 
 export function DocPage({ doctype, id }: { doctype: string; id: string }) {
   const router = useRouter();
@@ -216,6 +217,9 @@ export function DocPage({ doctype, id }: { doctype: string; id: string }) {
             "Purchase Invoice"].includes(doctype) && (
             <TradingPanel doctype={doctype} id={id} docstatus={docstatus}
               values={values} />
+          )}
+          {!isNew && doctype === "Asset" && doc.data && (
+            <AssetPanel name={doc.data.name} docstatus={docstatus} />
           )}
           {!isNew && <TimelinePanel doctype={doctype} id={id} canWrite={permissions["can_write"] ?? false} />}
         </aside>

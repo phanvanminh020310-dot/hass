@@ -166,7 +166,41 @@ export const assetDisposalDef: DocTypeDef = {
   permissions: assetPerms,
 };
 
+
+export const assetStocktakeItemDef: DocTypeDef = {
+  name: "Asset Stocktake Item", module: "Assets", isSubmittable: false, isChild: true,
+  namingRule: { kind: "uuid" }, titleField: "asset", sortField: "idx",
+  searchFields: ["asset"], controller: "asset",
+  fields: [
+    { fieldname: "asset", label: "Tài sản", fieldtype: "Link", options: "Asset", reqd: true, inListView: true },
+    { fieldname: "counted", label: "Đã kiểm thấy", fieldtype: "Check", inListView: true },
+    { fieldname: "condition", label: "Tình trạng", fieldtype: "Select",
+      options: "Tốt\nHư hỏng nhẹ\nHư hỏng nặng\nKhông tìm thấy", default: "Tốt", inListView: true },
+    { fieldname: "actual_location", label: "Vị trí thực tế", fieldtype: "Data", inListView: true },
+    { fieldname: "actual_custodian", label: "Người giữ thực tế", fieldtype: "Data", inListView: true },
+    { fieldname: "remarks", label: "Ghi chú", fieldtype: "Text" },
+  ],
+  permissions: assetPerms,
+};
+
+export const assetStocktakeDef: DocTypeDef = {
+  name: "Asset Stocktake", module: "Assets", isSubmittable: true,
+  namingRule: { kind: "series", pattern: "ASTK-{YYYY}-{#####}" },
+  titleField: "name", sortField: "modified",
+  searchFields: ["name", "location"], controller: "asset",
+  fields: [
+    companyLink,
+    { fieldname: "stocktake_date", label: "Ngày kiểm kê", fieldtype: "Date", reqd: true, inListView: true },
+    { fieldname: "location", label: "Phạm vi vị trí/Chi nhánh", fieldtype: "Link", options: "Site", inListView: true },
+    { fieldname: "total_counted", label: "Số tài sản kiểm thấy", fieldtype: "Int", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "total_missing", label: "Số tài sản không tìm thấy", fieldtype: "Int", readOnly: true, allowOnSubmit: true, inListView: true },
+    { fieldname: "items", label: "Dòng kiểm kê", fieldtype: "Table", options: "Asset Stocktake Item" },
+  ],
+  permissions: assetPerms,
+};
+
 export const assetDoctypes: DocTypeDef[] = [
   assetCategoryDef, assetDef, assetMovementDef,
   assetMaintenanceDef, assetRepairDef, assetValueAdjustmentDef, assetDisposalDef,
+  assetStocktakeItemDef, assetStocktakeDef,
 ];

@@ -1,10 +1,10 @@
-import { assetCategoryDef, assetDef, assetDisposalDef, assetMaintenanceDef, assetMovementDef, assetRepairDef, assetValueAdjustmentDef, purchaseInvoiceDef } from "@hass/meta";
+import { assetCategoryDef, assetDef, assetDisposalDef, assetMaintenanceDef, assetStocktakeDef, assetMovementDef, assetRepairDef, assetValueAdjustmentDef, purchaseInvoiceDef } from "@hass/meta";
 import { startTestDatabase, type TestDatabase } from "@hass/testkit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyChartTemplate, listAccounts } from "./accounts.js";
 import { getAssetRecord, listAssetEvents, listDepreciationSchedule, postDueDepreciation, registerAssetHooks } from "./asset.js";
 import { registerAssetDisposalHooks } from "./asset-disposal.js";
-import { registerAssetOpsHooks } from "./asset-ops.js";
+import { assetRegisterSummary, registerAssetOpsHooks } from "./asset-ops.js";
 import { syncChildren } from "./child.js";
 import { listGLEntries } from "./gl.js";
 import { registerInvoiceHooks } from "./invoice.js";
@@ -296,5 +296,32 @@ describe("M8 Tài sản", () => {
         voucherType: "Asset Disposal", voucherId: disposal.name }));
     const gain = gl.find((e) => Number(e.credit) === 800000);
     expect(gain).toBeTruthy();
+  });
+  it("T07 kiểm kê tài sản + báo cáo sổ tài sản", async () => {
+    const doc = await makeAsset({ asset_name: "Máy nén 08" });
+    const doc2 = await makeAsset({ asset_name: "Máy sấy 09" });
+    const stocktake = await withTenant(db.pool, tenantId, async (c) => {
+      const created = await createDocument(c, tenantId, assetStocktakeDef, {
+        company: "Công ty A", stocktake_date: "2026-03-31",
+        location: "Trụ sở",
+      }, userId);
+      await syncChildren(c, tenantId, created.id, "items", [
+        { data: { asset: doc.name, counted: true, condition: "Tốt" } },
+        { data: { asset: doc2.name, counted: false, condition: "Không tìm thấy" } },
+      ]);
+      return submitDocument(c, tenantId, assetStocktakeDef, created.id);
+    });
+    expect(stocktake.data["total_counted"]).toBe(1);
+    expect(stocktake.data["total_missing"]).toBe(1);
+    const summary = await withTenant(db.pool, tenantId, (c) =>
+      assetRegisterSummary(c, tenantId));
+    expect(summary.inUseCount).toBeGreaterThanOrEqual(2);
+    expect(Number(summary.totalCost)).toBeGreaterThan(0);
+    expect(Number(summary.totalNetBookValue))
+      .toBeCloseTo(Number(summary.totalCost)
+        - Number(summary.totalAccumulated), 2);
+    const events = await withTenant(db.pool, tenantId, (c) =>
+      listAssetEvents(c, tenantId, doc2.name));
+    expect(events.some((e) => e["event_type"] === "Kiểm kê")).toBe(true);
   });
 });

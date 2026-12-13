@@ -100,6 +100,7 @@ export function registerAssetOpsHooks(): void {
   registerHooks("Asset Value Adjustment", {
     onSubmit: submitValueAdjustment, onCancel: cancelValueAdjustment,
   });
+  registerHooks("Asset Stocktake", { onSubmit: submitStocktake });
 }
 
 /** Bảo trì/sửa chữa/điều chỉnh giá trị (M8-T05). */
@@ -237,4 +238,57 @@ async function cancelValueAdjustment(doc: DocumentRecord, client: PoolClient): P
   await adjustAssetCost(client, doc.tenantId,
     assetStr(doc.data["asset"]) as string,
     assetDec(doc.data["adjustment_amount"], "adjustment_amount").negated(), date);
+}
+
+/** Kiểm kê tài sản + báo cáo sổ tài sản (M8-T07). */
+async function submitStocktake(doc: DocumentRecord, client: PoolClient): Promise<void> {
+  const { listChildren } = await import("./child.js");
+  const lines = await listChildren(client, doc.tenantId, doc.id, "items");
+  if (lines.length === 0) throw new KernelError("VALIDATION",
+    "Phiếu kiểm kê chưa có dòng tài sản", { items: "Bắt buộc" });
+  let counted = 0; let missing = 0;
+  for (const line of lines) {
+    const rec = await requireAsset(client, doc.tenantId, assetStr(line.data["asset"]));
+    const found = line.data["counted"] === true;
+    if (found) counted += 1; else missing += 1;
+    await writeAssetEvent(client, doc.tenantId, {
+      assetName: rec.name, eventType: "Kiểm kê",
+      eventDate: assetStr(doc.data["stocktake_date"]) as string,
+      voucherType: "Asset Stocktake", voucherId: doc.name,
+      details: { counted: found,
+        condition: assetStr(line.data["condition"]) ?? null,
+        actualLocation: assetStr(line.data["actual_location"]) ?? null,
+        actualCustodian: assetStr(line.data["actual_custodian"]) ?? null },
+    });
+  }
+  await setDocProjection(client, doc, {
+    total_counted: counted, total_missing: missing,
+  });
+}
+
+export interface AssetRegisterSummary {
+  inUseCount: number; disposedCount: number;
+  totalCost: string; totalAccumulated: string; totalNetBookValue: string;
+}
+export async function assetRegisterSummary(client: PoolClient,
+  tenantId: string): Promise<AssetRegisterSummary> {
+  const r = await client.query<{
+    in_use: string; disposed: string; cost: string;
+    accumulated: string; nbv: string;
+  }>(
+    `SELECT count(*) FILTER (WHERE status='in_use')::text AS in_use,
+       count(*) FILTER (WHERE status='disposed')::text AS disposed,
+       COALESCE(sum(cost) FILTER (WHERE status='in_use'),0)::text AS cost,
+       COALESCE(sum(accumulated_depreciation)
+         FILTER (WHERE status='in_use'),0)::text AS accumulated,
+       COALESCE(sum(cost-accumulated_depreciation)
+         FILTER (WHERE status='in_use'),0)::text AS nbv
+     FROM asset_record WHERE tenant_id=$1`, [tenantId]);
+  const row = r.rows[0];
+  return {
+    inUseCount: Number(row?.in_use ?? 0),
+    disposedCount: Number(row?.disposed ?? 0),
+    totalCost: row?.cost ?? "0", totalAccumulated: row?.accumulated ?? "0",
+    totalNetBookValue: row?.nbv ?? "0",
+  };
 }

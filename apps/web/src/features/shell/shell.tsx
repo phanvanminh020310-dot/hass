@@ -71,6 +71,18 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    label: "Tài sản cố định",
+    items: [
+      { href: "/app/asset", label: "Tài sản", icon: Building2, shortcut: "G A" },
+      { href: "/app/asset-category", label: "Nhóm tài sản", icon: FolderTree },
+      { href: "/app/asset-movement", label: "Điều chuyển", icon: Split },
+      { href: "/app/asset-maintenance", label: "Bảo trì", icon: CalendarClock },
+      { href: "/app/asset-repair", label: "Sửa chữa", icon: NotebookPen },
+      { href: "/app/asset-disposal", label: "Thanh lý", icon: Receipt },
+      { href: "/app/asset-stocktake", label: "Kiểm kê tài sản", icon: ClipboardList },
+    ],
+  },
+  {
     label: "Hệ thống",
     items: [
       { href: "/app/settings", label: "Cài đặt", icon: Settings },

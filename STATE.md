@@ -885,3 +885,7 @@
   11254838.71, lỗ 254838.71 vào 8110 / lãi 800000 vào 7110 (thêm COA mẫu),
   GL một voucher cân 12.000.000, hủy đảo + khôi phục lịch pending.
   Checklist §8: ĐẠT.
+- M8-T07 DONE: UI nav Tài sản cố định + slug mọi DocType tài sản, AssetPanel
+  (NBV/lịch/sự kiện/nút ghi khấu hao, 4 trạng thái, 0 thẻ thô), Asset
+  Stocktake child + đếm thiếu, assetRegisterSummary + API summary, seed tài
+  sản mẫu, e2e asset.spec + ảnh 08-tai-san.png. Checklist §8 giao diện: ĐẠT.

@@ -1,7 +1,8 @@
 import { randomBytes, scryptSync } from "node:crypto";
-import { taskDef } from "@hass/meta";
+import { assetCategoryDef, assetDef, taskDef } from "@hass/meta";
 import type { Pool } from "pg";
-import { createDocument } from "../src/lifecycle.js";
+import { createDocument, submitDocument } from "../src/lifecycle.js";
+import { registerAssetHooks } from "../src/asset.js";
 import { applyChartTemplate } from "../src/accounts.js";
 import { createCurrency, createFiscalYear, updateCompanyDefaults } from "../src/accounting-master.js";
 import { createAccountingDimension, createCostCenter, listCostCenters } from "../src/dimensions.js";
@@ -164,6 +165,29 @@ export async function seedDev(pool: Pool): Promise<{ tenantId: string }> {
       for (const data of samples) {
         await createDocument(client, tenantId, taskDef, data, admin.rows[0].id);
       }
+    }
+
+    // Tài sản mẫu dev (M8): nhóm + 1 tài sản đã ghi sổ kèm lịch khấu hao.
+    registerAssetHooks();
+    const existingAssets = await client.query<{ n: string }>(
+      "SELECT count(*) AS n FROM document WHERE tenant_id=$1 AND doctype='Asset'",
+      [tenantId],
+    );
+    if (Number(existingAssets.rows[0]?.n ?? "0") === 0 && admin.rows[0]) {
+      const cat = await createDocument(client, tenantId, assetCategoryDef, {
+        category_name: "Máy móc thiết bị", useful_life_months: 36,
+        depreciation_method: "STRAIGHT_LINE",
+      }, admin.rows[0].id);
+      await submitDocument(client, tenantId, assetCategoryDef, cat.id);
+      const asset = await createDocument(client, tenantId, assetDef, {
+        asset_name: "Máy đóng gói tự động", company: "Công ty Thương mại Mẫu",
+        asset_category: "Máy móc thiết bị", supplier: "Nhà cung cấp XYZ",
+        purchase_date: "2026-01-01", available_for_use_date: "2026-01-01",
+        gross_purchase_amount: "12000000", salvage_value: "1200000",
+        useful_life_months: 36, depreciation_method: "STRAIGHT_LINE",
+        location: "Chi nhánh Hà Nội", custodian: "Kế toán trưởng",
+      }, admin.rows[0].id);
+      await submitDocument(client, tenantId, assetDef, asset.id);
     }
   });
 
