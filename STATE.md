@@ -1126,3 +1126,7 @@
   ifOwner người khác, site ngoài quyền, tenant khác; tìm không dấu khớp có dấu;
   trigger cập nhật khi sửa chứng từ. Verify exit 0, 28/28. Checklist §8: ĐẠT.
   Giới hạn: search_text cắt 1000 ký tự đầu; similarity không index trigram toàn văn.
+- M10-X2 DONE: ⌘K gõ ≥2 ký tự debounce 250ms gọi /api/search thật, nhóm "Bản ghi",
+  keywords không dấu để cmdk khớp, bấm mở chứng từ; CommandPalette thêm
+  onQueryChange + keywords. Verify exit 0, 28/28 (chạy cùng T03), web build xanh.
+  Checklist §8 giao diện: ĐẠT (0 mock, quyền lọc ở server).

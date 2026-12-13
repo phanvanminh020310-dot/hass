@@ -12,10 +12,12 @@ export interface PaletteItem {
   group: string;
   icon?: LucideIcon;
   shortcut?: string;
+  /** Chuỗi phụ để cmdk khớp (vd bản ghi tìm không dấu từ server). */
+  keywords?: string;
   onSelect: () => void;
 }
 
-export function CommandPalette({ open, onOpenChange, items }: { open: boolean; onOpenChange: (v: boolean) => void; items: PaletteItem[] }) {
+export function CommandPalette({ open, onOpenChange, items, onQueryChange }: { open: boolean; onOpenChange: (v: boolean) => void; items: PaletteItem[]; onQueryChange?: (query: string) => void }) {
   const groups = [...new Set(items.map((i) => i.group))];
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -31,6 +33,7 @@ export function CommandPalette({ open, onOpenChange, items }: { open: boolean; o
               <Search className="size-4 text-muted-foreground" />
               <Cmdk.Input
                 autoFocus
+                {...(onQueryChange ? { onValueChange: onQueryChange } : {})}
                 placeholder="Tìm trang, tạo mới, hành động…"
                 className="h-11 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
               />
@@ -49,7 +52,7 @@ export function CommandPalette({ open, onOpenChange, items }: { open: boolean; o
                     return (
                       <Cmdk.Item
                         key={item.id}
-                        value={`${item.group} ${item.label}`}
+                        value={`${item.group} ${item.label} ${item.keywords ?? ""}`}
                         onSelect={() => {
                           onOpenChange(false);
                           item.onSelect();

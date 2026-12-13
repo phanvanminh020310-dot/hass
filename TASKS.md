@@ -151,7 +151,7 @@ M10-T06 | Localization VN: mẫu COA cấu hình, định dạng, hóa đơn đi
 M10-T07 | Tải & hiệu năng: kịch bản k6 1M GL entry, 100 user | all | | p95 list < 300ms, post voucher < 200ms
 M10-T08 | Bảo mật: rà RLS, quyền, OWASP checklist, test fuzz API | all | |
 M10-X1 DONE | UI hộp thư: chuông badge chưa đọc + trang inbox (tách từ M10-T02 theo §6) | M10-T02 | §5 | badge/list thật từ API, 4 trạng thái, 0 mock
-M10-X2 | Nối global search vào ⌘K (tách từ M10-T03 theo §6) | M10-T03 | §5 | gõ ≥2 ký tự hiện bản ghi thật, bấm mở chứng từ
+M10-X2 DONE | Nối global search vào ⌘K (tách từ M10-T03 theo §6) | M10-T03 | §5 | gõ ≥2 ký tự hiện bản ghi thật, bấm mở chứng từ
 
 ## Task bổ sung từ kiểm toán M0 (§9)
 M0-X1 DONE | OpenAPI sinh từ Zod cho API khung (GET /openapi.json) | M0-T04 | §2 | test: /openapi.json chứa /health và /me, schema envelope
