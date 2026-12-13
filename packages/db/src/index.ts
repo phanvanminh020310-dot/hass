@@ -42,3 +42,4 @@ export * from "./bank.js";
 export * from "./bank-statement.js";
 export * from "./payment-request.js";
 export * from "./warehouse.js";
+export * from "./stock.js";

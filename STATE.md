@@ -504,3 +504,22 @@
   tồn âm MA/FIFO, xuất hết value 0 dù rate lặp, property 500 mẫu Σlayer=value + bảo toàn Σdiff.
   Test 7/7, verify exit 0 28/28 (core 28 tests). Checklist §8: ĐẠT (core không import db/react,
   Decimal, INSUFFICIENT_STOCK đúng mã; transaction/RLS/đồng thời thuộc T03).
+
+## Kế hoạch M6-T03
+- db/stock.ts: postStock trong transaction caller — advisory xact lock hash(tenant,item,warehouse),
+  đọc bin+layers, tính bằng core valuation, ghi SLE + đồng bộ stock_layer + upsert bin cùng transaction;
+  chặn kho nhóm/disabled, item không phải stock item/disabled, kho khác công ty.
+- reverseStockEntry: entry đảo actual_qty ngược + reverses_entry_id, giá đảo từ entry gốc,
+  chặn đảo hai lần (CONFLICT); không UPDATE/DELETE ledger.
+- getBin/listStockLedger/listStockLayers đọc projection/ledger theo tenant.
+- Test Postgres thật: T-STK-1 tầng DB, FIFO layers, INSUFFICIENT_STOCK + rollback, allow_negative,
+  2 luồng xuất 7 từ tồn 10 → 1 thành công/1 lỗi/tồn 3, đảo chứng từ, RLS chéo tenant.
+- CHẨN ĐOÁN TREO M6-T03 (13/12, phiên tiếp quản): không phải deadlock advisory lock. Test đơn lẻ cho
+  thấy beforeAll treo 180s vì spawn initdb EACCES — quyền traverse thư mục tới binary embedded-postgres
+  cho user postgres bị mất sau restart VM; startTestDatabase không fail-fast nên hook chờ hết timeout,
+  và pnpm verify toàn bộ nhân thời gian chờ theo số file test DB → trông như treo vô hạn.
+  Sửa: chạy scripts/fix-pg-perms.sh (chmod o+x đường dẫn + o+rX embedded-postgres). Sau sửa test stock
+  xanh 6/6 trong 2,6s (gồm 2 luồng xuất 7 từ tồn 10 → 1 thành công/1 INSUFFICIENT_STOCK/tồn 3).
+  Quy tắc chống treo: chạy fix-pg-perms.sh + dọn /tmp/hass-pg-* trước verify; bọc timeout cứng mọi lệnh.
+- M6-T03 DONE: postStock advisory lock + bin/layer projection, reverseStockEntry, test 6/6,
+  verify exit 0 28/28 (db 106 tests). Checklist §8: ĐẠT.
