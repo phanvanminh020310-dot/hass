@@ -30,6 +30,7 @@
   "devDependencies": {
     "@types/pg": "^8.11.10",
     "@hass/testkit": "workspace:*",
-    "tsx": "^4.19.2"
+    "tsx": "^4.19.2",
+    "fast-check": "^3.23.2"
   }
 }

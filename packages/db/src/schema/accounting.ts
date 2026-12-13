@@ -37,3 +37,22 @@ export const account = pgTable("account", {
   currency: text("currency"), disabled: boolean("disabled").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+import { date as pgDate, jsonb } from "drizzle-orm/pg-core";
+export const glEntry = pgTable("gl_entry", {
+  id: uuid("id").notNull().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(), companyId: uuid("company_id").notNull(),
+  postingDate: pgDate("posting_date").notNull(), accountId: uuid("account_id").notNull(),
+  partyType: text("party_type"), partyId: text("party_id"), costCenterId: uuid("cost_center_id"),
+  debit: numeric("debit", { precision: 18, scale: 4 }).notNull().default("0"),
+  credit: numeric("credit", { precision: 18, scale: 4 }).notNull().default("0"),
+  debitInAccountCurrency: numeric("debit_in_account_currency", { precision: 18, scale: 4 }).notNull().default("0"),
+  creditInAccountCurrency: numeric("credit_in_account_currency", { precision: 18, scale: 4 }).notNull().default("0"),
+  accountCurrency: text("account_currency"),
+  voucherType: text("voucher_type").notNull(), voucherId: text("voucher_id").notNull(),
+  voucherLineId: text("voucher_line_id"), against: text("against"), remarks: text("remarks"),
+  isCancelled: boolean("is_cancelled").notNull().default(false),
+  isOpening: boolean("is_opening").notNull().default(false),
+  financeBook: text("finance_book"), dimensions: jsonb("dimensions").notNull().default({}),
+  reversesEntryId: uuid("reverses_entry_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

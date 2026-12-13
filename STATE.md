@@ -261,3 +261,8 @@
 - API /api/accounting/accounts (GET cây, POST, POST :id/move, DELETE, POST template). Seed dev: COA cho 2 company + VND/USD + fiscal year.
 - Test: thêm/di chuyển nhánh giữ ltree, xóa tài khoản có con bị chặn, template đặt Round Off mặc định, RLS.
 - M3-T02 DONE: account ltree, move nhánh cập nhật path cây con, xóa chặn khi có con/GL, template COA + default accounts, API accounts, seed COA dev. Test 3/3, verify 28/28. Checklist §8: ĐẠT.
+
+## Kế hoạch M3-T03
+- migration 0015: gl_entry partition theo năm posting_date (+default), CHECK I2, trigger bất biến I4, deferred constraint trigger cân bằng I1 trên từng partition, gl_entry_status + view is_cancelled, RLS.
+- schema Drizzle glEntry/glEntryStatus. Test property fast-check 1000 voucher cân qua SQL trực tiếp; lệch → lỗi tại commit; UPDATE/DELETE bị chặn; debit+credit cùng >0 bị CHECK chặn.
+- M3-T03 DONE: gl_entry partition năm 2020-2035+default, CHECK I2, trigger append-only I4, deferred constraint cân bằng I1 từng partition, gl_entry_status/view. Property 1000 voucher cân, lệch UNBALANCED tại commit, UPDATE/DELETE bị chặn. Test 5/5, verify 28/28. Checklist §8: ĐẠT.
