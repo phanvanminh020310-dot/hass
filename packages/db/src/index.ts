@@ -31,3 +31,4 @@ export * from "./closing.js";
 export * from "./tax-templates.js";
 export * from "./items.js";
 export * from "./parties.js";
+export * from "./invoice.js";

@@ -148,8 +148,12 @@ export async function applyChartTemplate(client: PoolClient, tenantId: string, c
        default_payable_account_id=COALESCE(default_payable_account_id,$4),
        round_off_account_id=COALESCE(round_off_account_id,$5),
        retained_earnings_account_id=COALESCE(retained_earnings_account_id,$6),
-       temporary_opening_account_id=COALESCE(temporary_opening_account_id,$7)
+       temporary_opening_account_id=COALESCE(temporary_opening_account_id,$7),
+       default_income_account_id=COALESCE(default_income_account_id,$8),
+       default_expense_account_id=COALESCE(default_expense_account_id,$9),
+       default_tax_account_id=COALESCE(default_tax_account_id,$10)
      WHERE tenant_id=$1 AND id=$2`,
-    [tenantId, companyId, idOf("1310"), idOf("3310"), idOf("5210"), idOf("4210"), idOf("4990")]);
+    [tenantId, companyId, idOf("1310"), idOf("3310"), idOf("5210"), idOf("4210"), idOf("4990"),
+     idOf("5110"), idOf("1560"), idOf("3330")]);
   return { created };
 }

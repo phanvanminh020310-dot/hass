@@ -348,3 +348,9 @@
 - migration 0021: customer, supplier, address, contact (party_type/party_name) + RLS.
 - db/parties.ts CRUD + credit limit khách hàng; API /api/parties/*. Test CRUD + RLS + địa chỉ/liên hệ theo đối tác.
 - M4-T04 DONE: customer (credit limit 500tr)/supplier/address/contact + RLS, API /api/parties/*. Checklist §8: ĐẠT.
+
+## Kế hoạch M4-T05
+- meta doctypes-invoice.ts: Sales Invoice + Item/Taxes child; migration 0022 default income/expense/tax account.
+- db/invoice.ts controller dùng chung: tính totals bằng tax engine, điền tax rows từ template, submit GL Dr Receivable/Cr Income/Cr Tax, cancel đảo, outstanding.
+- Test T-TAX-1 qua hóa đơn: GL 289.83 cân, party khách hàng; template tự điền; cancel về 0.
+- M4-T05 DONE: Sales Invoice controller, template tự điền dòng thuế, GL Dr131/Cr511/Cr333=289.83 cân, party khách hàng, outstanding, cancel đảo về 0. Checklist §8: ĐẠT.
