@@ -359,3 +359,8 @@
 - Purchase Invoice dùng controller chung invoice.ts (Dr Expense/Stock + Dr Tax đầu vào / Cr Payable).
 - Test: mua 10×100.000 + VAT 10% → GL Dr1560 1.000.000, Dr3330 100.000, Cr3310 1.100.000, party Supplier, cancel đảo.
 - M4-T06 DONE: Purchase Invoice GL Dr1560 1.000.000 + Dr3330 100.000 / Cr3310 1.100.000, party Supplier, cancel đảo. Checklist §8: ĐẠT.
+
+## Kế hoạch M4-T07
+- Credit/Debit note: createReturnInvoice sao chép hóa đơn gốc, qty âm, is_return, return_against; submit GL đảo chiều tự nhiên theo dấu, giảm outstanding hóa đơn gốc; cancel khôi phục.
+- Test: bán 1.100.000, trả hàng -1.100.000, outstanding gốc về 0, GL tổng hai chứng từ = 0.
+- M4-T07 DONE: credit note -1.100.000 đảo GL, outstanding gốc 1.100.000→0, hủy credit note khôi phục 1.100.000, API /api/invoices/return. Checklist §8: ĐẠT.

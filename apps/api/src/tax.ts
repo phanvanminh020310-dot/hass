@@ -1,6 +1,7 @@
 import {
-  applyTaxTemplate, createItemTax, createTaxTemplate, createWithholdingCategory,
-  listItemTaxes, listTaxTemplates, listWithholdingCategories, withTenant,
+  applyTaxTemplate, createItemTax, createReturnInvoice, createTaxTemplate,
+  createWithholdingCategory, listItemTaxes, listTaxTemplates,
+  listWithholdingCategories, withTenant, type InvoiceKind,
 } from "@hass/db";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -72,5 +73,18 @@ export function registerTaxRoutes(app: FastifyInstance, deps: AccountingDeps): v
     const data = await withTenant(poolOf(deps), auth.tenantId,
       (c) => createWithholdingCategory(c, auth.tenantId, clean(body)));
     return reply.status(201).send(ok(data));
+  });
+
+  // M4-T07: tạo credit/debit note từ hóa đơn gốc
+  app.post("/api/invoices/return", pre, async (request, reply) => {
+    const auth = authOf(request);
+    const body = z.object({ kind: z.enum(["Sales Invoice", "Purchase Invoice"]),
+      originalId: z.string().uuid(), postingDate: z.string().optional() }).parse(request.body);
+    try {
+      const doc = await withTenant(poolOf(deps), auth.tenantId,
+        (c) => createReturnInvoice(c, auth.tenantId, body.kind as InvoiceKind,
+          body.originalId, auth.userId, body.postingDate));
+      return reply.status(201).send(ok(doc));
+    } catch (error) { rethrowKernel(error); }
   });
 }
