@@ -24,6 +24,7 @@ describe("M1-T11 list query engine", () => {
         [tenantId],
       );
     });
+    await db.pool.query("ANALYZE document");
   }, 180_000);
 
   afterAll(async () => {

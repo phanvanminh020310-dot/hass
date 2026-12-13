@@ -162,3 +162,4 @@
 - K2 giao diện: M1 chưa có màn hình (M2); API list đã trả permissions đúng §4.4.
 - K3: property permission 1500 mẫu; naming đồng thời 100 tên; list 100k <100ms.
 - M1-X1 DONE: copy bỏ noCopy; rename chặn trùng; merge chuyển link. Checklist §8: ĐẠT.
+- M1-X2 DONE: CRUD cộng tác; eq filter dùng GIN containment giữ trang 100k <100ms. Checklist §8: ĐẠT.

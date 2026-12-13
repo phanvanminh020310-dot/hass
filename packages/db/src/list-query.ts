@@ -67,6 +67,11 @@ export async function queryDocuments(
       params.push(`%${String(filter.value)}%`);
       filterSql.push(`${expr} ILIKE $${p}`);
       p += 1;
+    } else if (filter.op === "eq" && !CORE_FIELDS[filter.field]) {
+      // Containment JSONB dùng được GIN index trên data (nhanh ở 100k+ dòng).
+      params.push(JSON.stringify({ [filter.field]: String(filter.value) }));
+      filterSql.push(`data @> $${p}::jsonb`);
+      p += 1;
     } else {
       const opMap = { eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" } as const;
       params.push(String(filter.value));
