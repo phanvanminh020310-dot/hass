@@ -1,5 +1,5 @@
 import type { UserPermission } from "@hass/core";
-import { registerInvoiceHooks, registerJournalEntryHooks, registerPaymentHooks, registerPaymentRequestHooks, registerStockEntryHooks, registerStockReceiptDeliveryHooks, registerStockReconciliationHooks, withTenant } from "@hass/db";
+import { registerInvoiceHooks, registerJournalEntryHooks, registerPaymentHooks, registerPaymentRequestHooks, registerStockEntryHooks, registerStockReceiptDeliveryHooks, registerMaterialRequestHooks, registerStockReconciliationHooks, withTenant } from "@hass/db";
 import { accountingDoctypes, invoiceDoctypes, kernelDoctypes, paymentDoctypes, stockDoctypes, type DocTypeDef } from "@hass/meta";
 import { scryptSync, timingSafeEqual } from "node:crypto";
 import { registerDocumentRoutes } from "./documents.js";
@@ -8,6 +8,7 @@ import { registerTaxRoutes } from "./tax.js";
 import { registerCatalogRoutes } from "./catalog.js";
 import { registerPaymentRoutes } from "./payments.js";
 import { registerBankRoutes } from "./bank.js";
+import { registerStockRoutes } from "./stock.js";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { jwtVerify, SignJWT } from "jose";
@@ -59,6 +60,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   registerStockEntryHooks();
   registerStockReceiptDeliveryHooks();
   registerStockReconciliationHooks();
+  registerMaterialRequestHooks();
   const app = Fastify({ logger: false });
   const secret = new TextEncoder().encode(options.jwtSecret);
 
@@ -199,6 +201,11 @@ export function buildApp(options: AppOptions): FastifyInstance {
   });
 
   registerBankRoutes(app, {
+    ...(options.pool ? { pool: options.pool } : {}),
+    requireAuth,
+  });
+
+  registerStockRoutes(app, {
     ...(options.pool ? { pool: options.pool } : {}),
     requireAuth,
   });
