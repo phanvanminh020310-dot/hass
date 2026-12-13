@@ -149,3 +149,8 @@
 - migration 0010 document.workflow_state + workflow_task inbox; db/workflow.ts applyWorkflowTransition (sinh task cho role đích), listInbox.
 - Test chuyển hợp lệ/không hợp lệ, tự duyệt bị chặn, inbox đúng role.
 - M1-T13 DONE: chuyển hợp lệ/không hợp lệ/sai role/tự duyệt; inbox đúng role. Checklist §8: ĐẠT.
+
+## Kế hoạch M1-T14
+- db/custom-field.ts: defineCustomField tạo index biểu thức trên custom JSONB khi searchable; setCustomValues; queryByCustomField.
+- Test: thêm field tùy biến, lọc theo nó, EXPLAIN cho thấy dùng index.
+- M1-T14 DONE: lọc custom field đúng; EXPLAIN dùng index. Checklist §8: ĐẠT.
