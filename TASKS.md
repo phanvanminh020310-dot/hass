@@ -59,7 +59,7 @@ M3-X5 DONE | Link autocomplete trong lưới JE (tài khoản/center) | T09 | §
 Parity checklist M3: opening entry, multi-currency JE, finance book, budget (P2), period closing voucher.
 
 ## M4: Thuế, hóa đơn bán/mua
-M4-T01 | Tax engine thuần (§4.6) | M0 | §4.6 | T-TAX-1, T-TAX-2 đúng đến từng xu; property: độc lập thứ tự dòng hàng
+M4-T01 DONE | Tax engine thuần (§4.6) | M0 | §4.6 | T-TAX-1, T-TAX-2 đúng đến từng xu; property: độc lập thứ tự dòng hàng
 M4-T02 | Tax template + Item Tax + withholding (cấu hình) | T01 | | chọn template tự điền dòng thuế
 M4-T03 | Item, UoM + conversion, Item Group (ltree), Price List, Item Price | M1 | | chuyển đổi UoM chính xác; giá theo price list + ngày hiệu lực
 M4-T04 | Customer, Supplier, Address, Contact | M1 | |

@@ -321,3 +321,13 @@
 - Kiểm chứng số: property 1000 voucher cân; round-off 0.01/UNBALANCED 0.02; PERIOD_CLOSED chặn cả SQL trực tiếp; TB đầu/phát sinh/cuối cân, glCheck khớp; closing lãi 7.000.000 về 4210; budget 3tr/4tr=75%; JE đa tệ 100 USD=2.600.000.
 - Giới hạn trung thực: hủy JE vào kỳ khóa phải mở khóa trước; TB theo kỳ tháng; COA UI chưa sửa/di chuyển (API có); GL UI chưa lọc tài khoản/dimension (API có); gợi ý Account chưa lọc công ty; chưa có báo cáo lãi lỗ/bảng cân đối (M9).
 - Phiên sau: M4 theo ADR-006.
+
+## Phiên M4 Thuế, hóa đơn bán/mua — 13/12/2026
+- Baseline pnpm verify xanh 28/28 tại 7b14673. ADR-009: master data M4 bảng chuyên biệt + RLS;
+  hóa đơn là document JSONB + child (items/taxes), controller tính totals bằng tax engine core, ghi GL cùng transaction.
+- Kế hoạch: M4-T01..T09 + kiểm toán parity §9.
+
+## Kế hoạch M4-T01
+- packages/core/src/tax.ts thuần Decimal: 4 charge_type, inclusive, add/deduct, chiết khấu dòng/tổng phân bổ, phân bổ thuế theo dòng hàng.
+- Test T-TAX-1 (289.83), T-TAX-2 inclusive, property độc lập thứ tự + Σ phân bổ = tổng thuế.
+- M4-T01 DONE: tax engine Decimal 4 charge_type/inclusive/add-deduct/chiết khấu/phân bổ; T-TAX-1=289.83, T-TAX-2 net100/tax10, property 500 mẫu độc lập thứ tự + Σ phân bổ khớp. Checklist §8: ĐẠT.
