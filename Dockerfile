@@ -29,7 +29,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/apps/api ./apps/api
 COPY --from=build /app/packages ./packages
-RUN mkdir -p /data/attachments && chown -R pwuser:pwuser /data /app
+RUN mkdir -p /data/attachments && chown -R pwuser:pwuser /data
 USER pwuser
 EXPOSE 4000
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 \
