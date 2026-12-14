@@ -16,6 +16,7 @@ COPY packages/testkit/package.json packages/testkit/
 COPY packages/ui/package.json packages/ui/
 RUN pnpm install --frozen-lockfile
 COPY . .
+RUN pnpm --filter @hass/testkit build
 RUN pnpm --filter @hass/core --filter @hass/meta --filter @hass/db \
       --filter @hass/ui --filter @hass/api --filter @hass/web build
 
